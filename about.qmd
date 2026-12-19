@@ -21,8 +21,8 @@ I wrote this course to help you work with your own data in the same way. It is t
 
 30 Days of Python for Data Science is free and open source. The code examples and exercises run in your browser through [Pyodide](https://pyodide.org) and [Quarto Live](https://r-wasm.github.io/quarto-live/), so you can start without installing anything.
 
-Found a mistake or have an idea? [Open an issue](https://github.com/iAthman83/30-Days-of-Python/issues) or read the [contributing guide](https://github.com/iAthman83/30-Days-of-Python/blob/main/CONTRIBUTING.md).
+Found a mistake or have an idea? [Open an issue](https://github.com/iAthman83/30-days-of-python/issues) or read the [contributing guide](https://github.com/iAthman83/30-days-of-python/blob/main/CONTRIBUTING.md).
 
 ## Licence
 
-The lesson text is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). You may share and adapt it if you credit the author. The code is licensed under the [MIT licence](https://github.com/iAthman83/30-Days-of-Python/blob/main/LICENSE).
+The lesson text is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). You may share and adapt it if you credit the author. The code is licensed under the [MIT licence](https://github.com/iAthman83/30-days-of-python/blob/main/LICENSE).

@@ -44,8 +44,8 @@ DAYS = [
     (30, "capstone-2", "Capstone, day 2", "Model, finding and review"),
 ]
 
-SITE = "https://iathman83.github.io/30-Days-of-Python"
-REPO = "https://github.com/iAthman83/30-Days-of-Python"
+SITE = "https://iathman83.github.io/30-days-of-python"
+REPO = "https://github.com/iAthman83/30-days-of-python"
 
 
 def filename(day, slug):

@@ -162,5 +162,5 @@ Every dataset is checked for licence before it goes in `data/`, and `data/README
 2. **Polars:** a section on Day 27 (proposed), or a full day in place of something else?
 3. **Capstone data:** three synthetic datasets to choose from (proposed, safe and testable), or add a real open dataset such as one from HDX? Real data needs a licence check and a slower CI test.
 4. **Progress tracking:** the R course has none. A "mark day complete" tick saved on the phone (no account) is cheap to add. Want it?
-5. **Name and repository:** `30-Days-of-Python` on GitHub under `iAthman83`, or keep the "21 Days" naming style with a different title?
+5. **Name and repository:** `30-days-of-python` on GitHub under `iAthman83`, or keep the "21 Days" naming style with a different title?
 6. **Text day:** Day 25 (text and TF-IDF) is the most optional day. Keep it, or swap it for a deeper day on SQL or on statistics?

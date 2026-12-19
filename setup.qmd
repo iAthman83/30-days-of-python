@@ -30,8 +30,8 @@ uv --version
 
 ## 2. Get the course files
 
-- **Without Git:** on the [GitHub repository](https://github.com/iAthman83/30-Days-of-Python), click **Code**, then **Download ZIP**, and unzip it.
-- **With Git:** run `git clone https://github.com/iAthman83/30-Days-of-Python.git`
+- **Without Git:** on the [GitHub repository](https://github.com/iAthman83/30-days-of-python), click **Code**, then **Download ZIP**, and unzip it.
+- **With Git:** run `git clone https://github.com/iAthman83/30-days-of-python.git`
 
 Open a terminal in the course folder.
 
