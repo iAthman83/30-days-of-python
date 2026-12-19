@@ -1,6 +1,33 @@
 /*-- scss:defaults --*/
-// Inline code colour for the light theme. Replaces Cosmo's default purple;
-// contrast on white is about 6.6:1 (WCAG AA).
+// Python palette, light theme.
+// Blue #306998 and yellow #FFD43B come from the Python logo colours.
+// Yellow is used only as a fill behind dark text or as a ring, never as
+// text on a light ground (it fails contrast there).
+$py-is-dark: false;
+$py-blue: #306998;
+$py-blue-deep: #17324d;
+$py-yellow: #ffd43b;
+$py-surface: #ffffff;
+$py-surface-2: #f4f7fa;
+$py-border: #d5dee8;
+$py-muted: #52606d;
+
+$web-font-path: "";
+$font-family-sans-serif: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+$font-family-monospace: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
+$primary: $py-blue;
+$body-bg: #ffffff;
+$body-color: #1c2733;
+$link-color: #2a5f8e;
+$link-decoration: underline;
+$link-hover-color: #17324d;
+$navbar-bg: $py-blue;
+$navbar-fg: #f4f8fc;
+$navbar-hl: #ffffff;
+$sidebar-bg: $py-surface-2;
+$code-block-bg: #f3f6fa;
+// Inline code on white, about 6.6:1
 $code-color: #a6321e;
 
 /*-- scss:rules --*/

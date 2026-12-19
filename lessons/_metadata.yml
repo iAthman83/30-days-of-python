@@ -5,7 +5,7 @@ format:
   live-html:
     theme:
       light: [cosmo, ../assets/light.scss, ../assets/custom.scss]
-      dark: [darkly, ../assets/custom.scss]
+      dark: [darkly, ../assets/dark.scss, ../assets/custom.scss]
     respect-user-color-scheme: true
     code-copy: true
     highlight-style: a11y

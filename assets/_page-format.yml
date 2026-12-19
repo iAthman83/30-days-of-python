@@ -2,7 +2,7 @@ format:
   html:
     theme:
       light: [cosmo, assets/light.scss, assets/custom.scss]
-      dark: [darkly, assets/custom.scss]
+      dark: [darkly, assets/dark.scss, assets/custom.scss]
     respect-user-color-scheme: true
     toc: true
     code-copy: true
