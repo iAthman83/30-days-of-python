@@ -12,8 +12,8 @@ project:
 website:
   title: "30 Days of Python for Data Science"
   description: "A free, hands-on Python for data science course from complete beginner to capstone project. Run every example and exercise in your browser, on a computer or a phone."
-  site-url: https://iathman83.github.io/30-Days-of-Python/
-  repo-url: https://github.com/iAthman83/30-Days-of-Python
+  site-url: https://iathman83.github.io/30-days-of-python/
+  repo-url: https://github.com/iAthman83/30-days-of-python
   repo-actions: [source, issue]
   page-navigation: true
   reader-mode: false
@@ -30,7 +30,7 @@ website:
         text: About
     right:
       - icon: github
-        href: https://github.com/iAthman83/30-Days-of-Python
+        href: https://github.com/iAthman83/30-days-of-python
         aria-label: GitHub repository
   sidebar:
     style: docked

@@ -4,7 +4,7 @@ Thank you for helping. Corrections, clearer explanations and new exercises are a
 
 ## Reporting a problem
 
-[Open an issue](https://github.com/iAthman83/30-Days-of-Python/issues) and include the day, the section and what went wrong. If an exercise marks a correct answer as wrong, paste the code you ran.
+[Open an issue](https://github.com/iAthman83/30-days-of-python/issues) and include the day, the section and what went wrong. If an exercise marks a correct answer as wrong, paste the code you ran.
 
 ## Making a change
 
