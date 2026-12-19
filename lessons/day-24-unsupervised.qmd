@@ -1,0 +1,573 @@
+---
+title: "Day 24: Unsupervised learning"
+subtitle: "Find groups and structure in data when there is no answer column to predict"
+engine: markdown
+pyodide:
+  packages:
+    - numpy
+    - pandas
+    - matplotlib
+    - scikit-learn
+  resources:
+    - ../data/penguins.csv
+    - ../data/customer-churn.csv
+---
+
+::: {.lesson-meta}
+**Level:** Advanced and professional · **Time:** about 3 hours · **Needs:** [Day 23](day-23-time-series.qmd) · **Packages:** numpy, pandas, matplotlib, scikit-learn · **Data:** `data/penguins.csv`, `data/customer-churn.csv`
+:::
+
+## Objectives
+
+By the end of today you will be able to:
+
+1. Explain the difference between supervised and unsupervised learning.
+2. Cluster rows with k-means, and see why scaling matters.
+3. Choose the number of clusters with the elbow and silhouette scores.
+4. Reduce many columns to two with PCA, and read the result.
+5. Describe clusters in words that a business can use, with honest caution.
+
+## No answer column
+
+Everything since Day 19 was **supervised**: a target column (`churned`, `body_mass_g`) told the model what to learn. **Unsupervised** learning has no target. You give it only the features, and ask: *what structure is in here?* Two common jobs:
+
+- **Clustering:** group similar rows together (customer segments, types of school).
+- **Dimension reduction:** summarise many columns with a few, usually to draw them.
+
+There is no "accuracy" to check, so judgement matters more. Does the grouping make sense? Is it useful? Is it stable?
+
+## k-means clustering
+
+**k-means** is the standard method. You choose the number of groups, *k*, and it:
+
+1. places *k* centres at random,
+2. assigns each row to its nearest centre,
+3. moves each centre to the mean of its rows,
+4. repeats steps 2 and 3 until nothing changes.
+
+A first test on data where we secretly know the answer: the penguins. We hide the `species` column from the algorithm and see whether it finds the three species by itself.
+
+```{pyodide}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.cluster import KMeans
+from sklearn.preprocessing import StandardScaler
+from sklearn.decomposition import PCA
+from sklearn.metrics import silhouette_score, adjusted_rand_score
+
+cols = ["bill_length_mm", "bill_depth_mm", "flipper_length_mm", "body_mass_g"]
+penguins = pd.read_csv("data/penguins.csv").dropna(subset=cols).reset_index(drop=True)
+X = penguins[cols]
+print(X.shape)
+X.describe().loc[["mean", "std"]].round(1)
+```
+
+## Scaling matters
+
+Look at the table above. Body mass has a standard deviation of about 800, and bill depth about 2. k-means works with **distances**, so a column measured in thousands drowns the others. Put every column on the same scale first, with `StandardScaler` (mean 0, SD 1):
+
+```{pyodide}
+Z = StandardScaler().fit_transform(X)
+print(Z.mean(axis=0).round(2), Z.std(axis=0).round(2))
+```
+
+Now cluster, and compare with the real species using the **adjusted Rand index** (1 means identical grouping, 0 means no better than chance). We use it here only because we happen to have the answer.
+
+```{pyodide}
+km_raw = KMeans(n_clusters=3, n_init=10, random_state=0).fit(X)
+km = KMeans(n_clusters=3, n_init=10, random_state=0).fit(Z)
+
+print("unscaled agreement with species:", round(adjusted_rand_score(penguins["species"], km_raw.labels_), 2))
+print("scaled   agreement with species:", round(adjusted_rand_score(penguins["species"], km.labels_), 2))
+```
+
+Without scaling, the clusters mostly follow body mass alone (0.33). With scaling, they match the species far better (0.79). Scaling is not a detail. Compare the clusters with the species:
+
+```{pyodide}
+pd.crosstab(penguins["species"], km.labels_, rownames=["species"], colnames=["cluster"])
+```
+
+Gentoo is found perfectly. The method confuses a few Adelie and Chinstrap penguins, which really do look alike. The **cluster numbers (0, 1, 2) are arbitrary labels**, so do not read meaning into them. Two runs may swap the numbers.
+
+Two settings to know: `n_init=10` runs the algorithm 10 times from different random starts and keeps the best, and `random_state` makes it repeatable.
+
+## How many clusters?
+
+Normally you do not know the answer. Two helpers:
+
+**The elbow (inertia).** Inertia is the total squared distance of rows to their centre. It always falls as *k* rises, so look for the **elbow**, where more clusters stop helping much.
+
+**The silhouette score.** For each row, it compares the closeness to its own cluster with the closeness to the next nearest. It runs from -1 to 1, and higher means better-separated clusters.
+
+```{pyodide}
+rows = []
+for k in range(2, 8):
+    m = KMeans(n_clusters=k, n_init=10, random_state=0).fit(Z)
+    rows.append({"k": k, "inertia": round(m.inertia_), "silhouette": round(silhouette_score(Z, m.labels_), 3)})
+pd.DataFrame(rows)
+```
+
+Inertia drops steeply from 1 to 3 clusters and then flattens, so the elbow is around 3. The silhouette score is highest at 2 (0.53), because Gentoo is far from the other two, and the Adelie and Chinstrap groups overlap. A score of 0.45 at k = 3 is still reasonable. **The numbers inform the choice, and your purpose decides it.** If you know there are three species, three is the sensible answer.
+
+## Dimension reduction: PCA
+
+Four measurements cannot be drawn on a flat page. **Principal component analysis (PCA)** finds new axes, the **components**, that capture as much of the variation as possible, in order. Drawing the first two gives a faithful 2D picture of 4D data.
+
+```{pyodide}
+pca = PCA(n_components=2).fit(Z)
+print("variance explained:", pca.explained_variance_ratio_.round(3), "total", pca.explained_variance_ratio_.sum().round(3))
+print(pd.DataFrame(pca.components_, columns=cols, index=["PC1", "PC2"]).round(2))
+```
+
+The first component holds 69% of the variation, the second 19%, so together they keep **88%**. Reading the **loadings** (the table):
+
+- **PC1** has positive weights on bill length, flipper length and body mass: it is a "**size**" axis.
+- **PC2** is mostly bill depth and bill length: a "**bill shape**" axis.
+
+```{pyodide}
+pcs = pca.transform(Z)
+fig, axes = plt.subplots(1, 2, figsize=(8, 3.5), sharex=True, sharey=True)
+for species, d in penguins.groupby("species"):
+    axes[0].scatter(pcs[d.index, 0], pcs[d.index, 1], alpha=0.6, label=species)
+axes[0].set_title("True species")
+axes[0].legend(fontsize=7)
+axes[1].scatter(pcs[:, 0], pcs[:, 1], c=km.labels_, alpha=0.6)
+axes[1].set_title("k-means clusters")
+for a in axes:
+    a.set_xlabel("PC1 (size)")
+axes[0].set_ylabel("PC2 (bill shape)")
+fig.tight_layout()
+plt.show()
+```
+
+The two panels look alike: k-means found the structure that PCA reveals. PCA is also useful before modelling, to cut many correlated columns to a few, and for finding which columns carry the variation.
+
+## A business example: customer segments
+
+Penguins have a ground truth. Customers do not. A company wants to **segment** customers, to treat them differently. Cluster on four behaviour columns (tenure, monthly charge, support calls and usage), and afterwards check what the segments look like, **including the churn rate, which the clustering never saw**:
+
+```{pyodide}
+ccols = ["tenure_months", "monthly_charge", "support_calls", "usage_gb"]
+cust = pd.read_csv("data/customer-churn.csv").drop_duplicates().dropna(subset=ccols).reset_index(drop=True)
+S = StandardScaler().fit_transform(cust[ccols])
+
+print("silhouette by k:", {k: round(silhouette_score(S, KMeans(n_clusters=k, n_init=10, random_state=0).fit_predict(S)), 2) for k in range(2, 7)})
+```
+
+Silhouettes are low (0.18 to 0.22) for every *k*: customers form a **continuum**, not neat islands. That is typical of real data. Clustering can still be useful as a way of **carving up** a continuum into manageable groups, as long as you do not pretend the borders are natural. Try three:
+
+```{pyodide}
+cust["segment"] = KMeans(n_clusters=3, n_init=10, random_state=0).fit_predict(S)
+profile = cust.groupby("segment").agg(
+    customers=("segment", "size"),
+    tenure=("tenure_months", "mean"),
+    charge=("monthly_charge", "mean"),
+    calls=("support_calls", "mean"),
+    churn_rate=("churned", "mean"),
+).round(2)
+profile
+```
+
+Reading it as a story:
+
+- **A long-tenure segment** (about 45 months): few support calls, and only about 4% churn. *Loyal and quiet.*
+- **A high-bill, high-support segment**: pays the most, phones often, and churns at about 22%. *At risk.*
+- **A low-bill segment**: new, cheap plans and about 12% churn. *Light users.*
+
+The names are **your interpretation**, not something the algorithm knows. The segment numbers can differ between runs. The churn column was not used for clustering, yet the segments differ strongly in churn, which suggests that they capture something real.
+
+::: {.callout-warning}
+## Clusters are not facts
+k-means always returns *k* groups, even in random noise. It assumes round, similar-sized clusters. Results change with scaling, *k* and which columns you choose. Check that the groups are **stable** (re-run with another `random_state`), **different** (the profile table) and **useful** (could a team act on them?).
+:::
+
+## Exercises
+
+Each exercise has the data loaded. For the penguins, `X` holds the four measurements and `Z` the scaled version. For customers, `S` is the scaled table and `cust` the original.
+
+### Exercise 1: Scale the features
+
+Scale the four penguin measurements in `X` so that each column has mean 0 and standard deviation 1. Save the result as `Z2`.
+
+```{pyodide}
+#| exercise: ex24_scale
+#| setup: true
+import numpy as np
+import pandas as pd
+from sklearn.cluster import KMeans
+from sklearn.preprocessing import StandardScaler
+from sklearn.decomposition import PCA
+from sklearn.metrics import silhouette_score, adjusted_rand_score
+cols = ["bill_length_mm", "bill_depth_mm", "flipper_length_mm", "body_mass_g"]
+penguins = pd.read_csv("data/penguins.csv").dropna(subset=cols).reset_index(drop=True)
+X = penguins[cols]
+Z = StandardScaler().fit_transform(X)
+```
+
+```{pyodide}
+#| exercise: ex24_scale
+scaler = ______()
+Z2 = scaler.fit_transform(X)
+print(Z2.mean(axis=0).round(2))
+```
+
+::: {.hint exercise="ex24_scale"}
+::: {.callout-note collapse="false"}
+## Hint
+The scaler class is `StandardScaler`.
+:::
+:::
+
+::: {.solution exercise="ex24_scale"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+scaler = StandardScaler()
+Z2 = scaler.fit_transform(X)
+print(Z2.mean(axis=0).round(2))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex24_scale
+#| check: true
+if 'Z2' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as Z2.'}
+elif Z2.shape != (342, 4):
+    feedback = {"correct": False, "message": 'Z2 should have 342 rows and 4 columns.'}
+elif abs(Z2.mean(axis=0)).max() > 1e-9 or abs(Z2.std(axis=0) - 1).max() > 1e-9:
+    feedback = {"correct": False, "message": 'Each column should have mean 0 and SD 1.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 2: Cluster the penguins
+
+Run k-means with **3 clusters** on `Z` (`n_init=10`, `random_state=0`). Save the cluster labels as `labels`, and the adjusted Rand index against the real species as `ari`.
+
+```{pyodide}
+#| exercise: ex24_kmeans
+#| setup: true
+import numpy as np
+import pandas as pd
+from sklearn.cluster import KMeans
+from sklearn.preprocessing import StandardScaler
+from sklearn.decomposition import PCA
+from sklearn.metrics import silhouette_score, adjusted_rand_score
+cols = ["bill_length_mm", "bill_depth_mm", "flipper_length_mm", "body_mass_g"]
+penguins = pd.read_csv("data/penguins.csv").dropna(subset=cols).reset_index(drop=True)
+X = penguins[cols]
+Z = StandardScaler().fit_transform(X)
+```
+
+```{pyodide}
+#| exercise: ex24_kmeans
+km = KMeans(n_clusters=______, n_init=10, random_state=0).fit(Z)
+labels = km.labels_
+ari = adjusted_rand_score(penguins["species"], ______)
+print(round(ari, 2))
+```
+
+::: {.hint exercise="ex24_kmeans"}
+::: {.callout-note collapse="false"}
+## Hint
+Use 3 clusters, and compare the species with `labels`.
+:::
+:::
+
+::: {.solution exercise="ex24_kmeans"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+km = KMeans(n_clusters=3, n_init=10, random_state=0).fit(Z)
+labels = km.labels_
+ari = adjusted_rand_score(penguins["species"], labels)
+print(round(ari, 2))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex24_kmeans
+#| check: true
+if 'labels' not in globals() or 'ari' not in globals():
+    feedback = {"correct": False, "message": 'Save labels and ari.'}
+elif len(labels) != 342:
+    feedback = {"correct": False, "message": 'There should be one label for each penguin.'}
+elif abs(ari - 0.793) > 0.01:
+    feedback = {"correct": False, "message": 'The adjusted Rand index should be about 0.79.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 3: Silhouette score
+
+Fit k-means with **2 clusters** on `Z` (`n_init=10`, `random_state=0`) and save its silhouette score as `sil2`.
+
+```{pyodide}
+#| exercise: ex24_sil
+#| setup: true
+import numpy as np
+import pandas as pd
+from sklearn.cluster import KMeans
+from sklearn.preprocessing import StandardScaler
+from sklearn.decomposition import PCA
+from sklearn.metrics import silhouette_score, adjusted_rand_score
+cols = ["bill_length_mm", "bill_depth_mm", "flipper_length_mm", "body_mass_g"]
+penguins = pd.read_csv("data/penguins.csv").dropna(subset=cols).reset_index(drop=True)
+X = penguins[cols]
+Z = StandardScaler().fit_transform(X)
+```
+
+```{pyodide}
+#| exercise: ex24_sil
+labels2 = KMeans(n_clusters=2, n_init=10, random_state=0).fit_predict(Z)
+sil2 = silhouette_score(______, ______)
+print(round(sil2, 3))
+```
+
+::: {.hint exercise="ex24_sil"}
+::: {.callout-note collapse="false"}
+## Hint
+The silhouette function takes the data (`Z`) and the labels (`labels2`).
+:::
+:::
+
+::: {.solution exercise="ex24_sil"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+labels2 = KMeans(n_clusters=2, n_init=10, random_state=0).fit_predict(Z)
+sil2 = silhouette_score(Z, labels2)
+print(round(sil2, 3))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex24_sil
+#| check: true
+if 'sil2' not in globals():
+    feedback = {"correct": False, "message": 'Save the score as sil2.'}
+elif abs(sil2 - 0.532) > 0.005:
+    feedback = {"correct": False, "message": 'The silhouette for k = 2 should be about 0.532.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. Two clusters separate best, because Adelie and Chinstrap overlap.'}
+feedback
+```
+
+### Exercise 4: The elbow
+
+Calculate the inertia for k = 1, 2, 3, 4 and 5 on `Z` (`n_init=10`, `random_state=0`). Save the list as `inertias`.
+
+```{pyodide}
+#| exercise: ex24_elbow
+#| setup: true
+import numpy as np
+import pandas as pd
+from sklearn.cluster import KMeans
+from sklearn.preprocessing import StandardScaler
+from sklearn.decomposition import PCA
+from sklearn.metrics import silhouette_score, adjusted_rand_score
+cols = ["bill_length_mm", "bill_depth_mm", "flipper_length_mm", "body_mass_g"]
+penguins = pd.read_csv("data/penguins.csv").dropna(subset=cols).reset_index(drop=True)
+X = penguins[cols]
+Z = StandardScaler().fit_transform(X)
+```
+
+```{pyodide}
+#| exercise: ex24_elbow
+inertias = []
+for k in range(1, ______):
+    m = KMeans(n_clusters=k, n_init=10, random_state=0).fit(Z)
+    inertias.append(m.______)
+print([round(i) for i in inertias])
+```
+
+::: {.hint exercise="ex24_elbow"}
+::: {.callout-note collapse="false"}
+## Hint
+`range(1, 6)` covers 1 to 5. The attribute is `inertia_`.
+:::
+:::
+
+::: {.solution exercise="ex24_elbow"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+inertias = []
+for k in range(1, 6):
+    m = KMeans(n_clusters=k, n_init=10, random_state=0).fit(Z)
+    inertias.append(m.inertia_)
+print([round(i) for i in inertias])
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex24_elbow
+#| check: true
+if 'inertias' not in globals():
+    feedback = {"correct": False, "message": 'Save the list as inertias.'}
+elif len(inertias) != 5:
+    feedback = {"correct": False, "message": 'There should be 5 values, for k = 1 to 5.'}
+elif [round(i) for i in inertias] != [1368, 566, 379, 300, 233]:
+    feedback = {"correct": False, "message": 'Expected about [1368, 566, 379, 300, 233]. Is the data scaled (Z)?'}
+else:
+    feedback = {"correct": True, "message": 'Correct. The big drops stop after k = 3.'}
+feedback
+```
+
+### Exercise 5: How much does PCA keep?
+
+Fit a `PCA` with 2 components on `Z`. Save the share of variance the two components keep together as `kept`.
+
+```{pyodide}
+#| exercise: ex24_pca
+#| setup: true
+import numpy as np
+import pandas as pd
+from sklearn.cluster import KMeans
+from sklearn.preprocessing import StandardScaler
+from sklearn.decomposition import PCA
+from sklearn.metrics import silhouette_score, adjusted_rand_score
+cols = ["bill_length_mm", "bill_depth_mm", "flipper_length_mm", "body_mass_g"]
+penguins = pd.read_csv("data/penguins.csv").dropna(subset=cols).reset_index(drop=True)
+X = penguins[cols]
+Z = StandardScaler().fit_transform(X)
+```
+
+```{pyodide}
+#| exercise: ex24_pca
+pca = PCA(n_components=______).fit(Z)
+kept = pca.explained_variance_ratio_.______()
+print(round(kept, 3))
+```
+
+::: {.hint exercise="ex24_pca"}
+::: {.callout-note collapse="false"}
+## Hint
+Use 2 components, and add up the ratios with `.sum()`.
+:::
+:::
+
+::: {.solution exercise="ex24_pca"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+pca = PCA(n_components=2).fit(Z)
+kept = pca.explained_variance_ratio_.sum()
+print(round(kept, 3))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex24_pca
+#| check: true
+if 'kept' not in globals():
+    feedback = {"correct": False, "message": 'Save the share as kept.'}
+elif abs(kept - 0.881) > 0.003:
+    feedback = {"correct": False, "message": 'Two components should keep about 88% of the variation.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. Two axes keep 88% of the information in four columns.'}
+feedback
+```
+
+### Exercise 6: Customer segments and churn
+
+Cluster the scaled customers `S` into 3 segments (`n_init=10`, `random_state=0`). Save the churn rate of each segment, **sorted from lowest to highest**, as the list `rates` (rounded to 2 decimals).
+
+```{pyodide}
+#| exercise: ex24_segments
+#| setup: true
+import numpy as np
+import pandas as pd
+from sklearn.cluster import KMeans
+from sklearn.preprocessing import StandardScaler
+from sklearn.decomposition import PCA
+from sklearn.metrics import silhouette_score, adjusted_rand_score
+ccols = ["tenure_months", "monthly_charge", "support_calls", "usage_gb"]
+cust = pd.read_csv("data/customer-churn.csv").drop_duplicates().dropna(subset=ccols).reset_index(drop=True)
+S = StandardScaler().fit_transform(cust[ccols])
+```
+
+```{pyodide}
+#| exercise: ex24_segments
+cust["segment"] = KMeans(n_clusters=3, n_init=10, random_state=0).fit_predict(______)
+rates = sorted(cust.groupby("segment")["churned"].______().round(2))
+print(rates)
+```
+
+::: {.hint exercise="ex24_segments"}
+::: {.callout-note collapse="false"}
+## Hint
+Cluster `S`. The churn rate is the `mean` of the 0/1 `churned` column.
+:::
+:::
+
+::: {.solution exercise="ex24_segments"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+cust["segment"] = KMeans(n_clusters=3, n_init=10, random_state=0).fit_predict(S)
+rates = sorted(cust.groupby("segment")["churned"].mean().round(2))
+print(rates)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex24_segments
+#| check: true
+if 'rates' not in globals():
+    feedback = {"correct": False, "message": 'Save the sorted list as rates.'}
+elif len(rates) != 3:
+    feedback = {"correct": False, "message": 'There should be 3 segment rates.'}
+elif [round(r, 2) for r in rates] != [0.04, 0.12, 0.22]:
+    feedback = {"correct": False, "message": 'Expected churn rates of about 0.04, 0.12 and 0.22. Cluster on the scaled data S.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. The clustering never saw churn, yet the segments differ a lot in it.'}
+feedback
+```
+
+## Your turn
+
+1. Cluster the customers with k = 4 and k = 5. Do you find a segment that the 3-cluster solution hid? Describe each in a sentence.
+2. Re-run the 3-segment clustering with `random_state=1`. Are the segment sizes and profiles stable? What does that tell you?
+3. Add `usage_gb` to a PCA of the customer data. How many components do you need to keep 80% of the variation? Is the data well summarised by a few components?
+4. Write a short note for a marketing manager that proposes one different action for each of the three segments.
+
+```{pyodide}
+# Your code here
+
+```
+
+## Common mistakes
+
+- **Forgetting to scale.** The biggest-valued column controls the result.
+- **Treating cluster numbers as meaningful.** Label 0 has no ordering.
+- **Believing clusters are real** because the algorithm produced them. Test for stability and usefulness.
+- **Using categories directly.** k-means needs numbers. Encode carefully, or choose another method.
+- **Choosing k only by a formula.** Combine the elbow, silhouette and common sense.
+- **Interpreting PCA components as exact.** They are mathematical summaries, and you have to name them.
+- **Clustering with missing values.** Drop or fill them first.
+
+## Summary
+
+- Unsupervised learning looks for structure without a target. Clustering groups rows, and PCA summarises columns.
+- k-means needs numeric, **scaled** data and a chosen *k*. Use `n_init` and `random_state`.
+- Choose *k* with the elbow and the silhouette score, and your purpose.
+- PCA reduces many columns to a few components. Check the variance kept and read the loadings.
+- Name the segments by profiling them. Clusters are tools for thinking, not discoveries of nature.
+
+**Tomorrow:** text. How do you turn words into numbers that a model can use? You will classify support tickets.
+
+## Further reading
+
+- [scikit-learn: clustering](https://scikit-learn.org/stable/modules/clustering.html) and [decomposition (PCA)](https://scikit-learn.org/stable/modules/decomposition.html#pca).
+- [StatQuest: PCA, step by step](https://www.youtube.com/watch?v=FgakZw6K1QQ) (free video).

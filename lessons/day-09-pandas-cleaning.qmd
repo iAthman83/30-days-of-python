@@ -1,0 +1,535 @@
+---
+title: "Day 9: pandas II, cleaning"
+subtitle: "Fix missing values, wrong types, messy text, duplicates and dates"
+engine: markdown
+pyodide:
+  packages:
+    - pandas
+  resources:
+    - ../data/household-survey.csv
+---
+
+::: {.lesson-meta}
+**Level:** Data wrangling · **Time:** about 3 hours · **Needs:** [Day 8](day-08-pandas-tables.qmd) · **Packages:** pandas · **Data:** `data/household-survey.csv`
+:::
+
+## Objectives
+
+By the end of today you will be able to:
+
+1. Find, count and handle missing values, and explain when not to fill them.
+2. Convert columns to the right type, including numbers stored as text.
+3. Clean text with the `.str` methods and recode values.
+4. Find and remove duplicate rows.
+5. Parse dates with `pd.to_datetime()` and use the `.dt` methods.
+6. Spot outliers with the IQR rule.
+
+## Cleaning is most of the job
+
+Real data arrives with gaps, typos, mixed formats and repeats. Analysts often spend more time cleaning than modelling, and a model built on dirty data gives confident wrong answers. Today you learn the standard tools. The golden rule: **never edit the raw file**. Load it, clean it in code, and save the result separately, so anyone can rerun your steps.
+
+```{pyodide}
+import pandas as pd
+hh = pd.read_csv("data/household-survey.csv")
+hh.info()
+```
+
+## Missing values
+
+pandas marks missing numbers and text as `NaN`. Count them first:
+
+```{pyodide}
+print(hh.isna().sum())
+print(hh["monthly_income_ugx"].isna().mean())    # share missing
+hh[hh["monthly_income_ugx"].isna()]
+```
+
+Three things you can do with them:
+
+1. **Drop** the rows (`dropna`). Simple, but you lose information, and the remaining rows may be a biased sample.
+2. **Fill** them (`fillna`) with a sensible value, such as the median. Quick, but it hides uncertainty.
+3. **Leave** them. Most pandas summaries skip `NaN` for you.
+
+```{pyodide}
+print(hh["monthly_income_ugx"].mean())               # skips NaN by default
+print(hh["monthly_income_ugx"].mean(skipna=False))   # nan
+
+no_missing = hh.dropna(subset=["monthly_income_ugx"])
+print(len(hh), len(no_missing))
+
+median_income = hh["monthly_income_ugx"].median()
+filled = hh["monthly_income_ugx"].fillna(median_income)
+print(filled.isna().sum())
+```
+
+::: {.callout-warning}
+## Do not fill without thinking
+Filling with the mean or median is easy, and it shrinks the spread of your data and ignores *why* the values are missing. If poorer households are the ones who skip the income question, filling with the median makes them look richer. At minimum, record how many values you filled and say so in your report.
+:::
+
+## Data types
+
+The wrong type causes silent errors: numbers stored as text sort wrongly (`"10"` comes before `"9"`), and you cannot average them. Check types with `dtypes`, and convert with `astype()` or, for messy text, `pd.to_numeric()`.
+
+```{pyodide}
+raw = pd.DataFrame({
+    "id": ["A1", "A2", "A3", "A4"],
+    "size": ["4", "5", "six", ""],
+    "paid": ["yes", "no", "yes", "yes"],
+})
+print(raw.dtypes)
+
+raw["size"] = pd.to_numeric(raw["size"], errors="coerce")   # bad values become NaN
+print(raw["size"].tolist())
+```
+
+`errors="coerce"` turns anything it cannot read into `NaN`. That is useful, but check **how many** values were lost: `raw["size"].isna().sum()`.
+
+More conversions:
+
+```{pyodide}
+raw["size"] = raw["size"].astype("Int64")      # a whole number that allows missing values
+raw["paid"] = raw["paid"].map({"yes": True, "no": False})
+raw["id"] = raw["id"].astype("category")       # a repeated label stored efficiently
+print(raw.dtypes)
+raw
+```
+
+Use the lowercase `"int64"` when there are no missing values, and the capital-I `"Int64"` when there are. Use `category` for columns with a small set of repeated labels.
+
+## Cleaning text
+
+String methods live under `.str` and work on a whole column at once:
+
+```{pyodide}
+districts = pd.Series([" gulu", "ARUA ", "Mbale", "gulu  ", "Arua"])
+
+print(districts.str.strip().str.title().tolist())
+print(districts.str.strip().str.lower().unique())
+print(districts.str.contains("ul").tolist())
+print(districts.str.replace("a", "A").tolist())
+```
+
+```{pyodide}
+clean = districts.str.strip().str.title()
+print(clean.value_counts())
+```
+
+After cleaning, `value_counts()` shows four spellings have collapsed into two districts. **Always run `value_counts()` or `unique()` on a text column after you clean it.** It is the fastest way to catch what you missed.
+
+To recode values, use `map()` with a dictionary, or `replace()`:
+
+```{pyodide}
+codes = pd.Series(["Y", "n", "yes", "No"])
+codes.str.lower().str[0].map({"y": True, "n": False})
+```
+
+## Duplicates
+
+A row can appear twice because of a double entry or a bad join. Find and remove them:
+
+```{pyodide}
+visits = pd.DataFrame({
+    "id": ["V1", "V2", "V2", "V3", "V3"],
+    "district": ["Gulu", "Arua", "Arua", "Mbale", "Mbale"],
+    "wait": [20, 35, 35, 10, 15],
+})
+print(visits.duplicated().tolist())                  # exact repeats
+print(visits.duplicated(subset="id").tolist())       # repeated ids
+visits.drop_duplicates(subset="id", keep="first")
+```
+
+Row V3 appears twice with **different** waits (10 and 15). `drop_duplicates(subset="id")` keeps the first and silently discards the other. Always look at repeated ids before you drop them, to decide which row is right.
+
+## Dates
+
+Dates stored as text cannot be sorted or subtracted. Convert them with `pd.to_datetime()`, then use the `.dt` accessor:
+
+```{pyodide}
+hh["interview_date"] = pd.to_datetime(hh["interview_date"])
+print(hh["interview_date"].dtype)
+
+d = hh["interview_date"]
+print(d.min(), d.max())
+print(d.max() - d.min())
+print(d.dt.day_name().value_counts().head(3))
+print(d.dt.month.unique(), d.dt.year.unique())
+```
+
+If dates are in a different layout, tell pandas the format with codes: `%d` day, `%m` month, `%Y` four-digit year, `%b` short month name.
+
+```{pyodide}
+uk = pd.Series(["09/03/2026", "19/03/2026"])
+print(pd.to_datetime(uk, format="%d/%m/%Y").tolist())
+print(pd.to_datetime(pd.Series(["09 Mar 2026"]), format="%d %b %Y").tolist())
+```
+
+::: {.callout-warning}
+## Day first or month first?
+`03/04/2026` is 3 April in Uganda and 4 March in the United States. If you do not give `format=`, pandas guesses, and it can guess wrong without telling you. Always state the format when the layout is not year-month-day.
+:::
+
+## Outliers
+
+An **outlier** is a value far from the rest. It may be a typing error (an extra zero) or a real extreme. The **IQR rule** flags values more than 1.5 times the interquartile range beyond the quartiles:
+
+```{pyodide}
+income = hh["monthly_income_ugx"]
+q1, q3 = income.quantile(0.25), income.quantile(0.75)
+iqr = q3 - q1
+low, high = q1 - 1.5 * iqr, q3 + 1.5 * iqr
+print(q1, q3, low, high)
+print(income[(income < low) | (income > high)])
+```
+
+Flagging is not deleting. Look at each outlier, ask whether it is plausible, and write down what you decided. Deleting real extremes makes your data look tidier than the world is.
+
+## Exercises
+
+### Exercise 1: Count and fill missing values
+
+Save the number of missing incomes as `n_missing`. Then save a copy of the income column with the missing values replaced by the **median** income as `income_filled`.
+
+```{pyodide}
+#| exercise: ex9_missing
+#| setup: true
+import pandas as pd
+hh = pd.read_csv("data/household-survey.csv")
+```
+
+```{pyodide}
+#| exercise: ex9_missing
+n_missing = hh["monthly_income_ugx"].______().sum()
+income_filled = hh["monthly_income_ugx"].fillna(hh["monthly_income_ugx"].______())
+print(n_missing, income_filled.isna().sum())
+```
+
+::: {.hint exercise="ex9_missing"}
+::: {.callout-note collapse="false"}
+## Hint
+`isna()` marks missing values and `sum()` counts them. `median()` ignores missing values by default.
+:::
+:::
+
+::: {.solution exercise="ex9_missing"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+n_missing = hh["monthly_income_ugx"].isna().sum()
+income_filled = hh["monthly_income_ugx"].fillna(hh["monthly_income_ugx"].median())
+print(n_missing, income_filled.isna().sum())
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex9_missing
+#| check: true
+if not all(n in globals() for n in ('n_missing', 'income_filled')):
+    feedback = {"correct": False, "message": 'Create n_missing and income_filled.'}
+elif n_missing != 3:
+    feedback = {"correct": False, "message": 'There are 3 missing incomes.'}
+elif income_filled.isna().any():
+    feedback = {"correct": False, "message": 'income_filled should have no missing values left.'}
+elif abs(income_filled[hh['monthly_income_ugx'].isna()].iloc[0] - hh['monthly_income_ugx'].median()) > 1e-6:
+    feedback = {"correct": False, "message": 'Fill with the median income.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 2: Numbers stored as text
+
+`raw_sizes` came from a form. Convert it to numbers, turning anything unreadable into `NaN`, and save the result as `sizes`. Then save the **mean of the valid values** as `mean_size`.
+
+```{pyodide}
+#| exercise: ex9_numeric
+#| setup: true
+import pandas as pd
+raw_sizes = pd.Series(["4", "5", "six", "7", ""])
+```
+
+```{pyodide}
+#| exercise: ex9_numeric
+sizes = pd.______(raw_sizes, errors=______)
+mean_size = sizes.mean()
+print(sizes.tolist(), mean_size)
+```
+
+::: {.hint exercise="ex9_numeric"}
+::: {.callout-note collapse="false"}
+## Hint
+Use `pd.to_numeric(raw_sizes, errors="coerce")`.
+:::
+:::
+
+::: {.solution exercise="ex9_numeric"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+sizes = pd.to_numeric(raw_sizes, errors="coerce")
+mean_size = sizes.mean()
+print(sizes.tolist(), mean_size)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex9_numeric
+#| check: true
+if not all(n in globals() for n in ('sizes', 'mean_size')):
+    feedback = {"correct": False, "message": 'Create sizes and mean_size.'}
+elif sizes.isna().sum() != 2:
+    feedback = {"correct": False, "message": "Two entries ('six' and '') cannot be read, so sizes should have 2 missing values."}
+elif abs(mean_size - 16 / 3) > 1e-9:
+    feedback = {"correct": False, "message": 'The valid values are 4, 5 and 7, so the mean is 5.33.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 3: Clean a text column
+
+`districts` has spaces and mixed capitals. Remove the spaces at both ends and make each name **title case** (first letter capital). Save the result as `clean`.
+
+```{pyodide}
+#| exercise: ex9_text
+#| setup: true
+import pandas as pd
+districts = pd.Series([" gulu", "ARUA ", "Mbale", "gulu  ", "arua"])
+```
+
+```{pyodide}
+#| exercise: ex9_text
+clean = districts.str.______().str.______()
+clean.tolist()
+```
+
+::: {.hint exercise="ex9_text"}
+::: {.callout-note collapse="false"}
+## Hint
+Chain `.str.strip()` and `.str.title()`.
+:::
+:::
+
+::: {.solution exercise="ex9_text"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+clean = districts.str.strip().str.title()
+clean.tolist()
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex9_text
+#| check: true
+if 'clean' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as clean.'}
+elif clean.tolist() != ['Gulu', 'Arua', 'Mbale', 'Gulu', 'Arua']:
+    feedback = {"correct": False, "message": "Expected ['Gulu', 'Arua', 'Mbale', 'Gulu', 'Arua']. Strip the spaces, then use title case."}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 4: Remove duplicate records
+
+`visits` has some visits entered twice (same `visit_id`). Save a version with each `visit_id` once (keep the **first** entry) as `deduped`.
+
+```{pyodide}
+#| exercise: ex9_dup
+#| setup: true
+import pandas as pd
+visits = pd.DataFrame({"visit_id": ["V1", "V2", "V2", "V3", "V3"], "wait": [20, 35, 40, 10, 15]})
+```
+
+```{pyodide}
+#| exercise: ex9_dup
+deduped = visits.drop_duplicates(subset=______, keep=______)
+len(deduped)
+```
+
+::: {.hint exercise="ex9_dup"}
+::: {.callout-note collapse="false"}
+## Hint
+The subset is `"visit_id"` and `keep="first"`.
+:::
+:::
+
+::: {.solution exercise="ex9_dup"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+deduped = visits.drop_duplicates(subset="visit_id", keep="first")
+len(deduped)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex9_dup
+#| check: true
+if 'deduped' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as deduped.'}
+elif len(deduped) != 3:
+    feedback = {"correct": False, "message": 'There are 3 different visit ids, so deduped should have 3 rows.'}
+elif deduped['wait'].tolist() != [20, 35, 10]:
+    feedback = {"correct": False, "message": 'Keep the first entry for each id.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 5: Work with dates
+
+Convert the `interview_date` column of `hh` to dates (it is text at first). Save the number of **days between the first and last interview** as `span_days` (a whole number).
+
+```{pyodide}
+#| exercise: ex9_dates
+#| setup: true
+import pandas as pd
+hh = pd.read_csv("data/household-survey.csv")
+```
+
+```{pyodide}
+#| exercise: ex9_dates
+hh["interview_date"] = pd.______(hh["interview_date"])
+span = hh["interview_date"].max() - hh["interview_date"].min()
+span_days = span.______
+span_days
+```
+
+::: {.hint exercise="ex9_dates"}
+::: {.callout-note collapse="false"}
+## Hint
+Use `pd.to_datetime`. A time difference has a `.days` attribute.
+:::
+:::
+
+::: {.solution exercise="ex9_dates"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+hh["interview_date"] = pd.to_datetime(hh["interview_date"])
+span = hh["interview_date"].max() - hh["interview_date"].min()
+span_days = span.days
+span_days
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex9_dates
+#| check: true
+if 'span_days' not in globals():
+    feedback = {"correct": False, "message": 'Save the number of days as span_days.'}
+elif not str(hh['interview_date'].dtype).startswith('datetime'):
+    feedback = {"correct": False, "message": 'Convert interview_date with pd.to_datetime first.'}
+elif span_days != (pd.to_datetime(pd.read_csv('data/household-survey.csv')['interview_date']).max() - pd.to_datetime(pd.read_csv('data/household-survey.csv')['interview_date']).min()).days:
+    feedback = {"correct": False, "message": 'span_days should be the number of days from the earliest to the latest date.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 6: Flag outliers with the IQR rule
+
+Using the quartiles `q1` and `q3` of `monthly_income_ugx`, calculate the upper fence `q3 + 1.5 * iqr` and save the households **above** it as `high_outliers` (a DataFrame).
+
+```{pyodide}
+#| exercise: ex9_outlier
+#| setup: true
+import pandas as pd
+hh = pd.read_csv("data/household-survey.csv")
+```
+
+```{pyodide}
+#| exercise: ex9_outlier
+income = hh["monthly_income_ugx"]
+q1, q3 = income.quantile(0.25), income.quantile(0.75)
+iqr = q3 - q1
+upper = ______
+high_outliers = hh[income > upper]
+len(high_outliers)
+```
+
+::: {.hint exercise="ex9_outlier"}
+::: {.callout-note collapse="false"}
+## Hint
+`upper = q3 + 1.5 * iqr`.
+:::
+:::
+
+::: {.solution exercise="ex9_outlier"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+income = hh["monthly_income_ugx"]
+q1, q3 = income.quantile(0.25), income.quantile(0.75)
+iqr = q3 - q1
+upper = q3 + 1.5 * iqr
+high_outliers = hh[income > upper]
+len(high_outliers)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex9_outlier
+#| check: true
+if 'high_outliers' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as high_outliers.'}
+elif 'upper' not in globals() or abs(upper - (hh['monthly_income_ugx'].quantile(.75) + 1.5 * (hh['monthly_income_ugx'].quantile(.75) - hh['monthly_income_ugx'].quantile(.25)))) > 1e-6:
+    feedback = {"correct": False, "message": 'upper should be q3 + 1.5 * iqr.'}
+elif len(high_outliers) != int((hh['monthly_income_ugx'] > upper).sum()):
+    feedback = {"correct": False, "message": 'Keep the rows whose income is above the upper fence.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. Now look at those rows before deciding what to do with them.'}
+feedback
+```
+
+## Your turn
+
+Here is a small messy table of clinic visits. Clean it step by step and write a comment for every decision you make:
+
+```{pyodide}
+import pandas as pd
+
+raw = pd.DataFrame({
+    "clinic": [" Gulu-1", "gulu-1", "ARUA-2", "Arua-2 ", "Mbale-1"],
+    "visit_date": ["2026-01-05", "05/01/2026", "2026-02-10", "10 Feb 2026", "2026-03-01"],
+    "wait_min": ["25", "40", "-", "15", "300"],
+    "referred": ["Y", "n", "yes", "No", "Y"],
+})
+# Your code here
+
+```
+
+Aims: one spelling per clinic, real dates, numeric waits with `NaN` where unreadable, `True`/`False` for `referred`, and a note on whether the wait of 300 minutes is an error.
+
+## Common mistakes
+
+- **Cleaning in place and losing the original.** Keep the raw table and work on a copy.
+- **Silent `coerce`.** Always count the new `NaN` values after `to_numeric(..., errors="coerce")`.
+- **Skipping `.str`.** `series.strip()` does not work. Write `series.str.strip()`.
+- **Guessing date formats.** State `format=` when the layout is not year-month-day.
+- **Dropping duplicates blindly.** Look at repeated ids first. They may differ.
+- **Using `inplace=True`.** It is rarely needed and it does not work reliably with copy-on-write. Assign the result instead: `df = df.dropna()`.
+- **Forgetting to re-check.** After every cleaning step, run `value_counts()`, `describe()` or `isna().sum()` on the column you changed.
+
+## Summary
+
+- Count missing values with `isna().sum()`. Drop with `dropna`, fill with `fillna`, or leave them, and record what you did.
+- Convert with `astype()`, `pd.to_numeric(errors="coerce")` and `pd.to_datetime(format=...)`.
+- `.str.strip()`, `.str.lower()`, `.str.title()` and `.str.replace()` clean text. `map()` recodes values.
+- `duplicated()` and `drop_duplicates()` handle repeats. `.dt` gives year, month, day name and differences.
+- The IQR rule flags outliers. Flagging is not deleting.
+
+**Tomorrow:** you will transform and summarise clean data with new columns, `groupby` and pivot tables.
+
+## Further reading
+
+- [pandas user guide: working with missing data](https://pandas.pydata.org/docs/user_guide/missing_data.html) and [working with text data](https://pandas.pydata.org/docs/user_guide/text.html).
+- [Python for Data Analysis, 3rd edition, chapter 7: data cleaning and preparation](https://wesmckinney.com/book/data-cleaning).

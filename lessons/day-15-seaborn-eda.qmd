@@ -1,0 +1,551 @@
+---
+title: "Day 15: Visualisation II, seaborn and EDA"
+subtitle: "Explore a dataset the way analysts do: summarise, then draw statistical charts that compare groups"
+engine: markdown
+pyodide:
+  packages:
+    - pandas
+    - matplotlib
+    - seaborn
+  resources:
+    - ../data/penguins.csv
+---
+
+::: {.lesson-meta}
+**Level:** Analysis and modelling · **Time:** about 3 hours · **Needs:** [Day 14](day-14-matplotlib.qmd) · **Packages:** pandas, matplotlib, seaborn · **Data:** `data/penguins.csv`
+:::
+
+## Objectives
+
+By the end of today you will be able to:
+
+1. Follow a repeatable exploratory data analysis (EDA) routine.
+2. Use seaborn to draw distributions, group comparisons and relationships.
+3. Map a third variable to colour with `hue`, and split charts into panels.
+4. Read a correlation heatmap, and say what correlation does not show.
+5. Turn a chart into a written finding.
+
+## What is EDA?
+
+**Exploratory data analysis** (EDA) is what you do before any model or report: look at the data from several angles until you understand it. You are checking for mistakes, learning what is typical, and finding patterns worth testing. A reliable routine:
+
+1. **Shape and types.** How many rows and columns? What is each column?
+2. **Missing values.** Where, and how many?
+3. **One variable at a time.** Distributions for numbers, counts for categories.
+4. **Two variables.** Relationships and group differences.
+5. **Write down** what you found, in plain sentences.
+
+seaborn is built on matplotlib. It understands DataFrames and statistical ideas, so one line can do what takes ten in matplotlib. Tell it the table with `data=` and name the columns with `x=`, `y=` and `hue=`.
+
+::: {.callout-note}
+seaborn is not built into the browser Python, so this page installs it the first time it loads. It can take a few extra seconds on a slow connection.
+:::
+
+```{pyodide}
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+penguins = pd.read_csv("data/penguins.csv")
+sns.set_theme(style="whitegrid")
+```
+
+## Step 1: Shape, types and missing values
+
+```{pyodide}
+print(penguins.shape)
+penguins.info()
+```
+
+```{pyodide}
+penguins.isna().sum()
+```
+
+```{pyodide}
+penguins.describe().round(1)
+```
+
+Findings so far: 344 penguins and 8 columns. Sex has 11 missing values, and the four body measurements have 2 each. The year column is stored as a number but it is a label, so ignore its mean.
+
+## Step 2: One variable at a time
+
+A **histogram** shows the shape of a number. With `hue`, seaborn draws one per group:
+
+```{pyodide}
+fig, ax = plt.subplots(figsize=(6, 3.5))
+sns.histplot(data=penguins, x="body_mass_g", ax=ax)
+ax.set_title("Body mass of all penguins")
+plt.show()
+```
+
+Remember the two humps from yesterday. What explains them? Add `hue="species"`:
+
+```{pyodide}
+fig, ax = plt.subplots(figsize=(6, 3.5))
+sns.histplot(data=penguins, x="body_mass_g", hue="species", ax=ax)
+ax.set_title("Gentoo penguins are the heavy group")
+plt.show()
+```
+
+Colour exposed the cause: the hump on the right is Gentoo. A pattern that disappears when you ignore a group is one of the most common findings in data analysis.
+
+For categories, `countplot` counts rows for you:
+
+```{pyodide}
+fig, ax = plt.subplots(figsize=(5, 3.2))
+sns.countplot(data=penguins, x="island", hue="species", ax=ax)
+ax.set_ylabel("Number of penguins")
+plt.show()
+```
+
+## Step 3: Compare groups
+
+A **box plot** summarises a number for each group. The box covers the middle 50% of values, the line inside is the median, the whiskers reach the typical range, and dots are unusually extreme values.
+
+```{pyodide}
+fig, ax = plt.subplots(figsize=(6, 3.5))
+sns.boxplot(data=penguins, x="species", y="flipper_length_mm", ax=ax)
+ax.set_ylabel("Flipper length (mm)")
+plt.show()
+```
+
+Two other choices for the same question:
+
+- `sns.violinplot(...)` draws the whole distribution shape for each group.
+- `sns.barplot(...)` draws the **mean** of each group with an error bar showing uncertainty. Use it for averages, and remember that it hides the spread.
+
+```{pyodide}
+fig, ax = plt.subplots(figsize=(6, 3.5))
+sns.violinplot(data=penguins, x="species", y="body_mass_g", hue="sex", split=True, ax=ax)
+plt.show()
+```
+
+## Step 4: Relationships between two numbers
+
+A scatter plot with `hue` shows the relationship **and** the groups at once:
+
+```{pyodide}
+fig, ax = plt.subplots(figsize=(6, 4))
+sns.scatterplot(data=penguins, x="bill_length_mm", y="bill_depth_mm", hue="species", ax=ax)
+plt.show()
+```
+
+Look at the overall cloud: it slopes **down**, as if longer bills meant shallower bills. Within each species the slope goes **up**. This reversal is called **Simpson's paradox**: a pattern in the combined data can be the opposite of the pattern in every group. Always check by group before you draw a conclusion.
+
+### Many panels at once
+
+`relplot` (relationships) and `catplot` (categories) split one chart into a grid of panels with `col=` or `row=`. They return a figure-level object, `g`, instead of a single axes.
+
+```{pyodide}
+g = sns.relplot(
+    data=penguins, x="flipper_length_mm", y="body_mass_g",
+    hue="species", col="island", height=2.8, aspect=0.9,
+)
+g.set_axis_labels("Flipper (mm)", "Mass (g)")
+plt.show()
+```
+
+## Step 5: Correlation
+
+**Correlation** (r) measures how closely two numbers move together in a straight line. It runs from -1 (perfectly opposite) through 0 (no straight-line link) to +1 (perfectly together). `df.corr(numeric_only=True)` computes it for every pair of numeric columns. A **heatmap** makes the table readable:
+
+```{pyodide}
+cols = ["bill_length_mm", "bill_depth_mm", "flipper_length_mm", "body_mass_g"]
+corr = penguins[cols].corr()
+
+fig, ax = plt.subplots(figsize=(5, 4))
+sns.heatmap(corr, annot=True, fmt=".2f", cmap="coolwarm", vmin=-1, vmax=1, ax=ax)
+plt.show()
+```
+
+Flipper length and body mass have r = 0.87: a strong positive link. Bill length and bill depth have r = -0.24, the Simpson's paradox again.
+
+::: {.callout-warning}
+## Correlation is not causation
+Two things can move together because one causes the other, because a third thing drives both, or by chance. A correlation tells you where to look. It does not tell you why. Correlation also misses curved relationships, and one outlier can change it a lot, so always draw the scatter plot too.
+:::
+
+## Step 6: Write down what you found
+
+An EDA ends in sentences. For example:
+
+> The dataset has 344 penguins from three species on three islands. Body mass has two groups: Gentoo penguins are about 1.4 kg heavier on average than Adelie and Chinstrap. Flipper length and body mass are strongly related (r = 0.87). Within each species, longer bills go with deeper bills, even though the combined data suggests the opposite. Sex is missing for 11 penguins, so comparisons by sex use 333 birds.
+
+## Choosing seaborn functions
+
+| Question | Function |
+|---|---|
+| Shape of one number | `histplot`, `kdeplot` |
+| Counts of a category | `countplot` |
+| One number across groups | `boxplot`, `violinplot`, `barplot` |
+| Two numbers | `scatterplot`, `regplot` |
+| Many numbers at once | `heatmap` of `corr()`, `pairplot` |
+| Same chart per group | `relplot`/`catplot` with `col=` |
+
+## Exercises
+
+`penguins`, `pd`, `plt` and `sns` are set up for you. Draw on an axes with `ax=ax`. The checkers inspect your chart.
+
+### Exercise 1: A histogram split by group
+
+Draw a histogram of `flipper_length_mm` with a separate colour for each **species**. Save the axes as `ax`.
+
+```{pyodide}
+#| exercise: ex15_hist
+#| setup: true
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+penguins = pd.read_csv("data/penguins.csv")
+sns.set_theme(style="whitegrid")
+```
+
+```{pyodide}
+#| exercise: ex15_hist
+fig, ax = plt.subplots(figsize=(6, 3.5))
+sns.histplot(data=penguins, x=______, hue=______, ax=ax)
+plt.show()
+```
+
+::: {.hint exercise="ex15_hist"}
+::: {.callout-note collapse="false"}
+## Hint
+The `x` column is `"flipper_length_mm"` and the `hue` column is `"species"`.
+:::
+:::
+
+::: {.solution exercise="ex15_hist"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+fig, ax = plt.subplots(figsize=(6, 3.5))
+sns.histplot(data=penguins, x="flipper_length_mm", hue="species", ax=ax)
+plt.show()
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex15_hist
+#| check: true
+if 'ax' not in globals() or ax.get_legend() is None:
+    feedback = {"correct": False, "message": 'Use hue so the chart has a legend.'}
+elif sorted(t.get_text() for t in ax.get_legend().get_texts()) != ['Adelie', 'Chinstrap', 'Gentoo']:
+    feedback = {"correct": False, "message": 'The legend should show the three species.'}
+elif ax.get_xlabel() != 'flipper_length_mm':
+    feedback = {"correct": False, "message": 'The x-axis should be flipper_length_mm.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 2: Compare groups with a box plot
+
+Draw a box plot of `body_mass_g` for each **island**. Save the axes as `ax`.
+
+```{pyodide}
+#| exercise: ex15_box
+#| setup: true
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+penguins = pd.read_csv("data/penguins.csv")
+sns.set_theme(style="whitegrid")
+```
+
+```{pyodide}
+#| exercise: ex15_box
+fig, ax = plt.subplots(figsize=(6, 3.5))
+sns.boxplot(data=penguins, x=______, y=______, ax=ax)
+plt.show()
+```
+
+::: {.hint exercise="ex15_box"}
+::: {.callout-note collapse="false"}
+## Hint
+Groups go on `x` (`"island"`) and the number on `y` (`"body_mass_g"`).
+:::
+:::
+
+::: {.solution exercise="ex15_box"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+fig, ax = plt.subplots(figsize=(6, 3.5))
+sns.boxplot(data=penguins, x="island", y="body_mass_g", ax=ax)
+plt.show()
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex15_box
+#| check: true
+if 'ax' not in globals():
+    feedback = {"correct": False, "message": 'Draw the chart on ax.'}
+elif [t.get_text() for t in ax.get_xticklabels()] != ['Torgersen', 'Biscoe', 'Dream']:
+    feedback = {"correct": False, "message": 'The x-axis should show the islands. Put island on x.'}
+elif ax.get_ylabel() != 'body_mass_g':
+    feedback = {"correct": False, "message": 'The y-axis should be body_mass_g.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 3: Count a category
+
+Draw a bar chart of the number of penguins of each **sex** with `countplot`. Save the axes as `ax`.
+
+```{pyodide}
+#| exercise: ex15_count
+#| setup: true
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+penguins = pd.read_csv("data/penguins.csv")
+sns.set_theme(style="whitegrid")
+```
+
+```{pyodide}
+#| exercise: ex15_count
+fig, ax = plt.subplots(figsize=(5, 3.2))
+sns.countplot(data=penguins, x=______, ax=ax)
+plt.show()
+```
+
+::: {.hint exercise="ex15_count"}
+::: {.callout-note collapse="false"}
+## Hint
+Use `x="sex"`.
+:::
+:::
+
+::: {.solution exercise="ex15_count"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+fig, ax = plt.subplots(figsize=(5, 3.2))
+sns.countplot(data=penguins, x="sex", ax=ax)
+plt.show()
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex15_count
+#| check: true
+if 'ax' not in globals():
+    feedback = {"correct": False, "message": 'Draw the chart on ax.'}
+elif sorted(round(b.get_height()) for b in ax.patches) != [165, 168]:
+    feedback = {"correct": False, "message": 'There are 168 male and 165 female penguins. Missing sex values are not counted.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. Note that the 11 penguins with no recorded sex do not appear.'}
+feedback
+```
+
+### Exercise 4: A coloured scatter plot
+
+Draw a scatter plot of `flipper_length_mm` (x) against `body_mass_g` (y), coloured by **sex**. Save the axes as `ax`.
+
+```{pyodide}
+#| exercise: ex15_scatter
+#| setup: true
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+penguins = pd.read_csv("data/penguins.csv")
+sns.set_theme(style="whitegrid")
+```
+
+```{pyodide}
+#| exercise: ex15_scatter
+fig, ax = plt.subplots(figsize=(6, 4))
+sns.scatterplot(data=penguins, x=______, y=______, hue=______, ax=ax)
+plt.show()
+```
+
+::: {.hint exercise="ex15_scatter"}
+::: {.callout-note collapse="false"}
+## Hint
+Use `"flipper_length_mm"`, `"body_mass_g"` and `"sex"`.
+:::
+:::
+
+::: {.solution exercise="ex15_scatter"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+fig, ax = plt.subplots(figsize=(6, 4))
+sns.scatterplot(data=penguins, x="flipper_length_mm", y="body_mass_g", hue="sex", ax=ax)
+plt.show()
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex15_scatter
+#| check: true
+if 'ax' not in globals():
+    feedback = {"correct": False, "message": 'Draw the chart on ax.'}
+elif ax.get_legend() is None:
+    feedback = {"correct": False, "message": 'Use hue so the chart has a legend.'}
+elif ax.get_xlabel() != 'flipper_length_mm' or ax.get_ylabel() != 'body_mass_g':
+    feedback = {"correct": False, "message": 'x should be flipper_length_mm and y should be body_mass_g.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 5: A correlation heatmap
+
+Compute the correlation table `corr` for the columns `bill_length_mm`, `bill_depth_mm`, `flipper_length_mm` and `body_mass_g`. Draw it as an annotated heatmap on `ax`.
+
+```{pyodide}
+#| exercise: ex15_corr
+#| setup: true
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+penguins = pd.read_csv("data/penguins.csv")
+sns.set_theme(style="whitegrid")
+```
+
+```{pyodide}
+#| exercise: ex15_corr
+cols = ["bill_length_mm", "bill_depth_mm", "flipper_length_mm", "body_mass_g"]
+corr = penguins[______].______()
+
+fig, ax = plt.subplots(figsize=(5, 4))
+sns.heatmap(corr, annot=______, ax=ax)
+plt.show()
+```
+
+::: {.hint exercise="ex15_corr"}
+::: {.callout-note collapse="false"}
+## Hint
+Select `cols`, then call `.corr()`. Set `annot=True` to print the numbers.
+:::
+:::
+
+::: {.solution exercise="ex15_corr"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+cols = ["bill_length_mm", "bill_depth_mm", "flipper_length_mm", "body_mass_g"]
+corr = penguins[cols].corr()
+
+fig, ax = plt.subplots(figsize=(5, 4))
+sns.heatmap(corr, annot=True, ax=ax)
+plt.show()
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex15_corr
+#| check: true
+if 'corr' not in globals() or corr.shape != (4, 4):
+    feedback = {"correct": False, "message": 'corr should be a 4 x 4 table.'}
+elif abs(corr.loc['flipper_length_mm', 'body_mass_g'] - 0.87) > 0.01:
+    feedback = {"correct": False, "message": 'Flipper length and body mass should have r of about 0.87.'}
+elif 'ax' not in globals() or len(ax.texts) != 16:
+    feedback = {"correct": False, "message": 'Use annot=True so each of the 16 cells shows its number.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 6: One panel per island
+
+Use `relplot` to draw `bill_length_mm` against `bill_depth_mm`, with one panel for each **island** (`col="island"`) and colour by species. Save the result as `g`.
+
+```{pyodide}
+#| exercise: ex15_facets
+#| setup: true
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+penguins = pd.read_csv("data/penguins.csv")
+sns.set_theme(style="whitegrid")
+```
+
+```{pyodide}
+#| exercise: ex15_facets
+g = sns.relplot(
+    data=penguins, x="bill_length_mm", y="bill_depth_mm",
+    hue="species", col=______, height=2.8,
+)
+plt.show()
+```
+
+::: {.hint exercise="ex15_facets"}
+::: {.callout-note collapse="false"}
+## Hint
+The panel variable is `col="island"`.
+:::
+:::
+
+::: {.solution exercise="ex15_facets"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+g = sns.relplot(
+    data=penguins, x="bill_length_mm", y="bill_depth_mm",
+    hue="species", col="island", height=2.8,
+)
+plt.show()
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex15_facets
+#| check: true
+if 'g' not in globals():
+    feedback = {"correct": False, "message": 'Save the relplot result as g.'}
+elif len(g.axes.flat) != 3:
+    feedback = {"correct": False, "message": 'There should be 3 panels, one per island.'}
+elif sorted(g.col_names) != ['Biscoe', 'Dream', 'Torgersen']:
+    feedback = {"correct": False, "message": 'The panels should be the three islands.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+## Your turn
+
+Do a short EDA on the penguins, and write **four sentences** of findings:
+
+1. How do **male and female** penguins differ in body mass, within each species? (Use a box plot with `x="species"`, `y="body_mass_g"` and `hue="sex"`.)
+2. Is the flipper length versus body mass relationship the same in each species? (Try `sns.lmplot(data=penguins, x="flipper_length_mm", y="body_mass_g", hue="species")`.)
+3. Which two measurements separate the species best? (Try `sns.pairplot(penguins, hue="species")`. It draws many panels, so wait a moment.)
+
+```{pyodide}
+# Your code here
+
+```
+
+## Common mistakes
+
+- **Forgetting `data=`.** `sns.boxplot(x="species", y="mass")` cannot find the columns. Pass the table with `data=penguins`.
+- **Passing a column name without quotes.** `x=species` looks for a variable. Write `x="species"`.
+- **Mixing axes-level and figure-level functions.** `histplot`, `boxplot`, `scatterplot` accept `ax=ax`. `relplot`, `catplot`, `lmplot` and `pairplot` make their own figure, so do not pass `ax`.
+- **Reading a mean as the whole story.** `barplot` hides the spread. Check with a box or violin plot.
+- **Concluding from the combined data.** Split by group before you trust a pattern (Simpson's paradox).
+- **Treating a label as a number.** `year` or an ID in a correlation table has no meaning.
+
+## Summary
+
+- EDA: shape and types, missing values, one variable, two variables, then written findings.
+- seaborn takes `data=` and column names. `hue` adds colour, and `col=` adds panels.
+- `histplot`, `countplot`, `boxplot`, `violinplot`, `scatterplot` and `heatmap` cover most exploration.
+- Correlation measures straight-line association, from -1 to +1. It does not show cause.
+- A pattern in combined data may reverse in each group. Always check the groups.
+
+**Tomorrow:** Day 16 puts numbers on what you have been drawing: averages, spread, percentiles and the shape of a distribution.
+
+## Further reading
+
+- [seaborn tutorial: choosing plots](https://seaborn.pydata.org/tutorial/function_overview.html).
+- [seaborn tutorial: visualising distributions](https://seaborn.pydata.org/tutorial/distributions.html).
+- [Anscombe's quartet](https://en.wikipedia.org/wiki/Anscombe%27s_quartet): four datasets with the same statistics and very different charts.

@@ -1,0 +1,521 @@
+---
+title: "Day 2: Decisions and loops"
+subtitle: "Make your code choose between options and repeat work without copying and pasting"
+engine: markdown
+pyodide:
+---
+
+::: {.lesson-meta}
+**Level:** Foundations · **Time:** about 2 hours · **Needs:** [Day 1](day-01-hello-python.qmd)
+:::
+
+## Objectives
+
+By the end of today you will be able to:
+
+1. Compare values and combine conditions with `and`, `or` and `not`.
+2. Write `if`, `elif` and `else` blocks.
+3. Repeat work with `for` loops and `range()`.
+4. Use `while` loops, `break` and `continue`.
+5. Build up a result inside a loop.
+
+## Why decisions and loops
+
+So far your code ran every line, once, in order. Real data work needs two more things: **choosing** what to do depending on the data, and **repeating** a step for many values. Both rely on one idea: indentation.
+
+## Comparisons and conditions
+
+A comparison gives you `True` or `False`:
+
+```{pyodide}
+rainfall_mm = 12
+
+print(rainfall_mm > 10)
+print(rainfall_mm <= 5)
+print(rainfall_mm == 12)
+print(rainfall_mm != 12)
+```
+
+Combine conditions with `and`, `or` and `not`:
+
+```{pyodide}
+age = 17
+has_id = True
+
+print(age >= 18 and has_id)      # both must be True
+print(age < 18 or has_id)        # at least one must be True
+print(not has_id)                # flips True and False
+print(10 < age < 20)             # chained comparison: age is between 10 and 20
+```
+
+Check whether a value is **in** a collection of values with `in`:
+
+```{pyodide}
+district = "Gulu"
+print(district in ["Gulu", "Arua", "Mbale"])
+print("ul" in district)          # works on text too
+print(district not in ["Kasese"])
+```
+
+## `if`, `elif` and `else`
+
+An `if` statement runs a block of code only when its condition is `True`. Three things matter:
+
+1. The line ends with a colon `:`.
+2. The code that belongs to the `if` is **indented** (use 4 spaces).
+3. Python stops at the first branch that is `True`.
+
+```{pyodide}
+rainfall_mm = 12
+
+if rainfall_mm == 0:
+    print("Dry day")
+elif rainfall_mm < 10:
+    print("Light rain")
+elif rainfall_mm < 30:
+    print("Moderate rain")
+else:
+    print("Heavy rain")
+```
+
+Change `rainfall_mm` and run the block again to see each branch.
+
+You can also use a one-line version when you need to choose between two values. It reads like a sentence:
+
+```{pyodide}
+income = 90000
+group = "low" if income < 100000 else "not low"
+group
+```
+
+::: {.callout-note}
+## Coming from Excel?
+`if / elif / else` is the same idea as `=IF(A2<10, "Light", IF(A2<30, "Moderate", "Heavy"))`, but each branch sits on its own line, so long chains stay readable.
+:::
+
+::: {.callout-tip}
+## Truthiness
+Python treats some values as `False` in an `if`: `0`, `0.0`, `""` (empty text), `None`, and empty collections. Everything else counts as `True`. So `if name:` means "if name is not empty".
+:::
+
+## `for` loops
+
+A `for` loop runs a block once for each item in a sequence. `range(5)` produces the numbers 0 to 4:
+
+```{pyodide}
+for i in range(5):
+    print("Row", i)
+```
+
+`range(start, stop)` starts at `start` and stops **before** `stop`. `range(start, stop, step)` skips by `step`:
+
+```{pyodide}
+print(list(range(1, 6)))
+print(list(range(0, 20, 5)))
+print(list(range(10, 0, -3)))
+```
+
+You can loop over text, or over a **list** (written in square brackets, covered properly tomorrow):
+
+```{pyodide}
+for letter in "Gulu":
+    print(letter)
+
+for district in ["Gulu", "Arua", "Mbale"]:
+    print(district.upper())
+```
+
+### Building up a result
+
+The most common loop pattern is to start with an empty or zero value and update it on every pass:
+
+```{pyodide}
+incomes = [120000, 80000, 350000, 95000]
+
+total = 0
+for income in incomes:
+    total = total + income
+
+print(total)
+print(total / len(incomes))
+```
+
+`total = total + income` is often written `total += income`. Both mean "add to the current value".
+
+Put an `if` inside a loop to count only some items:
+
+```{pyodide}
+low_income = 0
+for income in incomes:
+    if income < 100000:
+        low_income += 1
+
+print(f"{low_income} of {len(incomes)} households are below 100,000")
+```
+
+## `while` loops
+
+A `while` loop repeats **as long as** its condition stays `True`. Use it when you do not know in advance how many passes you need.
+
+```{pyodide}
+balance = 1000
+years = 0
+while balance < 2000:
+    balance = balance * 1.07     # 7% growth a year
+    years += 1
+
+print(f"It takes {years} years to double.")
+```
+
+::: {.callout-warning}
+## Infinite loops
+If the condition never becomes `False`, the loop never ends. Make sure something inside the loop changes the values in the condition. In this page you can stop a stuck run by reloading the page.
+:::
+
+### `break` and `continue`
+
+`break` leaves the loop at once. `continue` skips to the next pass.
+
+```{pyodide}
+for n in [4, 9, 15, 22, 31]:
+    if n % 2 == 0:
+        continue            # skip even numbers
+    if n > 20:
+        break               # stop completely
+    print(n)
+```
+
+## Exercises
+
+Replace each `______` with your own code.
+
+### Exercise 1: Rainfall category
+
+The variable `rainfall_mm` is set to 12. Use `if`, `elif` and `else` to save a text value in `category`: `"dry"` if rainfall is below 5, `"light"` if it is below 20, otherwise `"heavy"`.
+
+```{pyodide}
+#| exercise: ex2_rain
+#| setup: true
+rainfall_mm = 12
+```
+
+```{pyodide}
+#| exercise: ex2_rain
+if rainfall_mm < 5:
+    category = ______
+elif ______:
+    category = ______
+else:
+    category = ______
+category
+```
+
+::: {.hint exercise="ex2_rain"}
+::: {.callout-note collapse="false"}
+## Hint
+Order matters. Test the smallest limit first. Each branch sets `category` to one of the three words.
+:::
+:::
+
+::: {.solution exercise="ex2_rain"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+if rainfall_mm < 5:
+    category = "dry"
+elif rainfall_mm < 20:
+    category = "light"
+else:
+    category = "heavy"
+category
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex2_rain
+#| check: true
+if 'category' not in globals():
+    feedback = {"correct": False, "message": 'Set a variable called category.'}
+elif category != 'light':
+    feedback = {"correct": False, "message": "With 12 mm of rain the answer should be 'light'. Check your limits (5 and 20)."}
+else:
+    feedback = {"correct": True, "message": 'Correct. Change rainfall_mm in the starter to test the other branches too.'}
+feedback
+```
+
+### Exercise 2: Sum of squares
+
+Use a `for` loop with `range()` to add up the squares of the numbers 1 to 10 (that is `1*1 + 2*2 + ... + 10*10`). Save the total as `total`.
+
+```{pyodide}
+#| exercise: ex2_squares
+total = 0
+for n in range(______):
+    total += ______
+total
+```
+
+::: {.hint exercise="ex2_squares"}
+::: {.callout-note collapse="false"}
+## Hint
+`range(1, 11)` gives 1 to 10. Inside the loop add `n * n` (or `n ** 2`) to `total`.
+:::
+:::
+
+::: {.solution exercise="ex2_squares"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+total = 0
+for n in range(1, 11):
+    total += n ** 2
+total
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex2_squares
+#| check: true
+if 'total' not in globals():
+    feedback = {"correct": False, "message": 'Save the answer as total.'}
+elif total != 385:
+    feedback = {"correct": False, "message": 'The sum of the squares from 1 to 10 is 385. Is your range 1 to 10 (stop at 11)?'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 3: Count the households below the line
+
+`incomes` holds monthly incomes. Count how many are below 150,000 and save the count as `below_line`.
+
+```{pyodide}
+#| exercise: ex2_count
+#| setup: true
+incomes = [120000, 80000, 350000, 95000, 410000, 149999, 60000, 150000]
+```
+
+```{pyodide}
+#| exercise: ex2_count
+below_line = 0
+for income in incomes:
+    if ______:
+        below_line ______
+below_line
+```
+
+::: {.hint exercise="ex2_count"}
+::: {.callout-note collapse="false"}
+## Hint
+The condition is `income < 150000`. Add 1 with `below_line += 1`.
+:::
+:::
+
+::: {.solution exercise="ex2_count"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+below_line = 0
+for income in incomes:
+    if income < 150000:
+        below_line += 1
+below_line
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex2_count
+#| check: true
+if 'below_line' not in globals():
+    feedback = {"correct": False, "message": 'Save the count as below_line.'}
+elif below_line != 5:
+    feedback = {"correct": False, "message": 'Expected 5 households below 150,000. Check the comparison and that you add 1 each time.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. 5 of the 8 households are below the line.'}
+feedback
+```
+
+### Exercise 4: Saving up
+
+Start with `savings = 1000`. Each month the amount doubles. Use a `while` loop to find how many months it takes for `savings` to reach at least 10,000. Save the number of months as `months`.
+
+```{pyodide}
+#| exercise: ex2_while
+savings = 1000
+months = 0
+while ______:
+    savings = savings * 2
+    months ______
+months
+```
+
+::: {.hint exercise="ex2_while"}
+::: {.callout-note collapse="false"}
+## Hint
+Loop while `savings < 10000`. Add 1 to `months` on every pass.
+:::
+:::
+
+::: {.solution exercise="ex2_while"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+savings = 1000
+months = 0
+while savings < 10000:
+    savings = savings * 2
+    months += 1
+months
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex2_while
+#| check: true
+if 'months' not in globals():
+    feedback = {"correct": False, "message": 'Save the answer as months.'}
+elif months != 4:
+    feedback = {"correct": False, "message": '1000 doubles to 2000, 4000, 8000, then 16000, so the answer is 4 months. Did you loop while savings < 10000?'}
+else:
+    feedback = {"correct": True, "message": 'Correct. After 4 months you have 16,000.'}
+feedback
+```
+
+### Exercise 5: Collect the even numbers
+
+Build a list called `evens` that holds the even numbers from 1 to 10. Start with an empty list `[]` and use `evens.append(n)` inside a loop. (`append` adds an item to the end of a list.)
+
+```{pyodide}
+#| exercise: ex2_evens
+evens = []
+for n in range(1, 11):
+    if ______:
+        evens.append(n)
+evens
+```
+
+::: {.hint exercise="ex2_evens"}
+::: {.callout-note collapse="false"}
+## Hint
+A number is even when `n % 2 == 0`.
+:::
+:::
+
+::: {.solution exercise="ex2_evens"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+evens = []
+for n in range(1, 11):
+    if n % 2 == 0:
+        evens.append(n)
+evens
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex2_evens
+#| check: true
+if 'evens' not in globals():
+    feedback = {"correct": False, "message": 'Create a list called evens.'}
+elif evens != [2, 4, 6, 8, 10]:
+    feedback = {"correct": False, "message": 'evens should be [2, 4, 6, 8, 10]. Test n % 2 == 0.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 6: Find the first big value
+
+`readings` are daily rainfall values. Use a loop with `break` to find the **first** value above 50 and save it as `first_big`. If none is above 50, `first_big` stays `None`.
+
+```{pyodide}
+#| exercise: ex2_break
+#| setup: true
+readings = [12, 30, 8, 64, 71, 20]
+```
+
+```{pyodide}
+#| exercise: ex2_break
+first_big = None
+for value in readings:
+    if ______:
+        first_big = value
+        ______
+first_big
+```
+
+::: {.hint exercise="ex2_break"}
+::: {.callout-note collapse="false"}
+## Hint
+The condition is `value > 50`. After saving the value, write `break` to stop the loop.
+:::
+:::
+
+::: {.solution exercise="ex2_break"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+first_big = None
+for value in readings:
+    if value > 50:
+        first_big = value
+        break
+first_big
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex2_break
+#| check: true
+if 'first_big' not in globals():
+    feedback = {"correct": False, "message": 'Save the value as first_big.'}
+elif first_big != 64:
+    feedback = {"correct": False, "message": 'The first reading above 50 is 64. Use break so later values do not overwrite it.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+## Your turn
+
+Write a short program, using any numbers you like, that:
+
+1. Loops from 1 to 30 (think of days in a month).
+2. Prints `"weekend"` for days where `day % 7` is 6 or 0, and `"weekday"` for the rest.
+3. Counts how many weekend days there are, and prints the count at the end.
+
+```{pyodide}
+# Your code here
+
+```
+
+## Common mistakes
+
+- **Forgetting the colon.** `if x > 3` without `:` is a `SyntaxError`.
+- **Wrong indentation.** Lines inside the block must line up. Mixing tabs and spaces causes an `IndentationError`. Use 4 spaces.
+- **`=` instead of `==` in a condition.** `if x = 5:` is a `SyntaxError`. Write `if x == 5:`.
+- **Off-by-one in `range()`.** `range(1, 10)` stops at 9. To include 10, write `range(1, 11)`.
+- **Changing a list while looping over it.** Build a new list instead.
+- **An `elif` order that hides cases.** Python takes the first true branch, so test the most specific condition first.
+
+## Summary
+
+- Comparisons (`<`, `==`, `!=`, `in`) give `True` or `False`. Join them with `and`, `or`, `not`.
+- `if / elif / else` runs the first branch whose condition is `True`. Indent with 4 spaces and end the line with `:`.
+- `for item in sequence:` repeats a block for each item. `range(start, stop, step)` makes numbers.
+- `while condition:` repeats until the condition is `False`. `break` leaves a loop and `continue` skips a pass.
+- To build a result, start with `0` or `[]` before the loop and update it inside.
+
+**Tomorrow:** you will meet lists, dictionaries and other collections, which hold the values your loops work through.
+
+## Further reading
+
+- [The Python tutorial: more control flow tools](https://docs.python.org/3/tutorial/controlflow.html).
+- [Automate the Boring Stuff with Python, chapters 2 and 3](https://automatetheboringstuff.com/) (free to read online).

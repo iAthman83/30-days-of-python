@@ -1,0 +1,539 @@
+---
+title: "Day 1: Hello, Python"
+subtitle: "Run your first code, use Python as a calculator, and learn to read an error"
+engine: markdown
+pyodide:
+---
+
+::: {.lesson-meta}
+**Level:** Foundations · **Time:** about 1.5 hours · **Needs:** nothing
+:::
+
+## Objectives
+
+By the end of today you will be able to:
+
+1. Run Python code in this page and on your own computer.
+2. Use Python as a calculator.
+3. Store values in variables and choose good names.
+4. Tell integers, floats, strings and booleans apart, and convert between them.
+5. Build text with f-strings, and read a basic error message.
+
+## Welcome
+
+This course teaches Python for data science. You do not need to have written code before. Every code block on this page runs **in your browser**, so you can follow along on a computer, a tablet or a phone. Nothing to install.
+
+Click **Run Code** on the block below. The first run on a page takes a few seconds while Python loads. After that, code runs straight away.
+
+```{pyodide}
+print("Hello, Python!")
+```
+
+You just ran a program. `print()` is a **function**: it takes what you put inside the brackets and shows it. The text in quotes is a **string**.
+
+Now edit the text, run the block again and see what changes. You cannot break anything.
+
+## Python as a calculator
+
+Python follows the normal rules of arithmetic. The last line of a block is shown automatically, so you often do not need `print()`.
+
+```{pyodide}
+2 + 3 * 4
+```
+
+Brackets change the order:
+
+```{pyodide}
+(2 + 3) * 4
+```
+
+These are the operators you will use most:
+
+| Operator | Meaning | Example | Result |
+|---|---|---|---|
+| `+` `-` `*` | add, subtract, multiply | `7 * 6` | `42` |
+| `/` | divide (always gives a decimal) | `7 / 2` | `3.5` |
+| `//` | divide and round down | `7 // 2` | `3` |
+| `%` | remainder | `7 % 2` | `1` |
+| `**` | power | `2 ** 10` | `1024` |
+
+```{pyodide}
+print(7 / 2)
+print(7 // 2)
+print(7 % 2)
+print(2 ** 10)
+```
+
+::: {.callout-note}
+## Coming from Excel?
+Excel formulas start with `=` and refer to cells such as `B2`. In Python you give a value a **name** instead. That is the next section.
+:::
+
+## Variables
+
+A **variable** is a name that points to a value. You create one with `=`, which means "store this value under this name". It does not mean "equal to" as it does in maths.
+
+```{pyodide}
+price = 2500
+quantity = 4
+total = price * quantity
+total
+```
+
+You can reuse a variable in later lines, and you can change it:
+
+```{pyodide}
+quantity = 10
+total = price * quantity
+total
+```
+
+Notice that `total` did not change by itself when you changed `quantity`. Python does not recalculate old lines. It only follows the instructions in the order you run them. That is different from a spreadsheet.
+
+### Choosing names
+
+- Use lowercase words joined with underscores: `household_size`, not `HouseholdSize` or `hs`.
+- A name cannot start with a digit or contain spaces.
+- Pick a name that says what the value is. `income` beats `x`.
+- Names are case-sensitive: `Total` and `total` are different.
+
+## Data types
+
+Every value has a **type**. Use `type()` to see it.
+
+```{pyodide}
+print(type(42))        # int: a whole number
+print(type(3.14))      # float: a number with a decimal point
+print(type("Gulu"))    # str: text
+print(type(True))      # bool: True or False
+print(type(None))      # NoneType: "nothing here"
+```
+
+The `#` starts a **comment**. Python ignores everything after it, so you can explain your code.
+
+The type decides what you can do with a value. You can add two numbers, and you can join two strings with `+`, but you cannot mix them:
+
+```{pyodide}
+print(3 + 4)
+print("3" + "4")
+```
+
+```{pyodide}
+# Error expected
+"3" + 4
+```
+
+### Converting between types
+
+Data often arrives as text. A column of ages in a file is read as strings until you convert it. Use `int()`, `float()` and `str()`:
+
+```{pyodide}
+age_text = "34"
+age = int(age_text)
+print(age + 1)
+print(float("2.5") * 2)
+print("Age: " + str(age))
+```
+
+::: {.callout-warning}
+## Floats are not always exact
+Computers store decimals in binary, so some sums look odd:
+
+```python
+0.1 + 0.2   # 0.30000000000000004
+```
+
+This is normal in every language. Use `round(value, 2)` when you show results, and never compare floats with `==` for exact equality.
+:::
+
+### Booleans
+
+A **boolean** is `True` or `False`. Comparisons produce them:
+
+```{pyodide}
+print(5 > 3)
+print(5 == 3)    # two equals signs ask "are they equal?"
+print(5 != 3)    # not equal
+```
+
+## Strings and f-strings
+
+A string is text in single or double quotes. Triple quotes allow several lines.
+
+```{pyodide}
+district = "Gulu"
+print(len(district))        # number of characters
+print(district.upper())     # a string method
+print(district[0])          # first character: counting starts at 0
+print(district[0:3])        # characters 0, 1 and 2
+```
+
+To put values inside text, use an **f-string**. Put an `f` before the opening quote and write variables in curly brackets:
+
+```{pyodide}
+district = "Gulu"
+households = 1250
+average_income = 412350.5
+
+print(f"{district} has {households} households.")
+print(f"Average income: {average_income:,.0f} UGX")
+```
+
+After the colon you choose the format. `,` adds thousands separators and `.0f` means "no decimal places". Try `.2f` to see two.
+
+Useful string methods:
+
+```{pyodide}
+text = "  Kampala, Uganda  "
+print(text.strip())                    # remove spaces at both ends
+print(text.strip().lower())            # then make it lowercase
+print(text.replace("Uganda", "UG"))    # replace part of the text
+print("a,b,c".split(","))              # split into a list
+```
+
+Strings never change in place. Each method returns a **new** string, so save it if you want to keep it: `text = text.strip()`.
+
+## Reading errors
+
+Errors are normal. Experienced programmers see them every day. An error message tells you what went wrong and where. Read it from the **bottom**:
+
+```{pyodide}
+# Error expected
+average = total / quantity_sold
+```
+
+The last line says `NameError: name 'quantity_sold' is not defined`. You used a name that does not exist. Usually it is a typo, or you forgot to run the line that creates it.
+
+The errors you will meet most at the start:
+
+| Error | Usual cause |
+|---|---|
+| `SyntaxError` | A missing bracket, quote or colon |
+| `NameError` | A typo in a name, or a variable that was never created |
+| `TypeError` | Mixing types, such as `"3" + 4` |
+| `ValueError` | Right type, wrong value, such as `int("abc")` |
+| `ZeroDivisionError` | Dividing by zero |
+
+## Getting help
+
+Put `help()` around a function name to read its documentation. Use `dir()` to list what a value can do.
+
+```{pyodide}
+help(round)
+```
+
+Searching the web for the **exact last line** of an error, plus the word `python`, finds an answer almost every time.
+
+## Run Python on your own computer (optional)
+
+You can finish most of this course in the browser. When you want to work on your own files, follow the [setup guide](../setup.qmd). It takes about 15 minutes.
+
+## Exercises
+
+Each exercise checks your answer. Use **Show Hint** if you are stuck and **Show Solution** to compare. Replace each `______` with your own code.
+
+### Exercise 1: A week in seconds
+
+A week has 7 days, each day has 24 hours, each hour has 60 minutes and each minute has 60 seconds. Calculate the number of seconds in a week and save it as `seconds`.
+
+```{pyodide}
+#| exercise: ex1_week
+seconds = ______
+seconds
+```
+
+::: {.hint exercise="ex1_week"}
+::: {.callout-note collapse="false"}
+## Hint
+Multiply the four numbers together: `7 * 24 * 60 * 60`.
+:::
+:::
+
+::: {.solution exercise="ex1_week"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+seconds = 7 * 24 * 60 * 60
+seconds
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex1_week
+#| check: true
+if 'seconds' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as seconds.'}
+elif seconds != 604800:
+    feedback = {"correct": False, "message": 'Multiply 7 days by 24 hours by 60 minutes by 60 seconds.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. A week has 604,800 seconds.'}
+feedback
+```
+
+### Exercise 2: Variables and a total
+
+A household buys 3 sacks of maize at 85,000 UGX each and 2 jerrycans of cooking oil at 12,500 UGX each. Store the costs in `maize` and `oil`, then save the combined cost as `total_cost`.
+
+```{pyodide}
+#| exercise: ex1_variables
+maize = ______
+oil = ______
+total_cost = ______
+total_cost
+```
+
+::: {.hint exercise="ex1_variables"}
+::: {.callout-note collapse="false"}
+## Hint
+Calculate each cost first (`3 * 85000` and `2 * 12500`), then add them with `maize + oil`.
+:::
+:::
+
+::: {.solution exercise="ex1_variables"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+maize = 3 * 85000
+oil = 2 * 12500
+total_cost = maize + oil
+total_cost
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex1_variables
+#| check: true
+if not all(n in globals() for n in ('maize', 'oil', 'total_cost')):
+    feedback = {"correct": False, "message": 'Create all three variables: maize, oil and total_cost.'}
+elif maize != 255000:
+    feedback = {"correct": False, "message": 'maize should be 3 * 85000.'}
+elif oil != 25000:
+    feedback = {"correct": False, "message": 'oil should be 2 * 12500.'}
+elif total_cost != maize + oil:
+    feedback = {"correct": False, "message": 'total_cost should be maize + oil.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. The total is 280,000 UGX.'}
+feedback
+```
+
+### Exercise 3: Build a sentence
+
+Two variables are already set up for you: `name` and `score`. Use an **f-string** to save the sentence `Amina scored 87 points.` as `message`. Use the variables, not the typed values.
+
+```{pyodide}
+#| exercise: ex1_fstring
+#| setup: true
+name = "Amina"
+score = 87
+```
+
+```{pyodide}
+#| exercise: ex1_fstring
+message = f"______"
+message
+```
+
+::: {.hint exercise="ex1_fstring"}
+::: {.callout-note collapse="false"}
+## Hint
+Put each variable in curly brackets inside the string: `f"{name} scored {score} points."`.
+:::
+:::
+
+::: {.solution exercise="ex1_fstring"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+message = f"{name} scored {score} points."
+message
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex1_fstring
+#| check: true
+if 'message' not in globals():
+    feedback = {"correct": False, "message": 'Save the sentence as message.'}
+elif not isinstance(message, str):
+    feedback = {"correct": False, "message": 'message should be a string. Start it with f and a quote.'}
+elif message != 'Amina scored 87 points.':
+    feedback = {"correct": False, "message": 'The sentence should read exactly: Amina scored 87 points.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 4: Convert text to numbers
+
+Survey answers arrive as text. `males` is `"12"` and `females` is `"30"`. Convert both to integers and save their sum as `people`. (If you just added them, you would get `"1230"`.)
+
+```{pyodide}
+#| exercise: ex1_convert
+#| setup: true
+males = "12"
+females = "30"
+```
+
+```{pyodide}
+#| exercise: ex1_convert
+people = ______
+people
+```
+
+::: {.hint exercise="ex1_convert"}
+::: {.callout-note collapse="false"}
+## Hint
+Wrap each variable in `int()`, then add: `int(males) + int(females)`.
+:::
+:::
+
+::: {.solution exercise="ex1_convert"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+people = int(males) + int(females)
+people
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex1_convert
+#| check: true
+if 'people' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as people.'}
+elif isinstance(people, str):
+    feedback = {"correct": False, "message": 'people is still text. Convert with int() before adding.'}
+elif people != 42:
+    feedback = {"correct": False, "message": 'The sum should be 42.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. 12 + 30 = 42.'}
+feedback
+```
+
+### Exercise 5: Clean up a messy name
+
+A name was typed badly: `raw` is `"   oKELLO   "`. Remove the spaces at both ends and make the first letter a capital and the rest lowercase. Save it as `clean`. (String methods can be chained: `value.method1().method2()`. There is a method called `capitalize()`.)
+
+```{pyodide}
+#| exercise: ex1_clean
+#| setup: true
+raw = "   oKELLO   "
+```
+
+```{pyodide}
+#| exercise: ex1_clean
+clean = raw.______
+clean
+```
+
+::: {.hint exercise="ex1_clean"}
+::: {.callout-note collapse="false"}
+## Hint
+Use `.strip()` to remove the spaces and `.capitalize()` for the capital letter.
+:::
+:::
+
+::: {.solution exercise="ex1_clean"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+clean = raw.strip().capitalize()
+clean
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex1_clean
+#| check: true
+if 'clean' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as clean.'}
+elif clean != 'Okello':
+    feedback = {"correct": False, "message": 'The result should be exactly Okello. Chain strip() and capitalize().'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 6: Divide and share
+
+47 pupils must sit in rows of 6. Save the number of **full rows** as `full_rows` and the number of pupils left over as `left_over`. Use `//` and `%`.
+
+```{pyodide}
+#| exercise: ex1_remainder
+full_rows = ______
+left_over = ______
+print(full_rows, left_over)
+```
+
+::: {.hint exercise="ex1_remainder"}
+::: {.callout-note collapse="false"}
+## Hint
+`47 // 6` gives the full rows and `47 % 6` gives the remainder.
+:::
+:::
+
+::: {.solution exercise="ex1_remainder"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+full_rows = 47 // 6
+left_over = 47 % 6
+print(full_rows, left_over)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex1_remainder
+#| check: true
+if not all(n in globals() for n in ('full_rows', 'left_over')):
+    feedback = {"correct": False, "message": 'Create full_rows and left_over.'}
+elif full_rows != 7:
+    feedback = {"correct": False, "message": 'full_rows should be 47 // 6, which is 7.'}
+elif left_over != 5:
+    feedback = {"correct": False, "message": 'left_over should be 47 % 6, which is 5.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. 7 full rows and 5 pupils left over.'}
+feedback
+```
+
+## Your turn
+
+Pick something from your own life or work, such as a monthly budget or the number of people in a project, and write a short program that:
+
+1. Stores at least three values in variables with good names.
+2. Calculates at least two new values from them.
+3. Prints a sentence about the results with an f-string, with the numbers formatted to a sensible number of decimals.
+
+```{pyodide}
+# Your code here
+
+```
+
+## Common mistakes
+
+- **Using `=` when you mean `==`.** `x = 5` stores a value. `x == 5` asks a question.
+- **Forgetting quotes around text.** `print(Gulu)` looks for a variable called `Gulu`. Write `print("Gulu")`.
+- **Mixing text and numbers.** `"Total: " + 5` is a `TypeError`. Use an f-string: `f"Total: {5}"`.
+- **Expecting a method to change the string.** `text.upper()` returns a new string. Write `text = text.upper()` to keep it.
+- **Counting from 1.** Python counts from 0, so the first character is `text[0]`.
+
+## Summary
+
+- `print()` shows a value. The last line of a block is also shown.
+- A variable stores a value under a name: `price = 2500`.
+- The main types are `int`, `float`, `str` and `bool`. Convert with `int()`, `float()` and `str()`.
+- f-strings put values into text: `f"{name} has {n} households"`.
+- Read an error from the bottom. The last line names the problem.
+
+**Tomorrow:** you will make your code decide things with `if`, and repeat work with loops.
+
+## Further reading
+
+- [The Python tutorial: an informal introduction](https://docs.python.org/3/tutorial/introduction.html).
+- [Python's built-in types](https://docs.python.org/3/library/stdtypes.html), for when you want the full list of string methods.

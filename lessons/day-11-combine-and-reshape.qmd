@@ -1,0 +1,518 @@
+---
+title: "Day 11: Combine and reshape"
+subtitle: "Join tables with merge, stack them with concat, and switch between wide and long layouts"
+engine: markdown
+pyodide:
+  packages:
+    - pandas
+  resources:
+    - ../data/household-survey.csv
+    - ../data/district-info.csv
+    - ../data/gapminder.csv
+---
+
+::: {.lesson-meta}
+**Level:** Data wrangling · **Time:** about 2.5 hours · **Needs:** [Day 10](day-10-pandas-transform.qmd) · **Packages:** pandas · **Data:** `data/household-survey.csv`, `data/district-info.csv`, `data/gapminder.csv`
+:::
+
+## Objectives
+
+By the end of today you will be able to:
+
+1. Stack tables with `pd.concat()`.
+2. Join tables with `merge()` and choose `inner`, `left`, `right` or `outer` on purpose.
+3. Find unmatched rows and guard against duplicated keys.
+4. Reshape between wide and long layouts with `melt()` and `pivot()`.
+5. Explain what makes data tidy.
+
+## Data lives in many tables
+
+Rarely does one file hold everything. Household answers are in one table, district facts in another, and prices in a third. To analyse them together, you must **combine** them correctly. Joins are where silent errors creep in: rows vanish, rows multiply, and nothing warns you. Today's habit is to **check the row count before and after every join**.
+
+```{pyodide}
+import pandas as pd
+
+hh = pd.read_csv("data/household-survey.csv")
+districts = pd.read_csv("data/district-info.csv")
+print(hh.shape, districts.shape)
+districts
+```
+
+## Stacking tables: `concat`
+
+When two tables have the **same columns** and you want more rows, stack them:
+
+```{pyodide}
+jan = pd.DataFrame({"shop": ["A", "B"], "sales": [100, 80]})
+feb = pd.DataFrame({"shop": ["A", "B"], "sales": [120, 90]})
+
+both = pd.concat([jan.assign(month="Jan"), feb.assign(month="Feb")], ignore_index=True)
+both
+```
+
+`ignore_index=True` renumbers the rows 0, 1, 2, and so on. Add an identifying column first (here `month`), or you cannot tell where each row came from. Use `axis=1` to place tables side by side, but only when their rows line up exactly. For anything else, use a join.
+
+## Joining tables: `merge`
+
+A **join** matches rows from two tables using a **key** column they share. This is Excel's VLOOKUP, but for the whole table at once and without the formula errors.
+
+```{pyodide}
+merged = hh.merge(districts, on="district", how="left")
+print(merged.shape)
+merged[["household_id", "district", "region", "distance_to_market_km"]].head()
+```
+
+The `how` argument decides what happens to rows without a match:
+
+| `how` | Keeps | Use when |
+|---|---|---|
+| `"inner"` | only keys in **both** tables | you want matched rows only |
+| `"left"` | **every** row of the left table | you are adding information to your main table |
+| `"right"` | every row of the right table | the same, from the other side |
+| `"outer"` | every row from both | you want to see all the mismatches |
+
+A **left join** is the safe default for adding columns to your main table: it never drops your main rows. Compare the row counts:
+
+```{pyodide}
+for how in ["inner", "left", "right", "outer"]:
+    print(how, len(hh.merge(districts, on="district", how=how)))
+```
+
+The inner join has fewer rows than the left join. Which households disappeared? Hoima is not in `districts`, so Hoima's 11 households have no match.
+
+### Finding unmatched rows
+
+Add `indicator=True` and pandas records where each row came from in a column called `_merge`:
+
+```{pyodide}
+check = hh.merge(districts, on="district", how="outer", indicator=True)
+print(check["_merge"].value_counts())
+print(check.loc[check["_merge"] == "left_only", "district"].unique())     # in hh only
+print(check.loc[check["_merge"] == "right_only", "district"].unique())    # in districts only
+```
+
+Hoima has households but no district facts, and Kasese has district facts but no households. This is exactly the kind of problem to find **before** you analyse.
+
+### Columns with different names
+
+If the key has a different name in each table, use `left_on` and `right_on`. If other columns share a name, pandas adds suffixes (`_x`, `_y`) unless you choose them:
+
+```{pyodide}
+a = pd.DataFrame({"id": [1, 2], "score": [10, 20]})
+b = pd.DataFrame({"person": [1, 2], "score": [88, 92]})
+a.merge(b, left_on="id", right_on="person", suffixes=("_test", "_exam"))
+```
+
+### The danger: duplicated keys
+
+If the key repeats in **both** tables, every match multiplies. Two rows matching three rows give six:
+
+```{pyodide}
+left = pd.DataFrame({"district": ["Gulu", "Gulu"], "visit": [1, 2]})
+right = pd.DataFrame({"district": ["Gulu", "Gulu", "Gulu"], "clinic": ["A", "B", "C"]})
+print(len(left.merge(right, on="district")))
+```
+
+Protect yourself with `validate=`. It raises an error if the key is not unique where you expect:
+
+```{pyodide}
+# Error expected
+left.merge(right, on="district", validate="many_to_one")
+```
+
+`"many_to_one"` says "many rows on the left may match one row on the right". `"one_to_one"` and `"one_to_many"` work the same way. A valid lookup table should have each key once.
+
+**A habit for every join:**
+
+1. Check that the key is unique in the lookup table (`districts["district"].is_unique`).
+2. Use `validate=`.
+3. Compare row counts before and after.
+4. Look at unmatched rows with `indicator=True`.
+
+## Wide and long layouts
+
+The same data can be laid out two ways.
+
+- **Wide:** one row per district, one column per year. Easy to read, and what people build in spreadsheets.
+- **Long:** one row per district **and** year. Easy to group, filter and plot.
+
+```{pyodide}
+wide = pd.DataFrame({
+    "district": ["Gulu", "Arua", "Mbale"],
+    "2023": [120, 85, 60],
+    "2024": [150, 90, 75],
+    "2025": [170, 110, 80],
+})
+wide
+```
+
+`melt()` turns wide into long. Say which columns to keep (`id_vars`) and what to call the new columns:
+
+```{pyodide}
+long = wide.melt(id_vars="district", var_name="year", value_name="cases")
+print(long.shape)
+long
+```
+
+Now `long.groupby("year")["cases"].sum()` works, and so do charts by year. `pivot()` turns long back into wide:
+
+```{pyodide}
+back = long.pivot(index="district", columns="year", values="cases").reset_index()
+back.columns.name = None
+back
+```
+
+### What is tidy data?
+
+Tidy data has three rules:
+
+1. Each **variable** is a column.
+2. Each **observation** is a row.
+3. Each **value** is a cell.
+
+The wide table breaks rule 1, because "year" is a variable spread over three column names. Most analysis and charting tools expect tidy (long) data. Use wide tables for presentation, and long tables for work.
+
+A real example: the Gapminder data is already tidy. Reshape a slice of it for a report:
+
+```{pyodide}
+gap = pd.read_csv("data/gapminder.csv")
+report = (
+    gap[gap["country"].isin(["Uganda", "Kenya", "Rwanda"]) & gap["year"].isin([1952, 1982, 2007])]
+    .pivot(index="country", columns="year", values="lifeExp")
+)
+report.round(1)
+```
+
+## Exercises
+
+### Exercise 1: Stack two tables
+
+`q1` and `q2` have the same columns. Stack them into one table called `year_data` with a fresh index (0, 1, 2, ...).
+
+```{pyodide}
+#| exercise: ex11_concat
+#| setup: true
+import pandas as pd
+q1 = pd.DataFrame({"shop": ["A", "B"], "sales": [100, 80]})
+q2 = pd.DataFrame({"shop": ["A", "B"], "sales": [120, 90]})
+```
+
+```{pyodide}
+#| exercise: ex11_concat
+year_data = pd.______([q1, q2], ignore_index=______)
+year_data
+```
+
+::: {.hint exercise="ex11_concat"}
+::: {.callout-note collapse="false"}
+## Hint
+Use `pd.concat` and `ignore_index=True`.
+:::
+:::
+
+::: {.solution exercise="ex11_concat"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+year_data = pd.concat([q1, q2], ignore_index=True)
+year_data
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex11_concat
+#| check: true
+if 'year_data' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as year_data.'}
+elif len(year_data) != 4:
+    feedback = {"correct": False, "message": 'year_data should have 4 rows.'}
+elif year_data.index.tolist() != [0, 1, 2, 3]:
+    feedback = {"correct": False, "message": 'Renumber the rows with ignore_index=True.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 2: A left join
+
+Add the district facts to every household. Save the result as `merged`. It must keep **all 40 households**.
+
+```{pyodide}
+#| exercise: ex11_left
+#| setup: true
+import pandas as pd
+hh = pd.read_csv("data/household-survey.csv")
+districts = pd.read_csv("data/district-info.csv")
+```
+
+```{pyodide}
+#| exercise: ex11_left
+merged = hh.merge(districts, on=______, how=______)
+print(merged.shape)
+```
+
+::: {.hint exercise="ex11_left"}
+::: {.callout-note collapse="false"}
+## Hint
+Join on `"district"`, and use `how="left"` so no household is dropped.
+:::
+:::
+
+::: {.solution exercise="ex11_left"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+merged = hh.merge(districts, on="district", how="left")
+print(merged.shape)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex11_left
+#| check: true
+if 'merged' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as merged.'}
+elif len(merged) != 40:
+    feedback = {"correct": False, "message": "All 40 households should be kept. Use how='left'."}
+elif 'region' not in merged.columns:
+    feedback = {"correct": False, "message": 'The district columns (region and distance) should be added.'}
+elif merged['region'].isna().sum() != 11:
+    feedback = {"correct": False, "message": 'The 11 Hoima households should have a missing region, because Hoima is not in the district table.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 3: Find the mismatch
+
+Use an outer join with `indicator=True`. Save the districts that appear in **only the district table** (no households) as a list called `no_households`.
+
+```{pyodide}
+#| exercise: ex11_unmatched
+#| setup: true
+import pandas as pd
+hh = pd.read_csv("data/household-survey.csv")
+districts = pd.read_csv("data/district-info.csv")
+```
+
+```{pyodide}
+#| exercise: ex11_unmatched
+check = hh.merge(districts, on="district", how=______, indicator=True)
+no_households = check.loc[check["_merge"] == ______, "district"].tolist()
+no_households
+```
+
+::: {.hint exercise="ex11_unmatched"}
+::: {.callout-note collapse="false"}
+## Hint
+Use `how="outer"`. Rows only in the right-hand table have `_merge` equal to `"right_only"`.
+:::
+:::
+
+::: {.solution exercise="ex11_unmatched"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+check = hh.merge(districts, on="district", how="outer", indicator=True)
+no_households = check.loc[check["_merge"] == "right_only", "district"].tolist()
+no_households
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex11_unmatched
+#| check: true
+if 'no_households' not in globals():
+    feedback = {"correct": False, "message": 'Save the list as no_households.'}
+elif no_households != ['Kasese']:
+    feedback = {"correct": False, "message": 'Only Kasese is in the district table without any households.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 4: A join with a safety check
+
+Join `orders` to `customers` on `customer_id`, keeping every order. Add `validate="many_to_one"` so the join fails if a customer appears twice in `customers`. Save the result as `joined`.
+
+```{pyodide}
+#| exercise: ex11_validate
+#| setup: true
+import pandas as pd
+orders = pd.DataFrame({"order": [1, 2, 3, 4], "customer_id": [10, 20, 10, 30]})
+customers = pd.DataFrame({"customer_id": [10, 20, 30], "name": ["Amina", "Okello", "Joy"]})
+```
+
+```{pyodide}
+#| exercise: ex11_validate
+joined = orders.merge(customers, on="customer_id", how="left", validate=______)
+len(joined)
+```
+
+::: {.hint exercise="ex11_validate"}
+::: {.callout-note collapse="false"}
+## Hint
+The value is the text `"many_to_one"`: many orders, one customer.
+:::
+:::
+
+::: {.solution exercise="ex11_validate"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+joined = orders.merge(customers, on="customer_id", how="left", validate="many_to_one")
+len(joined)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex11_validate
+#| check: true
+if 'joined' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as joined.'}
+elif len(joined) != len(orders):
+    feedback = {"correct": False, "message": 'A left join onto a lookup table must not change the number of orders.'}
+elif joined['name'].tolist() != ['Amina', 'Okello', 'Amina', 'Joy']:
+    feedback = {"correct": False, "message": 'Each order should get the right customer name.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 5: Wide to long
+
+`wide` has one column per year. Reshape it to a long table called `long` with the columns `district`, `year` and `cases`.
+
+```{pyodide}
+#| exercise: ex11_melt
+#| setup: true
+import pandas as pd
+wide = pd.DataFrame({"district": ["Gulu", "Arua"], "2023": [120, 85], "2024": [150, 90], "2025": [170, 110]})
+```
+
+```{pyodide}
+#| exercise: ex11_melt
+long = wide.melt(id_vars=______, var_name=______, value_name=______)
+long
+```
+
+::: {.hint exercise="ex11_melt"}
+::: {.callout-note collapse="false"}
+## Hint
+Keep `"district"` as the id. The new column names are `"year"` and `"cases"`.
+:::
+:::
+
+::: {.solution exercise="ex11_melt"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+long = wide.melt(id_vars="district", var_name="year", value_name="cases")
+long
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex11_melt
+#| check: true
+if 'long' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as long.'}
+elif list(long.columns) != ['district', 'year', 'cases']:
+    feedback = {"correct": False, "message": 'The columns should be district, year and cases.'}
+elif long.shape != (6, 3):
+    feedback = {"correct": False, "message": 'long should have 6 rows: 2 districts x 3 years.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 6: Long to wide
+
+`sales` is long. Pivot it so each **shop** is a row, each **month** is a column and the cells hold `units`. Save it as `grid`.
+
+```{pyodide}
+#| exercise: ex11_pivot
+#| setup: true
+import pandas as pd
+sales = pd.DataFrame({
+    "shop": ["A", "A", "A", "B", "B", "B"],
+    "month": ["Jan", "Feb", "Mar", "Jan", "Feb", "Mar"],
+    "units": [100, 120, 110, 80, 90, 95],
+})
+```
+
+```{pyodide}
+#| exercise: ex11_pivot
+grid = sales.pivot(index=______, columns=______, values=______)
+grid
+```
+
+::: {.hint exercise="ex11_pivot"}
+::: {.callout-note collapse="false"}
+## Hint
+Rows come from `"shop"`, columns from `"month"` and the cells from `"units"`.
+:::
+:::
+
+::: {.solution exercise="ex11_pivot"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+grid = sales.pivot(index="shop", columns="month", values="units")
+grid
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex11_pivot
+#| check: true
+if 'grid' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as grid.'}
+elif grid.shape != (2, 3):
+    feedback = {"correct": False, "message": 'grid should have 2 shops and 3 months.'}
+elif grid.loc['B', 'Feb'] != 90:
+    feedback = {"correct": False, "message": 'Shop B sold 90 units in February.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+## Your turn
+
+1. Join `hh` and `districts` with a left join. Use `groupby("region")` to compare the **median income** in the Northern, Eastern and unmatched regions. (Unmatched households have a missing region: use `fillna("Unknown")`.)
+2. Is `distance_to_market_km` related to household income? Compute the average income by distance with a groupby, and state what you can and cannot conclude from only three districts.
+3. Reshape the Gapminder `lifeExp` into a wide table with one column per year, and find the country with the largest gain from 1952 to 2007.
+
+```{pyodide}
+# Your code here
+
+```
+
+## Common mistakes
+
+- **Joining without checking row counts.** Compare `len()` before and after every merge.
+- **Duplicated keys.** The lookup table has the same key twice, so rows multiply. Use `validate=`.
+- **Dirty keys.** `"Gulu"` and `"Gulu "` do not match. Clean the key columns first (Day 9).
+- **Key type mismatch.** A key stored as text in one table and as a number in the other matches nothing.
+- **Using an inner join by accident.** `merge()` defaults to `how="inner"`, which silently drops rows. State `how` every time.
+- **Forgetting `ignore_index=True`** after `concat`, which leaves repeated row labels.
+
+## Summary
+
+- `pd.concat([a, b], ignore_index=True)` stacks tables with the same columns.
+- `a.merge(b, on="key", how="left", validate="many_to_one")` joins tables. Choose `how` on purpose.
+- `indicator=True` shows which rows had no match. Always check row counts around a join.
+- `melt()` goes wide to long. `pivot()` goes long to wide. Tidy data has one variable per column and one observation per row.
+
+**Tomorrow:** you will ask the same kinds of questions in SQL, using DuckDB on the tables you already know.
+
+## Further reading
+
+- [pandas user guide: merge, join, concatenate](https://pandas.pydata.org/docs/user_guide/merging.html).
+- [Tidy Data, by Hadley Wickham](https://vita.had.co.nz/papers/tidy-data.html), the paper that defined the idea.

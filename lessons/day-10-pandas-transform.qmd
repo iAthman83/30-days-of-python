@@ -1,0 +1,546 @@
+---
+title: "Day 10: pandas III, transform and summarise"
+subtitle: "Add columns, group your data and build summary tables"
+engine: markdown
+pyodide:
+  packages:
+    - pandas
+    - numpy
+  resources:
+    - ../data/penguins.csv
+    - ../data/gapminder.csv
+---
+
+::: {.lesson-meta}
+**Level:** Data wrangling · **Time:** about 3 hours · **Needs:** [Day 9](day-09-pandas-cleaning.qmd) · **Packages:** pandas, numpy · **Data:** `data/penguins.csv`, `data/gapminder.csv`
+:::
+
+## Objectives
+
+By the end of today you will be able to:
+
+1. Add and change columns with `assign()`, `np.where()`, `pd.cut()` and `map()`.
+2. Summarise by group with `groupby()` and named aggregation.
+3. Compute group statistics for every row with `transform()`.
+4. Build pivot tables and cross-tabulations.
+5. Chain steps into one readable pipeline.
+
+## From clean data to answers
+
+Once data is clean, most questions follow one pattern: **split** the data into groups, **apply** a calculation to each group, and **combine** the results. That is what Excel's pivot tables do, and `groupby` is how pandas does it.
+
+```{pyodide}
+import numpy as np
+import pandas as pd
+
+penguins = pd.read_csv("data/penguins.csv")
+gap = pd.read_csv("data/gapminder.csv")
+```
+
+## New columns
+
+You met column assignment yesterday. `assign()` does the same inside a chain and returns a new table, which fits the style used for the rest of this course:
+
+```{pyodide}
+p2 = penguins.assign(
+    body_mass_kg=penguins["body_mass_g"] / 1000,
+    bill_ratio=penguins["bill_length_mm"] / penguins["bill_depth_mm"],
+)
+p2[["species", "body_mass_kg", "bill_ratio"]].head(3)
+```
+
+### Choosing between values
+
+`np.where()` is the table version of `if / else`. `pd.cut()` sorts numbers into **bins**, and `map()` recodes text:
+
+```{pyodide}
+p3 = penguins.assign(
+    heavy=np.where(penguins["body_mass_g"] > 4500, "heavy", "not heavy"),
+    mass_class=pd.cut(
+        penguins["body_mass_g"],
+        bins=[0, 3500, 4500, 10000],
+        labels=["light", "medium", "heavy"],
+    ),
+    island_code=penguins["island"].map({"Biscoe": "B", "Dream": "D", "Torgersen": "T"}),
+)
+p3[["body_mass_g", "heavy", "mass_class", "island_code"]].head(4)
+```
+
+::: {.callout-warning}
+## Missing values and np.where
+`np.nan > 4500` is `False`, so a penguin with no recorded mass lands in `"not heavy"`. `pd.cut()` keeps `NaN` as `NaN`, which is more honest. Handle missing values before you label.
+:::
+
+## Summarising by group
+
+`groupby()` splits the table. Then you choose a column and a calculation:
+
+```{pyodide}
+print(penguins["body_mass_g"].mean())                          # one number for everyone
+print(penguins.groupby("species")["body_mass_g"].mean())       # one per species
+```
+
+Missing values are skipped by default. For several statistics at once, use **named aggregation**. Each argument is `new_name=(column, function)`:
+
+```{pyodide}
+summary = penguins.groupby("species").agg(
+    n=("species", "size"),
+    mean_mass=("body_mass_g", "mean"),
+    max_flipper=("flipper_length_mm", "max"),
+    share_female=("sex", lambda s: (s == "female").mean()),
+)
+summary.round(2)
+```
+
+Group by several columns by passing a list. The result has a multi-level index, so use `reset_index()` to turn the group labels back into ordinary columns:
+
+```{pyodide}
+by_two = (
+    penguins.groupby(["species", "island"])
+    .agg(n=("species", "size"), mean_mass=("body_mass_g", "mean"))
+    .reset_index()
+)
+by_two
+```
+
+::: {.callout-note}
+## size() or count()?
+`size` counts **all rows** in each group. `count` counts only the **non-missing** values in a column. They differ whenever data is missing.
+:::
+
+### Group statistics for every row: `transform`
+
+`agg` gives one row per group. `transform` gives one value **per original row**, so you can compare each row with its group:
+
+```{pyodide}
+penguins = penguins.assign(
+    species_mean=penguins.groupby("species")["body_mass_g"].transform("mean"),
+)
+penguins = penguins.assign(diff_from_species=penguins["body_mass_g"] - penguins["species_mean"])
+penguins[["species", "body_mass_g", "species_mean", "diff_from_species"]].head(4)
+```
+
+## Pivot tables and cross-tabulations
+
+If you have used Excel pivot tables, these are the same:
+
+```{pyodide}
+pivot = penguins.pivot_table(
+    index="species", columns="sex", values="body_mass_g", aggfunc="mean"
+)
+pivot.round(0)
+```
+
+```{pyodide}
+pd.crosstab(penguins["species"], penguins["island"])
+```
+
+```{pyodide}
+pd.crosstab(penguins["species"], penguins["island"], normalize="index").round(2)   # row percentages
+```
+
+::: {.callout-note}
+## Coming from Excel?
+`index` is the **Rows** box, `columns` is the **Columns** box, `values` is the **Values** box and `aggfunc` is "Summarize values by". `pivot_table` and `crosstab` give you the same grid, and you can rerun it on new data with no clicking.
+:::
+
+## Method chains
+
+Each step returns a table, so you can pass the result straight to the next. Wrap the chain in brackets and put one step on each line. It reads top to bottom, like a recipe:
+
+```{pyodide}
+top_africa = (
+    gap
+    .query("year == 2007 and continent == 'Africa'")
+    .assign(gdp_total_bn=lambda d: d["gdpPercap"] * d["pop"] / 1e9)
+    .sort_values("gdp_total_bn", ascending=False)
+    .head(5)
+    [["country", "gdp_total_bn"]]
+    .round(1)
+)
+top_africa
+```
+
+`lambda d: ...` lets a step refer to the table as it is **at that point** in the chain, including columns that earlier steps made.
+
+A common chain pattern: filter, group, aggregate, sort.
+
+```{pyodide}
+(
+    gap
+    .query("year == 2007")
+    .groupby("continent")
+    .agg(countries=("country", "nunique"), median_life=("lifeExp", "median"))
+    .sort_values("median_life", ascending=False)
+)
+```
+
+## Exercises
+
+`penguins` and `gap` are loaded for you in each exercise.
+
+### Exercise 1: Add a column
+
+Create a copy of `penguins` called `p2` with a new column `mass_kg`: the body mass in kilograms.
+
+```{pyodide}
+#| exercise: ex10_assign
+#| setup: true
+import pandas as pd
+penguins = pd.read_csv("data/penguins.csv")
+```
+
+```{pyodide}
+#| exercise: ex10_assign
+p2 = penguins.assign(mass_kg=______)
+p2[["body_mass_g", "mass_kg"]].head()
+```
+
+::: {.hint exercise="ex10_assign"}
+::: {.callout-note collapse="false"}
+## Hint
+Divide the `"body_mass_g"` column by 1000.
+:::
+:::
+
+::: {.solution exercise="ex10_assign"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+p2 = penguins.assign(mass_kg=penguins["body_mass_g"] / 1000)
+p2[["body_mass_g", "mass_kg"]].head()
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex10_assign
+#| check: true
+if 'p2' not in globals() or 'mass_kg' not in p2.columns:
+    feedback = {"correct": False, "message": 'p2 needs a column called mass_kg.'}
+elif not (p2['mass_kg'].fillna(-1) == (penguins['body_mass_g'] / 1000).fillna(-1)).all():
+    feedback = {"correct": False, "message": 'mass_kg should be body_mass_g divided by 1000.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 2: Bin a number
+
+Add a column `mass_class` to a copy called `p2` that sorts body mass into `"light"` (up to 3,500 g), `"medium"` (3,500 to 4,500 g) and `"heavy"` (above 4,500 g). Use `pd.cut()`.
+
+```{pyodide}
+#| exercise: ex10_cut
+#| setup: true
+import pandas as pd
+penguins = pd.read_csv("data/penguins.csv")
+```
+
+```{pyodide}
+#| exercise: ex10_cut
+p2 = penguins.assign(
+    mass_class=pd.cut(
+        penguins["body_mass_g"],
+        bins=[0, 3500, 4500, 10000],
+        labels=______,
+    )
+)
+p2["mass_class"].value_counts()
+```
+
+::: {.hint exercise="ex10_cut"}
+::: {.callout-note collapse="false"}
+## Hint
+The labels are a list in the same order as the bins: `["light", "medium", "heavy"]`.
+:::
+:::
+
+::: {.solution exercise="ex10_cut"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+p2 = penguins.assign(
+    mass_class=pd.cut(
+        penguins["body_mass_g"],
+        bins=[0, 3500, 4500, 10000],
+        labels=["light", "medium", "heavy"],
+    )
+)
+p2["mass_class"].value_counts()
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex10_cut
+#| check: true
+if 'p2' not in globals() or 'mass_class' not in p2.columns:
+    feedback = {"correct": False, "message": 'p2 needs a column called mass_class.'}
+elif p2['mass_class'].notna().sum() != 342:
+    feedback = {"correct": False, "message": '342 penguins have a mass; missing masses should stay missing.'}
+elif p2['mass_class'].iloc[0] != 'medium':
+    feedback = {"correct": False, "message": "The first penguin weighs 3750 g, which is 'medium'."}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 3: Mean by group
+
+Calculate the **mean flipper length for each species**. Save the result as `mean_flipper`.
+
+```{pyodide}
+#| exercise: ex10_group
+#| setup: true
+import pandas as pd
+penguins = pd.read_csv("data/penguins.csv")
+```
+
+```{pyodide}
+#| exercise: ex10_group
+mean_flipper = penguins.groupby(______)[______].mean()
+mean_flipper
+```
+
+::: {.hint exercise="ex10_group"}
+::: {.callout-note collapse="false"}
+## Hint
+Group by `"species"` and pick the `"flipper_length_mm"` column.
+:::
+:::
+
+::: {.solution exercise="ex10_group"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+mean_flipper = penguins.groupby("species")["flipper_length_mm"].mean()
+mean_flipper
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex10_group
+#| check: true
+if 'mean_flipper' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as mean_flipper.'}
+elif abs(mean_flipper['Gentoo'] - penguins.loc[penguins['species'] == 'Gentoo', 'flipper_length_mm'].mean()) > 1e-9:
+    feedback = {"correct": False, "message": 'The Gentoo mean should be about 217.19. Group by species and take the flipper length mean.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 4: Several statistics at once
+
+For each **island**, calculate the number of penguins (`n`) and their mean body mass (`mean_mass`). Save the result, with `island` as an ordinary column, as `island_summary`.
+
+```{pyodide}
+#| exercise: ex10_agg
+#| setup: true
+import pandas as pd
+penguins = pd.read_csv("data/penguins.csv")
+```
+
+```{pyodide}
+#| exercise: ex10_agg
+island_summary = (
+    penguins.groupby("island")
+    .agg(n=("island", ______), mean_mass=(______, "mean"))
+    .reset_index()
+)
+island_summary
+```
+
+::: {.hint exercise="ex10_agg"}
+::: {.callout-note collapse="false"}
+## Hint
+Count rows with the function `"size"`. The mass column is `"body_mass_g"`.
+:::
+:::
+
+::: {.solution exercise="ex10_agg"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+island_summary = (
+    penguins.groupby("island")
+    .agg(n=("island", "size"), mean_mass=("body_mass_g", "mean"))
+    .reset_index()
+)
+island_summary
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex10_agg
+#| check: true
+if 'island_summary' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as island_summary.'}
+elif list(island_summary.columns) != ['island', 'n', 'mean_mass']:
+    feedback = {"correct": False, "message": 'The columns should be island, n and mean_mass.'}
+elif island_summary.set_index('island')['n'].to_dict() != {'Biscoe': 168, 'Dream': 124, 'Torgersen': 52}:
+    feedback = {"correct": False, "message": 'n should be Biscoe 168, Dream 124, Torgersen 52. Use the function "size".'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 5: A pivot table
+
+Build a pivot table of **mean bill length** with `species` down the side and `island` across the top. Save it as `bill_pivot`.
+
+```{pyodide}
+#| exercise: ex10_pivot
+#| setup: true
+import pandas as pd
+penguins = pd.read_csv("data/penguins.csv")
+```
+
+```{pyodide}
+#| exercise: ex10_pivot
+bill_pivot = penguins.pivot_table(
+    index=______,
+    columns=______,
+    values="bill_length_mm",
+    aggfunc="mean",
+)
+bill_pivot.round(1)
+```
+
+::: {.hint exercise="ex10_pivot"}
+::: {.callout-note collapse="false"}
+## Hint
+Species goes in `index` (the rows) and island in `columns`.
+:::
+:::
+
+::: {.solution exercise="ex10_pivot"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+bill_pivot = penguins.pivot_table(
+    index="species",
+    columns="island",
+    values="bill_length_mm",
+    aggfunc="mean",
+)
+bill_pivot.round(1)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex10_pivot
+#| check: true
+if 'bill_pivot' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as bill_pivot.'}
+elif list(bill_pivot.index) != ['Adelie', 'Chinstrap', 'Gentoo']:
+    feedback = {"correct": False, "message": 'Species should be the rows.'}
+elif list(bill_pivot.columns) != ['Biscoe', 'Dream', 'Torgersen']:
+    feedback = {"correct": False, "message": 'Island should be the columns.'}
+elif abs(bill_pivot.loc['Gentoo', 'Biscoe'] - penguins.query("species == 'Gentoo' and island == 'Biscoe'")['bill_length_mm'].mean()) > 1e-9:
+    feedback = {"correct": False, "message": 'Each cell should be the mean bill length.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 6: A full chain
+
+Using `gap`, find the **five European countries with the highest life expectancy in 2007**. Save a table with the columns `country` and `lifeExp`, in that order, as `top5`. Use one method chain.
+
+```{pyodide}
+#| exercise: ex10_chain
+#| setup: true
+import pandas as pd
+gap = pd.read_csv("data/gapminder.csv")
+```
+
+```{pyodide}
+#| exercise: ex10_chain
+top5 = (
+    gap
+    .query("year == 2007 and continent == 'Europe'")
+    .sort_values(______, ascending=______)
+    .head(5)
+    [["country", "lifeExp"]]
+)
+top5
+```
+
+::: {.hint exercise="ex10_chain"}
+::: {.callout-note collapse="false"}
+## Hint
+Sort by `"lifeExp"` and set `ascending=False` for highest first.
+:::
+:::
+
+::: {.solution exercise="ex10_chain"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+top5 = (
+    gap
+    .query("year == 2007 and continent == 'Europe'")
+    .sort_values("lifeExp", ascending=False)
+    .head(5)
+    [["country", "lifeExp"]]
+)
+top5
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex10_chain
+#| check: true
+if 'top5' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as top5.'}
+elif list(top5.columns) != ['country', 'lifeExp']:
+    feedback = {"correct": False, "message": 'Keep only country and lifeExp.'}
+elif top5['country'].tolist() != ['Iceland', 'Switzerland', 'Spain', 'Sweden', 'France']:
+    feedback = {"correct": False, "message": 'Expected Iceland, Switzerland, Spain, Sweden, France (highest life expectancy first).'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+## Your turn
+
+With the `gap` table:
+
+1. Add a column `gdp_total` (`gdpPercap * pop`).
+2. For each continent and year, find the **population-weighted** average life expectancy. (Hint: `np.average(lifeExp, weights=pop)` inside a `groupby(...).apply(...)`, or compute `lifeExp * pop` per row, sum it, and divide by the sum of `pop`.)
+3. Make a pivot table with years down the side and continents across the top.
+4. Which continent gained the most life expectancy between 1952 and 2007?
+
+```{pyodide}
+# Your code here
+
+```
+
+## Common mistakes
+
+- **Forgetting brackets around `groupby` columns.** `groupby("a", "b")` fails. Write `groupby(["a", "b"])`.
+- **`groupby` without an aggregation.** `df.groupby("a")` alone shows nothing useful. Follow it with `.mean()`, `.agg(...)` or `.size()`.
+- **Losing the group names.** After a multi-key `groupby`, call `reset_index()` to get ordinary columns.
+- **Averaging averages.** A mean of group means is not the overall mean when groups differ in size. Weight them, or aggregate the raw rows.
+- **Using `apply` for everything.** `apply` runs Python code row by row and is slow. Prefer vectorised operations, `np.where`, `map` and `agg`.
+- **Chained assignment.** Use `assign()` or `.loc`, never `df[df["a"] > 1]["b"] = 0`.
+
+## Summary
+
+- `assign()` adds columns. `np.where()`, `pd.cut()` and `map()` choose or recode values.
+- `groupby(keys)[column].mean()` summarises by group. Use named aggregation `agg(new=(col, func))` for several statistics, then `reset_index()`.
+- `transform()` returns a group statistic for every original row.
+- `pivot_table()` and `crosstab()` build Excel-style grids.
+- A method chain, wrapped in brackets with one step per line, keeps a pipeline readable.
+
+**Tomorrow:** you will combine tables with joins and reshape between wide and long formats.
+
+## Further reading
+
+- [pandas user guide: group by](https://pandas.pydata.org/docs/user_guide/groupby.html).
+- [Python for Data Analysis, 3rd edition, chapter 10: data aggregation and group operations](https://wesmckinney.com/book/data-aggregation).

@@ -1,0 +1,639 @@
+---
+title: "Day 27: Projects, environments and speed"
+subtitle: "Organise work so others can rerun it, make slow code fast, and meet Polars"
+engine: markdown
+pyodide:
+  packages:
+    - numpy
+    - pandas
+    - polars
+  resources:
+    - ../data/customer-churn.csv
+    - ../data/sales-daily.csv
+---
+
+::: {.lesson-meta}
+**Level:** Advanced and professional · **Time:** about 3 hours · **Needs:** [Day 26](day-26-debugging-testing.qmd) · **Packages:** numpy, pandas, polars · **Data:** `data/customer-churn.csv`, `data/sales-daily.csv`
+:::
+
+## Objectives
+
+By the end of today you will be able to:
+
+1. Explain why environments and lock files make results reproducible.
+2. Lay out a project folder, and set up a virtual environment with `uv` (on your own computer).
+3. Use Git for a first, safe history of your work.
+4. Speed up slow code: vectorise, pick better dtypes and read only what you need.
+5. Run the same analysis in Polars, and know when it helps.
+
+## Work that others (and you) can rerun
+
+You will soon have a capstone to finish. A result that only runs on **your** laptop, on **this** week, with the packages you happened to have, is a fragile result. **Reproducibility** means someone else, or you in six months, can run your project and get the same answers. Four habits get you most of the way:
+
+1. A **clear folder layout**.
+2. A **recorded environment**: the exact packages and versions.
+3. **Version control** (Git): a history of changes you can go back to.
+4. **Fixed seeds** and no hidden steps: every number comes from code, never from a hand-edit.
+
+
+```{pyodide}
+import pandas as pd
+
+churn = pd.read_csv("data/customer-churn.csv")
+sales = pd.read_csv("data/sales-daily.csv", parse_dates=["date"])
+```
+
+The first half of this lesson describes setting these up on your own computer. The second half runs in the page and is about making code **faster** and meeting a newer table library.
+
+## A project layout
+
+Keep each project in its own folder, with the same shape every time:
+
+```text
+churn-project/
+  README.md            what this is, and how to run it
+  pyproject.toml       the packages the project needs
+  uv.lock              the exact versions that were used
+  .gitignore           files Git should not track
+  data/
+    raw/               original files, never edited
+    clean/             files your code produced
+  src/
+    clean.py           functions that clean the data
+    model.py           functions that fit and test models
+  notebooks/           exploration (Quarto or Jupyter)
+  tests/
+    test_clean.py      the tests from Day 26
+  reports/             charts and the final write-up
+```
+
+The rules that matter most: **never edit raw data** (write cleaned copies), put reusable code in functions in `src/`, and keep notebooks for exploring and reporting.
+
+### Paths without pain
+
+Do not write `"C:\Users\abu\data.csv"` into a script, because it breaks on every other computer. Use **relative paths** and `pathlib`, which builds paths that work on any system:
+
+```{pyodide}
+from pathlib import Path
+
+data_dir = Path("data")
+path = data_dir / "customer-churn.csv"      # the / operator joins path parts
+print(path, "| name:", path.name, "| suffix:", path.suffix, "| stem:", path.stem)
+churn = pd.read_csv(path)
+churn.shape
+```
+
+## Run this on your own computer: a virtual environment
+
+A **virtual environment** is a private folder of packages for one project. Without it, upgrading a package for project A can quietly break project B. The tool `uv` (the one this course uses) makes it quick. Install it from [docs.astral.sh/uv](https://docs.astral.sh/uv/), then, in a terminal:
+
+```bash
+uv init churn-project
+cd churn-project
+uv add pandas scikit-learn matplotlib
+uv run python -c "import pandas; print(pandas.__version__)"
+```
+
+Expected output (static, not run here; your version number may differ):
+
+```text
+3.0.2
+```
+
+What happened:
+
+- `uv init` made the folder and a `pyproject.toml`.
+- `uv add` installed the packages **into the project's own environment**, and recorded them in `pyproject.toml`. It also wrote `uv.lock`, a file with the exact version of every package.
+- `uv run` runs a command inside that environment.
+
+To rebuild the same environment on another computer, or in a year, copy the project and run:
+
+```bash
+uv sync
+```
+
+That installs exactly what `uv.lock` lists. This is how this very course keeps its tests and its website using the same package versions.
+
+::: {.callout-note}
+You may see older guides that use `python -m venv` and `pip install`, with a `requirements.txt` file. They do the same job with more steps. `uv` is faster and writes the lock file for you.
+:::
+
+## Run this on your own computer: Git in ten minutes
+
+**Git** records snapshots of your project, called **commits**. You can see what changed, undo a mistake, and work with others.
+
+```bash
+git init
+git add .
+git commit -m "Add churn data cleaning"
+git status
+git log --oneline
+```
+
+Expected output of the last command (static, not run here):
+
+```text
+a1b2c3d Add churn data cleaning
+```
+
+The routine is **change, add, commit**: edit files, `git add` the ones to record, and `git commit` with a short message that says *why*. A few rules:
+
+- Put big or private files in `.gitignore` so Git skips them: `.venv/`, `__pycache__/`, `.env`, and any data that must stay private.
+- **Never commit passwords, tokens or personal data.** Once in history, they are hard to remove.
+- Commit small and often. A good message reads like: *Fix duplicate customers in churn load*.
+- To share the project, push it to GitHub (a free account is enough): the website you are reading is published that way.
+
+## Make slow code fast
+
+Data work gets slow in a few well-known places. Time things before you change them, because **guessing where the slow part is usually fails**. `time.perf_counter()` gives a clock:
+
+### 1. Loops over rows are slow: vectorise
+
+The total value of all sales is `units_sold * unit_price`, summed. Compare two ways of writing it:
+
+```{pyodide}
+import time
+
+d = sales.dropna(subset=["unit_price"]).reset_index(drop=True)
+
+start = time.perf_counter()
+total_loop = 0
+for i in range(len(d)):
+    total_loop += d.loc[i, "units_sold"] * d.loc[i, "unit_price"]
+t_loop = time.perf_counter() - start
+
+start = time.perf_counter()
+total_vec = (d["units_sold"] * d["unit_price"]).sum()
+t_vec = time.perf_counter() - start
+
+print("same answer:", round(total_loop, 2) == round(total_vec, 2), round(total_vec, 2))
+print(f"loop {t_loop:.3f}s | vectorised {t_vec:.5f}s | about {t_loop / t_vec:,.0f} times faster")
+```
+
+Same answer, and the vectorised line is typically hundreds of times faster, because pandas and NumPy run a compiled loop over the whole column at once. **Rule: if you write `for` over the rows of a DataFrame, look for a column operation.** `apply` hides a Python loop and is rarely faster.
+
+### 2. Use smaller, better data types
+
+A column of repeating text (a region, a contract type) stores each string again and again. The `category` type stores each distinct value once:
+
+```{pyodide}
+before = churn["region"].memory_usage(deep=True)
+after = churn["region"].astype("category").memory_usage(deep=True)
+print(f"region column: {before:,} bytes -> {after:,} bytes ({after / before:.0%})")
+print("whole table  :", f"{churn.memory_usage(deep=True).sum():,}", "bytes")
+```
+
+The saving is large for text with few distinct values, and matters when a table has millions of rows. Whole numbers fit in smaller types, too (`astype("int32")`).
+
+### 3. Read only what you need
+
+If a file has 40 columns and you need 3, say so when loading:
+
+```{pyodide}
+small = pd.read_csv("data/customer-churn.csv", usecols=["customer_id", "tenure_months", "churned"])
+print(small.shape, "instead of", churn.shape)
+```
+
+`usecols` and `nrows` (to read only the first rows while you explore) cut loading time and memory. For files too large for memory, read in pieces with `chunksize`, or use a tool built for it (DuckDB from Day 12, or Polars below).
+
+### 4. Do not repeat expensive work
+
+Compute once, save the result, and reload it. Parquet is a fast, compact format for tables (`df.to_parquet("clean.parquet")`, which needs the `pyarrow` package on your own computer).
+
+### 5. Fix seeds
+
+Random steps (sampling, splitting, model start points) should use a fixed seed, so results repeat:
+
+```{pyodide}
+print(churn.sample(5, random_state=7)["customer_id"].tolist())
+print(churn.sample(5, random_state=7)["customer_id"].tolist())    # identical
+```
+
+## Meet Polars
+
+**Polars** is a newer table library, written in Rust, that is very fast and uses all your processor cores. Its code looks different: instead of square brackets, you describe the whole computation with **expressions**, and it plans the fastest way to run it. Here is the same group summary, in both libraries.
+
+```{pyodide}
+import polars as pl
+
+pc = pl.read_csv("data/customer-churn.csv")
+
+summary = (
+    pc.group_by("contract")
+    .agg(
+        pl.len().alias("customers"),
+        pl.col("tenure_months").mean().round(1).alias("mean_tenure"),
+        pl.col("churned").mean().round(3).alias("churn_rate"),
+    )
+    .sort("contract")
+)
+print(summary)
+```
+
+```{pyodide}
+(
+    churn.groupby("contract")
+    .agg(customers=("customer_id", "size"),
+         mean_tenure=("tenure_months", "mean"),
+         churn_rate=("churned", "mean"))
+    .round(3)
+)
+```
+
+Same numbers. Notice that Polars has no row index, uses `pl.col("name")` to refer to a column, and `.alias()` to name a result.
+
+**When to choose which?**
+
+- **pandas**: the standard. Every tutorial, library and colleague speaks it, and scikit-learn, statsmodels and seaborn take it directly. Start and finish here for most work.
+- **Polars**: when tables are big (millions of rows), when you want speed or clearer, more consistent code, or you build pipelines that others will run. You can always convert: `pl.from_pandas(df)` and `pl_df.to_pandas()`.
+- **DuckDB** (Day 12): when you think in SQL, or the data sits in files too large to load.
+
+None of them replaces understanding the data. A faster tool gives you a wrong answer faster.
+
+## Habits of a professional
+
+- **Write a README** with: what the project answers, how to run it (the three commands), where the data comes from, and what the results mean.
+- **Name things clearly.** `customer_churn_clean.csv`, not `final2_new.csv`.
+- **Add short docstrings** to functions: one line saying what it does, and what it returns.
+- **Do not copy and paste code** more than twice. Make it a function.
+- **Keep secrets out of code.** Passwords and API keys belong in environment variables or a `.env` file that Git ignores.
+- **Record decisions**: why you removed those rows, why you chose that metric.
+
+## Exercises
+
+### Exercise 1: Build a path
+
+Use `pathlib` to build the path to the file `customer-churn.csv` inside the folder `data`. Save it as `csv_path`, and read it into `df`.
+
+```{pyodide}
+#| exercise: ex27_path
+#| setup: true
+import time
+from pathlib import Path
+import numpy as np
+import pandas as pd
+churn = pd.read_csv("data/customer-churn.csv")
+sales = pd.read_csv("data/sales-daily.csv", parse_dates=["date"])
+```
+
+```{pyodide}
+#| exercise: ex27_path
+csv_path = Path(______) / ______
+df = pd.read_csv(csv_path)
+print(csv_path, df.shape)
+```
+
+::: {.hint exercise="ex27_path"}
+::: {.callout-note collapse="false"}
+## Hint
+The folder is `"data"` and the file is `"customer-churn.csv"`.
+:::
+:::
+
+::: {.solution exercise="ex27_path"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+csv_path = Path("data") / "customer-churn.csv"
+df = pd.read_csv(csv_path)
+print(csv_path, df.shape)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex27_path
+#| check: true
+if 'csv_path' not in globals() or 'df' not in globals():
+    feedback = {"correct": False, "message": 'Save csv_path and df.'}
+elif str(csv_path) != 'data/customer-churn.csv':
+    feedback = {"correct": False, "message": 'csv_path should be data/customer-churn.csv.'}
+elif df.shape != (1812, 10):
+    feedback = {"correct": False, "message": 'df should be the full table (1812 rows, 10 columns).'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 2: Vectorise a loop
+
+The loop below adds up `units_sold * unit_price` row by row. Write a vectorised version that gives the same answer, and save it as `total_vec` (use the table `d`, which has no missing prices).
+
+```{pyodide}
+#| exercise: ex27_vec
+#| setup: true
+import time
+from pathlib import Path
+import numpy as np
+import pandas as pd
+churn = pd.read_csv("data/customer-churn.csv")
+sales = pd.read_csv("data/sales-daily.csv", parse_dates=["date"])
+```
+
+```{pyodide}
+#| exercise: ex27_vec
+d = sales.dropna(subset=["unit_price"]).reset_index(drop=True)
+
+total_loop = 0
+for i in range(len(d)):
+    total_loop += d.loc[i, "units_sold"] * d.loc[i, "unit_price"]
+
+total_vec = (d["units_sold"] ______ d["unit_price"]).sum()
+print(round(total_loop, 2), round(total_vec, 2))
+```
+
+::: {.hint exercise="ex27_vec"}
+::: {.callout-note collapse="false"}
+## Hint
+Multiply the two columns with `*`, then sum.
+:::
+:::
+
+::: {.solution exercise="ex27_vec"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+d = sales.dropna(subset=["unit_price"]).reset_index(drop=True)
+
+total_loop = 0
+for i in range(len(d)):
+    total_loop += d.loc[i, "units_sold"] * d.loc[i, "unit_price"]
+
+total_vec = (d["units_sold"] * d["unit_price"]).sum()
+print(round(total_loop, 2), round(total_vec, 2))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex27_vec
+#| check: true
+if 'total_vec' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as total_vec.'}
+elif abs(total_vec - 10621098.75) > 0.01:
+    feedback = {"correct": False, "message": 'total_vec should be 10,621,098.75, the sum of units_sold times unit_price.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. The same answer in one line, and far faster.'}
+feedback
+```
+
+### Exercise 3: Shrink a column
+
+Convert the `payment_method` column of `churn` to the `category` type and save the converted column as `pm`. Then save the memory saved (in bytes, a positive number) as `saved`.
+
+```{pyodide}
+#| exercise: ex27_cat
+#| setup: true
+import time
+from pathlib import Path
+import numpy as np
+import pandas as pd
+churn = pd.read_csv("data/customer-churn.csv")
+sales = pd.read_csv("data/sales-daily.csv", parse_dates=["date"])
+```
+
+```{pyodide}
+#| exercise: ex27_cat
+before = churn["payment_method"].memory_usage(deep=True)
+pm = churn["payment_method"].astype(______)
+saved = before - pm.memory_usage(deep=True)
+print(pm.dtype, saved)
+```
+
+::: {.hint exercise="ex27_cat"}
+::: {.callout-note collapse="false"}
+## Hint
+The type name is `"category"`.
+:::
+:::
+
+::: {.solution exercise="ex27_cat"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+before = churn["payment_method"].memory_usage(deep=True)
+pm = churn["payment_method"].astype("category")
+saved = before - pm.memory_usage(deep=True)
+print(pm.dtype, saved)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex27_cat
+#| check: true
+if 'pm' not in globals() or 'saved' not in globals():
+    feedback = {"correct": False, "message": 'Save pm and saved.'}
+elif str(pm.dtype) != 'category':
+    feedback = {"correct": False, "message": 'pm should have the category dtype.'}
+elif saved <= 0:
+    feedback = {"correct": False, "message": 'The category version should use less memory.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 4: Read only what you need
+
+Read `data/sales-daily.csv` loading **only** the columns `date`, `shop` and `units_sold`. Save the table as `slim`.
+
+```{pyodide}
+#| exercise: ex27_usecols
+#| setup: true
+import time
+from pathlib import Path
+import numpy as np
+import pandas as pd
+churn = pd.read_csv("data/customer-churn.csv")
+sales = pd.read_csv("data/sales-daily.csv", parse_dates=["date"])
+```
+
+```{pyodide}
+#| exercise: ex27_usecols
+slim = pd.read_csv("data/sales-daily.csv", usecols=______)
+print(slim.shape)
+```
+
+::: {.hint exercise="ex27_usecols"}
+::: {.callout-note collapse="false"}
+## Hint
+Pass a list of the three column names.
+:::
+:::
+
+::: {.solution exercise="ex27_usecols"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+slim = pd.read_csv("data/sales-daily.csv", usecols=["date", "shop", "units_sold"])
+print(slim.shape)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex27_usecols
+#| check: true
+if 'slim' not in globals():
+    feedback = {"correct": False, "message": 'Save the table as slim.'}
+elif sorted(slim.columns) != ['date', 'shop', 'units_sold']:
+    feedback = {"correct": False, "message": 'slim should have only date, shop and units_sold.'}
+elif len(slim) != 8732:
+    feedback = {"correct": False, "message": 'All 8,732 rows should be read.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 5: The same summary in Polars
+
+With Polars, calculate the **mean tenure** for each `contract`, as a column named `mean_tenure`, sorted by `contract`. Save the Polars table as `by_contract`.
+
+```{pyodide}
+#| exercise: ex27_polars
+#| setup: true
+import time
+from pathlib import Path
+import numpy as np
+import pandas as pd
+churn = pd.read_csv("data/customer-churn.csv")
+sales = pd.read_csv("data/sales-daily.csv", parse_dates=["date"])
+```
+
+```{pyodide}
+#| exercise: ex27_polars
+import polars as pl
+
+pc = pl.read_csv("data/customer-churn.csv")
+by_contract = (
+    pc.group_by("contract")
+    .agg(pl.col(______).mean().alias("mean_tenure"))
+    .sort("contract")
+)
+print(by_contract)
+```
+
+::: {.hint exercise="ex27_polars"}
+::: {.callout-note collapse="false"}
+## Hint
+The column is `"tenure_months"`.
+:::
+:::
+
+::: {.solution exercise="ex27_polars"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+import polars as pl
+
+pc = pl.read_csv("data/customer-churn.csv")
+by_contract = (
+    pc.group_by("contract")
+    .agg(pl.col("tenure_months").mean().alias("mean_tenure"))
+    .sort("contract")
+)
+print(by_contract)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex27_polars
+#| check: true
+if 'by_contract' not in globals():
+    feedback = {"correct": False, "message": 'Save the table as by_contract.'}
+elif by_contract.columns != ['contract', 'mean_tenure']:
+    feedback = {"correct": False, "message": 'The columns should be contract and mean_tenure.'}
+elif [round(x, 2) for x in by_contract['mean_tenure'].to_list()] != [18.12, 32.56, 40.51]:
+    feedback = {"correct": False, "message": 'The mean tenures should be about 18.12, 32.56 and 40.51 months.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. The same answer as pandas, with different code.'}
+feedback
+```
+
+### Exercise 6: Make a sample repeatable
+
+Take a random sample of 5 customers from `churn` that comes out **the same every time**, using `random_state=7`. Save their `customer_id` values as a list called `ids`.
+
+```{pyodide}
+#| exercise: ex27_seed
+#| setup: true
+import time
+from pathlib import Path
+import numpy as np
+import pandas as pd
+churn = pd.read_csv("data/customer-churn.csv")
+sales = pd.read_csv("data/sales-daily.csv", parse_dates=["date"])
+```
+
+```{pyodide}
+#| exercise: ex27_seed
+ids = churn.sample(5, random_state=______)["customer_id"].tolist()
+print(ids)
+```
+
+::: {.hint exercise="ex27_seed"}
+::: {.callout-note collapse="false"}
+## Hint
+Use `random_state=7`.
+:::
+:::
+
+::: {.solution exercise="ex27_seed"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+ids = churn.sample(5, random_state=7)["customer_id"].tolist()
+print(ids)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex27_seed
+#| check: true
+if 'ids' not in globals():
+    feedback = {"correct": False, "message": 'Save the list as ids.'}
+elif ids != ['C01564', 'C01110', 'C00038', 'C00784', 'C00288']:
+    feedback = {"correct": False, "message": 'With random_state=7 the sample should be C01564, C01110, C00038, C00784, C00288.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. Anyone running this gets the same customers.'}
+feedback
+```
+
+## Your turn
+
+1. On your own computer, make a folder `practice-project`, run `uv init`, add `pandas`, and write a 10-line script that loads a CSV and prints its shape. Run it with `uv run python script.py`. Then make a first Git commit.
+2. Time `groupby("shop")["units_sold"].sum()` in pandas and the same in Polars on `sales`. Which is faster on this small table? Would you expect the same on 100 million rows?
+3. Write a README (five lines) for the churn project from Day 22: what it does, how to run it, where the data is from, the main result, and one limitation.
+
+```{pyodide}
+# Your code here
+
+```
+
+## Common mistakes
+
+- **Editing the raw data file.** Keep the original, and write cleaned copies.
+- **No environment record.** "It worked on my machine" is not a result.
+- **Committing secrets or big data files** to Git.
+- **Optimising without measuring.** Time first.
+- **Row-by-row loops** where a column operation exists.
+- **Absolute paths** that only work on your computer.
+- **Unseeded randomness**, so no one can reproduce your numbers.
+
+## Summary
+
+- Reproducible work has a clear layout, a recorded environment (`pyproject.toml` and `uv.lock`), Git history and fixed seeds.
+- `pathlib` builds portable paths. `uv add` and `uv sync` manage packages. `git add` and `git commit` save snapshots.
+- Speed comes from vectorising, smaller dtypes (`category`), reading only needed columns and not repeating work. Measure before you change anything.
+- Polars is a fast alternative with expression-style code. pandas stays the default for most work.
+- Write a README, name things well, and keep secrets out of code.
+
+**Tomorrow:** Project 4. You will build and test a sales forecast, from daily data to a plan a shop manager can use.
+
+## Further reading
+
+- [uv documentation](https://docs.astral.sh/uv/).
+- [Pro Git, chapter 1 to 2](https://git-scm.com/book/en/v2) (free book).
+- [Polars user guide](https://docs.pola.rs/).

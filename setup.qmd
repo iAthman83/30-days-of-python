@@ -1,0 +1,66 @@
+---
+metadata-files: [assets/_page-format.yml]
+title: "Set up Python on your computer"
+subtitle: "Optional for most of the course. Needed for Days 26–28 and parts of the capstone."
+---
+
+You can do almost all of this course in your browser, including on a phone. When you want to work on your own data, or run tests and use Git, set up Python on your computer. It takes about 15 minutes.
+
+## 1. Install uv
+
+[uv](https://docs.astral.sh/uv/) installs Python and your packages, and keeps each project separate. It works on Windows, macOS and Linux.
+
+On macOS or Linux, run this in a terminal:
+
+```sh
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+On Windows, open PowerShell and run:
+
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+Close the terminal and open a new one. Check it worked:
+
+```sh
+uv --version
+```
+
+## 2. Get the course files
+
+- **Without Git:** on the [GitHub repository](https://github.com/iAthman83/30-Days-of-Python), click **Code**, then **Download ZIP**, and unzip it.
+- **With Git:** run `git clone https://github.com/iAthman83/30-Days-of-Python.git`
+
+Open a terminal in the course folder.
+
+## 3. Install the course packages
+
+```sh
+uv sync
+```
+
+This installs Python 3.14, pandas, NumPy, scikit-learn and everything else the course uses. The first run takes a few minutes.
+
+## 4. Check that it works
+
+```sh
+uv run python -c "import pandas as pd; print(pd.__version__); print(pd.read_csv('data/penguins.csv').head())"
+```
+
+If you see a small table of penguin measurements, you are ready.
+
+## 5. Choose where to write code
+
+Any of these works:
+
+- **[VS Code](https://code.visualstudio.com/)** with the Python extension. Open the course folder and pick the `.venv` interpreter.
+- **[JupyterLab](https://jupyter.org/)**: run `uv run --with jupyterlab jupyter lab`.
+- **A plain editor and the terminal:** write a file such as `analysis.py` and run `uv run python analysis.py`.
+
+## Getting help
+
+- In Python, type `help(function_name)`, for example `help(len)`.
+- Search the exact last line of an error message, plus the word `python`. Someone has almost always seen it before.
+- Ask on the [Python Discourse](https://discuss.python.org/c/users/7) or [Stack Overflow](https://stackoverflow.com/questions/tagged/python).

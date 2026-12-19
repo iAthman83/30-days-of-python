@@ -1,0 +1,481 @@
+ticket_id,text,category
+T0001,the app crashes when I open the update,technical
+T0002,Urgent: the app crashes when I open my last order,technical
+T0003,"Hi team, the courier left my last order at the wrong address",delivery
+T0004,please refund the payment for the new phone,billing
+T0005,"Hi team, the app keeps signing me out when I try my profile",login
+T0006,"Good morning, last week is very slow on my phone",technical
+T0007,Please help. the box with last week was damaged. Also I cannot see my receipt for the upgrade,delivery
+T0008,the password reset email for the monthly plan never arrives,login
+T0009,"Hello, I get an error message when I save the update. Also the page for the camera feature will not load",technical
+T0010,"Hi team, the courier left my last order at the wrong address",delivery
+T0011,"Good morning, the box with the update was damaged",delivery
+T0012,"Hello, please refund the payment for the camera feature",billing
+T0013,"Hello, the courier left the second payment at the wrong address",delivery
+T0014,Please help. my invoice for the second payment looks wrong,billing
+T0015,Please help. the page for my subscription will not load. Also the box with my profile was damaged,technical
+T0016,"Good morning, my account is locked after the new phone",login
+T0017,Please help. my invoice for my profile looks wrong,billing
+T0018,Urgent: I get an error message when I save the new phone,technical
+T0019,"Good morning, I cannot log in to my account after the second payment",login
+T0020,"Hello, the price on my bill is higher than the plan for last week",billing
+T0021,"Hi team, the courier left last week at the wrong address",delivery
+T0022,"Good morning, the screen freezes during the upgrade",technical
+T0023,Urgent: the box with my profile was damaged,delivery
+T0024,"Good morning, the app crashes when I open the report. Also the password reset email for the update never arrives",technical
+T0025,"Hello, tracking for my subscription has not changed. Also my invoice for the new phone looks wrong",delivery
+T0026,"Hello, I forgot my password and the report",login
+T0027,the page for the camera feature will not load,technical
+T0028,Please help. my parcel for last week has not arrived,delivery
+T0029,delivery of my last order is three days late,delivery
+T0030,delivery of last week is three days late,delivery
+T0031,delivery of my profile is three days late,delivery
+T0032,"Good morning, please refund the payment for the camera feature",billing
+T0033,Please help. the app crashes when I open my profile,technical
+T0034,tracking for the camera feature has not changed,delivery
+T0035,"Hello, I forgot my password and the monthly plan",login
+T0036,Please help. the password reset email for checkout never arrives. Also the password reset email for the report never arrives,login
+T0037,"Good morning, I cannot see my receipt for the report",billing
+T0038,"Good morning, I was charged twice for my subscription",billing
+T0039,Please help. I cannot see my receipt for the second payment,billing
+T0040,"Hi team, the box with the new phone was damaged",delivery
+T0041,Urgent: my account is locked after last week,login
+T0042,Urgent: the price on my bill is higher than the plan for my last order,billing
+T0043,"Hi team, the page for the camera feature will not load. Also I was charged twice for the new phone",technical
+T0044,Urgent: delivery of my subscription is three days late,delivery
+T0045,"Hello, my parcel for my subscription has not arrived",delivery
+T0046,"Good morning, the app crashes when I open my last order",technical
+T0047,"Hello, the password reset email for my profile never arrives",login
+T0048,"Good morning, my parcel for the second payment has not arrived",delivery
+T0049,I forgot my password and the upgrade. Also the report is very slow on my phone,login
+T0050,"Good morning, my invoice for the monthly plan looks wrong",billing
+T0051,"Hello, I cannot see my receipt for the second payment",billing
+T0052,Urgent: the password reset email for the monthly plan never arrives. Also please refund the payment for my subscription,login
+T0053,Urgent: the page for my last order will not load,technical
+T0054,the courier left the upgrade at the wrong address,delivery
+T0055,"Good morning, the courier left checkout at the wrong address",delivery
+T0056,last week is very slow on my phone,technical
+T0057,"Hello, delivery of my last order is three days late",delivery
+T0058,the screen freezes during checkout,technical
+T0059,"Hello, the price on my bill is higher than the plan for the upgrade",billing
+T0060,"Hi team, tracking for my subscription has not changed",delivery
+T0061,"Hi team, I get an error message when I save the update",technical
+T0062,"Hi team, the courier left the report at the wrong address",delivery
+T0063,"Hi team, tracking for my profile has not changed. Also the password reset email for the report never arrives",delivery
+T0064,"Good morning, I cannot log in to my account after my profile",login
+T0065,"Hi team, I was charged twice for the new phone",billing
+T0066,the courier left my subscription at the wrong address,delivery
+T0067,"Good morning, please refund the payment for my last order. Also I cannot see my receipt for my last order",billing
+T0068,"Good morning, the password reset email for last week never arrives",login
+T0069,"Hello, I cannot log in to my account after checkout",login
+T0070,the app keeps signing me out when I try the report,login
+T0071,"Hi team, please refund the payment for the report",billing
+T0072,Urgent: the password reset email for my last order never arrives,login
+T0073,"Good morning, I get an error message when I save last week",technical
+T0074,Urgent: I cannot see my receipt for the upgrade. Also I get an error message when I save my profile,billing
+T0075,"Good morning, I cannot see my receipt for the update",billing
+T0076,Please help. delivery of the camera feature is three days late,delivery
+T0077,Urgent: my invoice for the camera feature looks wrong,billing
+T0078,Urgent: the report is very slow on my phone,technical
+T0079,Urgent: my account is locked after the new phone,login
+T0080,"Good morning, I forgot my password and the update. Also I was charged twice for the new phone",login
+T0081,"Hello, the screen freezes during my subscription",technical
+T0082,"Hi team, I was charged twice for my profile",billing
+T0083,Urgent: the box with my profile was damaged,delivery
+T0084,Urgent: please refund the payment for my profile,billing
+T0085,"Hello, the screen freezes during the monthly plan",technical
+T0086,Urgent: my account is locked after the monthly plan,login
+T0087,"Hello, I cannot see my receipt for my last order. Also the page for my profile will not load",billing
+T0088,"Hello, I cannot see my receipt for my last order. Also the app keeps signing me out when I try the monthly plan",billing
+T0089,Urgent: I get an error message when I save the camera feature,technical
+T0090,I forgot my password and my subscription. Also my parcel for the update has not arrived,login
+T0091,"Good morning, I cannot log in to my account after checkout",login
+T0092,Please help. the courier left my profile at the wrong address,delivery
+T0093,Urgent: the price on my bill is higher than the plan for the update,billing
+T0094,"Good morning, tracking for the monthly plan has not changed",delivery
+T0095,"Good morning, I cannot see my receipt for the update. Also the courier left my last order at the wrong address",billing
+T0096,"Good morning, my account is locked after my profile",login
+T0097,I cannot log in to my account after the new phone. Also the screen freezes during the upgrade,login
+T0098,"Hello, my parcel for the camera feature has not arrived. Also I get an error message when I save the new phone",delivery
+T0099,tracking for last week has not changed,delivery
+T0100,"Hi team, I get an error message when I save my profile. Also delivery of my subscription is three days late",technical
+T0101,"Hi team, tracking for the update has not changed",delivery
+T0102,Urgent: I cannot log in to my account after the monthly plan,login
+T0103,"Hello, the password reset email for last week never arrives",login
+T0104,Urgent: my account is locked after my subscription,login
+T0105,"Hello, I get an error message when I save last week. Also the password reset email for the monthly plan never arrives",technical
+T0106,Urgent: tracking for last week has not changed,delivery
+T0107,"Hello, I forgot my password and the update. Also the monthly plan is very slow on my phone",login
+T0108,Please help. the password reset email for checkout never arrives,login
+T0109,Urgent: delivery of the second payment is three days late. Also the screen freezes during the camera feature,delivery
+T0110,Please help. I get an error message when I save the camera feature,technical
+T0111,"Hi team, my account is locked after the camera feature",login
+T0112,"Good morning, I cannot see my receipt for checkout",billing
+T0113,"Hello, my parcel for the camera feature has not arrived. Also the screen freezes during the update",delivery
+T0114,Please help. tracking for last week has not changed. Also the app crashes when I open the monthly plan,delivery
+T0115,"Hello, the app crashes when I open last week",technical
+T0116,"Good morning, the price on my bill is higher than the plan for my profile",billing
+T0117,I forgot my password and the upgrade,login
+T0118,"Good morning, I get an error message when I save the monthly plan",technical
+T0119,Please help. delivery of my last order is three days late. Also I cannot see my receipt for my profile,delivery
+T0120,Please help. I get an error message when I save my profile,technical
+T0121,"Hello, my account is locked after the new phone",login
+T0122,"Hi team, my parcel for last week has not arrived",delivery
+T0123,my invoice for the update looks wrong,billing
+T0124,"Hi team, the password reset email for the new phone never arrives",login
+T0125,"Good morning, the box with the update was damaged",delivery
+T0126,"Hi team, I forgot my password and the report",login
+T0127,Urgent: I get an error message when I save the camera feature,technical
+T0128,"Hello, the password reset email for my profile never arrives. Also the app crashes when I open my profile",login
+T0129,I was charged twice for the monthly plan,billing
+T0130,Please help. I get an error message when I save the new phone,technical
+T0131,Please help. I cannot log in to my account after the monthly plan,login
+T0132,Please help. my invoice for my profile looks wrong,billing
+T0133,the app keeps signing me out when I try the second payment,login
+T0134,delivery of the report is three days late,delivery
+T0135,Urgent: my account is locked after the second payment,login
+T0136,"Good morning, the box with checkout was damaged",delivery
+T0137,"Hi team, I was charged twice for the monthly plan",billing
+T0138,the app keeps signing me out when I try the report. Also my parcel for the second payment has not arrived,login
+T0139,Urgent: the app crashes when I open last week,technical
+T0140,the price on my bill is higher than the plan for the update,billing
+T0141,the screen freezes during my last order,technical
+T0142,Please help. my invoice for my profile looks wrong. Also the page for my last order will not load,billing
+T0143,Urgent: the courier left my last order at the wrong address. Also the price on my bill is higher than the plan for last week,delivery
+T0144,"Good morning, the password reset email for the monthly plan never arrives",login
+T0145,"Good morning, the app crashes when I open the camera feature",technical
+T0146,Urgent: the password reset email for my last order never arrives,login
+T0147,"Hello, the app keeps signing me out when I try my subscription",login
+T0148,Please help. the app crashes when I open the new phone,technical
+T0149,"Good morning, the password reset email for the new phone never arrives",login
+T0150,my parcel for my last order has not arrived,delivery
+T0151,I forgot my password and my profile. Also the app keeps signing me out when I try the camera feature,login
+T0152,the screen freezes during the update,technical
+T0153,"Hello, the password reset email for the report never arrives",login
+T0154,"Hi team, my parcel for last week has not arrived. Also the app keeps signing me out when I try the update",delivery
+T0155,Please help. I forgot my password and the upgrade,login
+T0156,tracking for the new phone has not changed,delivery
+T0157,Urgent: I cannot see my receipt for the new phone,billing
+T0158,"Good morning, delivery of my last order is three days late",delivery
+T0159,the courier left the update at the wrong address,delivery
+T0160,"Hello, my account is locked after the second payment",login
+T0161,"Hello, my account is locked after my profile",login
+T0162,I was charged twice for the upgrade,billing
+T0163,the page for checkout will not load. Also the app keeps signing me out when I try the camera feature,technical
+T0164,Urgent: I was charged twice for my profile,billing
+T0165,the screen freezes during checkout,technical
+T0166,Urgent: the app crashes when I open my profile. Also delivery of the monthly plan is three days late,technical
+T0167,"Good morning, the price on my bill is higher than the plan for last week",billing
+T0168,Urgent: the box with the second payment was damaged,delivery
+T0169,"Good morning, the screen freezes during checkout",technical
+T0170,Please help. my invoice for my profile looks wrong,billing
+T0171,"Hi team, the price on my bill is higher than the plan for my profile",billing
+T0172,"Hi team, the page for my profile will not load",technical
+T0173,"Hello, I cannot log in to my account after my last order",login
+T0174,"Good morning, I was charged twice for my subscription",billing
+T0175,Urgent: I cannot log in to my account after the monthly plan,login
+T0176,"Hi team, please refund the payment for the camera feature. Also the price on my bill is higher than the plan for the new phone",billing
+T0177,I cannot see my receipt for my last order,billing
+T0178,"Hello, tracking for the monthly plan has not changed",delivery
+T0179,I was charged twice for checkout,billing
+T0180,"Hello, I cannot log in to my account after checkout. Also my account is locked after the monthly plan",login
+T0181,"Hello, the price on my bill is higher than the plan for the upgrade",billing
+T0182,"Hi team, the screen freezes during the update. Also please refund the payment for the upgrade",technical
+T0183,"Hi team, the box with last week was damaged",delivery
+T0184,Urgent: I forgot my password and checkout,login
+T0185,I get an error message when I save the second payment,technical
+T0186,Please help. I was charged twice for last week,billing
+T0187,"Hi team, my account is locked after my profile. Also the price on my bill is higher than the plan for checkout",login
+T0188,"Hi team, I was charged twice for the report. Also my account is locked after the new phone",billing
+T0189,Urgent: I cannot log in to my account after the monthly plan,login
+T0190,the password reset email for the monthly plan never arrives,login
+T0191,"Hello, my parcel for the camera feature has not arrived",delivery
+T0192,Please help. please refund the payment for the new phone,billing
+T0193,"Hello, I cannot log in to my account after checkout",login
+T0194,"Hi team, the app keeps signing me out when I try last week",login
+T0195,"Hi team, the box with the new phone was damaged. Also please refund the payment for the new phone",delivery
+T0196,Please help. my account is locked after the upgrade,login
+T0197,my account is locked after my profile. Also I cannot see my receipt for the update,login
+T0198,Urgent: I cannot log in to my account after the second payment,login
+T0199,"Hello, I cannot see my receipt for my subscription",billing
+T0200,"Hello, I cannot see my receipt for the upgrade. Also my account is locked after my last order",billing
+T0201,"Hi team, the box with the update was damaged",delivery
+T0202,"Hello, delivery of my subscription is three days late. Also I cannot see my receipt for my profile",delivery
+T0203,the app keeps signing me out when I try the upgrade,login
+T0204,Urgent: my parcel for checkout has not arrived,delivery
+T0205,my account is locked after my subscription,login
+T0206,Please help. I cannot log in to my account after my last order,login
+T0207,"Good morning, the box with last week was damaged",delivery
+T0208,I forgot my password and the camera feature. Also the password reset email for my subscription never arrives,login
+T0209,"Good morning, the box with my profile was damaged",delivery
+T0210,"Hi team, the price on my bill is higher than the plan for the report. Also the password reset email for the upgrade never arrives",billing
+T0211,the app crashes when I open checkout. Also the price on my bill is higher than the plan for checkout,technical
+T0212,Urgent: the screen freezes during the report,technical
+T0213,Please help. my profile is very slow on my phone,technical
+T0214,Urgent: the courier left the monthly plan at the wrong address. Also tracking for last week has not changed,delivery
+T0215,"Hi team, please refund the payment for the camera feature",billing
+T0216,the courier left the camera feature at the wrong address. Also my account is locked after my profile,delivery
+T0217,Please help. I cannot log in to my account after my last order,login
+T0218,my profile is very slow on my phone,technical
+T0219,"Good morning, the app keeps signing me out when I try last week",login
+T0220,Urgent: my invoice for the upgrade looks wrong,billing
+T0221,"Good morning, I forgot my password and my profile. Also the courier left the second payment at the wrong address",login
+T0222,Please help. the courier left the update at the wrong address. Also the box with my profile was damaged,delivery
+T0223,"Hi team, the app crashes when I open the upgrade. Also the password reset email for the update never arrives",technical
+T0224,"Good morning, the page for the report will not load",technical
+T0225,Urgent: I cannot log in to my account after my profile,login
+T0226,Urgent: the app keeps signing me out when I try my last order,login
+T0227,"Good morning, the app keeps signing me out when I try checkout. Also the page for my last order will not load",login
+T0228,"Good morning, I cannot log in to my account after last week",login
+T0229,Urgent: the app crashes when I open my subscription. Also the screen freezes during the upgrade,technical
+T0230,Urgent: the page for last week will not load. Also tracking for my subscription has not changed,technical
+T0231,"Hi team, the page for the camera feature will not load",technical
+T0232,the screen freezes during my subscription. Also the app crashes when I open my subscription,technical
+T0233,the password reset email for the upgrade never arrives,login
+T0234,"Hello, tracking for the new phone has not changed",delivery
+T0235,"Hello, the page for the camera feature will not load",technical
+T0236,"Hi team, the app keeps signing me out when I try my subscription",login
+T0237,Urgent: I get an error message when I save the new phone,technical
+T0238,"Hello, the app keeps signing me out when I try the new phone",login
+T0239,I was charged twice for my profile,billing
+T0240,"Hi team, I cannot log in to my account after the report",login
+T0241,"Hello, the courier left checkout at the wrong address. Also the screen freezes during the monthly plan",delivery
+T0242,Please help. the password reset email for the report never arrives,login
+T0243,"Good morning, the password reset email for the report never arrives",login
+T0244,Urgent: my parcel for the report has not arrived,delivery
+T0245,"Good morning, I get an error message when I save the new phone",technical
+T0246,"Hi team, the app keeps signing me out when I try my profile. Also tracking for the new phone has not changed",login
+T0247,my invoice for the camera feature looks wrong,billing
+T0248,Please help. my account is locked after the update. Also the box with last week was damaged,login
+T0249,Please help. the app crashes when I open checkout,technical
+T0250,Urgent: the page for the report will not load,technical
+T0251,"Good morning, I cannot see my receipt for the monthly plan. Also I was charged twice for checkout",billing
+T0252,"Hi team, I was charged twice for my subscription",billing
+T0253,Please help. I get an error message when I save my profile,technical
+T0254,Urgent: the page for the update will not load,technical
+T0255,"Good morning, the password reset email for my profile never arrives",login
+T0256,"Good morning, I cannot log in to my account after the update",login
+T0257,Urgent: I get an error message when I save last week,technical
+T0258,"Hi team, my invoice for my last order looks wrong",billing
+T0259,"Hi team, I forgot my password and the report",login
+T0260,"Hello, the courier left the upgrade at the wrong address",delivery
+T0261,"Hello, the app keeps signing me out when I try the update. Also the screen freezes during my subscription",login
+T0262,"Good morning, the price on my bill is higher than the plan for the update",billing
+T0263,"Good morning, delivery of the camera feature is three days late. Also please refund the payment for last week",delivery
+T0264,Please help. I get an error message when I save last week,technical
+T0265,"Hi team, please refund the payment for my subscription",billing
+T0266,Urgent: I was charged twice for the update. Also my account is locked after the upgrade,billing
+T0267,I forgot my password and the new phone,login
+T0268,"Hi team, the box with the new phone was damaged",delivery
+T0269,"Hello, tracking for the upgrade has not changed",delivery
+T0270,"Good morning, tracking for the new phone has not changed. Also the box with the second payment was damaged",delivery
+T0271,Urgent: the price on my bill is higher than the plan for the new phone,billing
+T0272,the page for the new phone will not load,technical
+T0273,the box with the update was damaged,delivery
+T0274,"Good morning, I forgot my password and the update",login
+T0275,Please help. I cannot see my receipt for the monthly plan,billing
+T0276,Urgent: the price on my bill is higher than the plan for my profile. Also delivery of the monthly plan is three days late,billing
+T0277,"Hello, my parcel for my last order has not arrived",delivery
+T0278,Please help. I cannot log in to my account after the report,login
+T0279,"Hi team, I get an error message when I save checkout. Also I cannot see my receipt for the report",technical
+T0280,Urgent: the box with the new phone was damaged. Also the screen freezes during my profile,delivery
+T0281,"Hi team, the page for the second payment will not load. Also the price on my bill is higher than the plan for my profile",technical
+T0282,the courier left the camera feature at the wrong address,delivery
+T0283,"Good morning, I was charged twice for last week. Also I forgot my password and last week",billing
+T0284,"Hello, I cannot log in to my account after my profile",login
+T0285,Please help. I cannot log in to my account after the new phone,login
+T0286,Urgent: my invoice for the report looks wrong,billing
+T0287,"Good morning, checkout is very slow on my phone",technical
+T0288,Urgent: the price on my bill is higher than the plan for the new phone,billing
+T0289,Urgent: I cannot see my receipt for last week,billing
+T0290,"Hi team, my account is locked after my profile",login
+T0291,Please help. I cannot log in to my account after the camera feature,login
+T0292,Please help. I was charged twice for my profile,billing
+T0293,"Good morning, the screen freezes during my last order. Also the courier left the monthly plan at the wrong address",technical
+T0294,"Good morning, I cannot see my receipt for the report",billing
+T0295,"Good morning, delivery of my last order is three days late",delivery
+T0296,"Good morning, I cannot see my receipt for my subscription",billing
+T0297,"Hello, please refund the payment for my last order",billing
+T0298,"Hi team, the price on my bill is higher than the plan for my last order",billing
+T0299,please refund the payment for last week,billing
+T0300,Please help. the box with my profile was damaged,delivery
+T0301,"Good morning, tracking for the second payment has not changed",delivery
+T0302,Urgent: the password reset email for my last order never arrives,login
+T0303,"Hi team, the app crashes when I open the monthly plan",technical
+T0304,Please help. I forgot my password and my profile,login
+T0305,Please help. I cannot log in to my account after the second payment,login
+T0306,Please help. the price on my bill is higher than the plan for the upgrade,billing
+T0307,"Hello, delivery of the upgrade is three days late",delivery
+T0308,"Good morning, the update is very slow on my phone",technical
+T0309,"Hi team, I forgot my password and the update",login
+T0310,the password reset email for the report never arrives. Also I was charged twice for checkout,login
+T0311,Urgent: please refund the payment for the new phone,billing
+T0312,"Good morning, the box with the second payment was damaged",delivery
+T0313,"Hello, the page for the second payment will not load. Also I cannot log in to my account after the update",technical
+T0314,"Hello, my invoice for the update looks wrong. Also the courier left the new phone at the wrong address",billing
+T0315,Urgent: my invoice for my subscription looks wrong,billing
+T0316,"Hello, I cannot log in to my account after my last order",login
+T0317,Please help. the app crashes when I open the second payment,technical
+T0318,"Hello, I was charged twice for the monthly plan. Also the page for the new phone will not load",billing
+T0319,"Hi team, my parcel for the update has not arrived",delivery
+T0320,Please help. tracking for my profile has not changed,delivery
+T0321,"Hi team, the courier left the camera feature at the wrong address",delivery
+T0322,"Hi team, my parcel for checkout has not arrived",delivery
+T0323,the screen freezes during my profile,technical
+T0324,the app keeps signing me out when I try my subscription,login
+T0325,"Hello, the box with my profile was damaged",delivery
+T0326,"Hello, please refund the payment for checkout",billing
+T0327,"Good morning, I get an error message when I save the second payment",technical
+T0328,"Hello, I forgot my password and the upgrade",login
+T0329,Urgent: the screen freezes during checkout,technical
+T0330,"Hi team, I cannot log in to my account after the monthly plan",login
+T0331,"Good morning, the app keeps signing me out when I try the update",login
+T0332,Urgent: tracking for the new phone has not changed,delivery
+T0333,"Good morning, my account is locked after the update",login
+T0334,"Good morning, tracking for the report has not changed",delivery
+T0335,"Hi team, my account is locked after the update",login
+T0336,"Good morning, I cannot see my receipt for the second payment",billing
+T0337,"Hello, I get an error message when I save my last order",technical
+T0338,my account is locked after last week,login
+T0339,"Hi team, tracking for the camera feature has not changed",delivery
+T0340,"Hello, the price on my bill is higher than the plan for the camera feature",billing
+T0341,"Good morning, the screen freezes during my last order",technical
+T0342,Please help. I forgot my password and my subscription,login
+T0343,"Good morning, the screen freezes during my profile",technical
+T0344,Please help. delivery of the second payment is three days late,delivery
+T0345,Please help. delivery of the second payment is three days late,delivery
+T0346,"Hello, my parcel for the new phone has not arrived",delivery
+T0347,"Good morning, my account is locked after the new phone",login
+T0348,Please help. I cannot log in to my account after my last order. Also I cannot log in to my account after the update,login
+T0349,Urgent: the password reset email for the monthly plan never arrives,login
+T0350,Please help. I cannot see my receipt for my last order,billing
+T0351,my parcel for the report has not arrived,delivery
+T0352,"Hello, the courier left the report at the wrong address",delivery
+T0353,the page for the update will not load,technical
+T0354,"Good morning, the courier left the new phone at the wrong address",delivery
+T0355,Urgent: my parcel for checkout has not arrived,delivery
+T0356,"Hello, my parcel for the report has not arrived. Also delivery of my profile is three days late",delivery
+T0357,"Good morning, the app crashes when I open my last order",technical
+T0358,I cannot see my receipt for the report,billing
+T0359,"Hello, the courier left my profile at the wrong address",delivery
+T0360,Urgent: the second payment is very slow on my phone,technical
+T0361,I cannot log in to my account after checkout,login
+T0362,"Hello, the app keeps signing me out when I try the second payment",login
+T0363,Urgent: I forgot my password and the new phone,login
+T0364,I was charged twice for my profile,billing
+T0365,Please help. my parcel for the update has not arrived,delivery
+T0366,Please help. the page for the second payment will not load,technical
+T0367,"Good morning, my parcel for the update has not arrived. Also I get an error message when I save my last order",delivery
+T0368,Please help. the screen freezes during the report,technical
+T0369,Urgent: my account is locked after my last order,login
+T0370,"Good morning, tracking for last week has not changed",delivery
+T0371,"Good morning, the screen freezes during my last order",technical
+T0372,"Good morning, my subscription is very slow on my phone. Also the app crashes when I open the camera feature",technical
+T0373,the app keeps signing me out when I try my subscription,login
+T0374,"Hi team, I get an error message when I save the report",technical
+T0375,Please help. the app keeps signing me out when I try the camera feature,login
+T0376,"Hi team, tracking for the report has not changed",delivery
+T0377,"Hello, the app keeps signing me out when I try my profile. Also I cannot log in to my account after the monthly plan",login
+T0378,Please help. the price on my bill is higher than the plan for the second payment,billing
+T0379,please refund the payment for last week,billing
+T0380,Urgent: the app crashes when I open checkout,technical
+T0381,"Good morning, the password reset email for last week never arrives",login
+T0382,Please help. my invoice for my subscription looks wrong,billing
+T0383,Please help. I was charged twice for the monthly plan,billing
+T0384,"Hello, I get an error message when I save my profile",technical
+T0385,"Good morning, I cannot log in to my account after the update. Also the app crashes when I open the update",login
+T0386,"Hi team, I cannot see my receipt for the report",billing
+T0387,Urgent: delivery of the upgrade is three days late,delivery
+T0388,"Hi team, my parcel for the monthly plan has not arrived",delivery
+T0389,Please help. my parcel for the monthly plan has not arrived. Also the courier left the new phone at the wrong address,delivery
+T0390,Please help. I cannot log in to my account after my profile,login
+T0391,Please help. my invoice for last week looks wrong,billing
+T0392,"Hello, the screen freezes during my profile",technical
+T0393,Urgent: the box with my subscription was damaged,delivery
+T0394,"Good morning, the box with the update was damaged",delivery
+T0395,Please help. the page for my last order will not load. Also the password reset email for checkout never arrives,technical
+T0396,"Hello, the app keeps signing me out when I try the upgrade",login
+T0397,Urgent: the screen freezes during the camera feature,technical
+T0398,"Hi team, the screen freezes during my profile",technical
+T0399,"Good morning, delivery of the second payment is three days late",delivery
+T0400,"Hello, the password reset email for the report never arrives",login
+T0401,Please help. I get an error message when I save my last order,technical
+T0402,"Hi team, I cannot see my receipt for the update",billing
+T0403,"Good morning, the page for the second payment will not load",technical
+T0404,"Good morning, the app crashes when I open my last order. Also I forgot my password and the second payment",technical
+T0405,"Good morning, the password reset email for the upgrade never arrives",login
+T0406,"Hi team, delivery of the new phone is three days late",delivery
+T0407,"Hi team, I cannot see my receipt for the upgrade",billing
+T0408,"Hi team, the screen freezes during the upgrade",technical
+T0409,"Hello, I get an error message when I save the monthly plan",technical
+T0410,Urgent: I forgot my password and checkout,login
+T0411,"Good morning, please refund the payment for the update. Also the box with the new phone was damaged",billing
+T0412,"Good morning, I get an error message when I save last week. Also the box with checkout was damaged",technical
+T0413,the app crashes when I open my last order. Also I get an error message when I save the monthly plan,technical
+T0414,"Good morning, delivery of the new phone is three days late. Also my parcel for the update has not arrived",delivery
+T0415,"Hello, the report is very slow on my phone",technical
+T0416,"Hello, tracking for my subscription has not changed",delivery
+T0417,"Hello, please refund the payment for last week",billing
+T0418,the page for checkout will not load,technical
+T0419,Urgent: my invoice for the new phone looks wrong. Also the app crashes when I open my profile,billing
+T0420,I get an error message when I save the new phone,technical
+T0421,Please help. the second payment is very slow on my phone,technical
+T0422,"Hi team, the page for my last order will not load",technical
+T0423,Please help. the page for my subscription will not load,technical
+T0424,Urgent: I forgot my password and checkout,login
+T0425,Please help. the screen freezes during the camera feature,technical
+T0426,the password reset email for checkout never arrives. Also the box with my last order was damaged,login
+T0427,"Hello, the courier left my last order at the wrong address",delivery
+T0428,the page for last week will not load,technical
+T0429,Urgent: please refund the payment for the second payment,billing
+T0430,"Hi team, I cannot see my receipt for my subscription. Also my account is locked after the second payment",billing
+T0431,"Good morning, I was charged twice for the upgrade",billing
+T0432,"Hi team, I get an error message when I save the report",technical
+T0433,I get an error message when I save last week. Also I cannot log in to my account after the upgrade,technical
+T0434,Please help. I was charged twice for my last order,billing
+T0435,"Hello, the page for the upgrade will not load",technical
+T0436,the page for my subscription will not load,technical
+T0437,I forgot my password and the monthly plan,login
+T0438,"Hi team, I forgot my password and last week",login
+T0439,"Good morning, please refund the payment for my last order. Also tracking for my subscription has not changed",billing
+T0440,Please help. the box with the new phone was damaged,delivery
+T0441,my invoice for the update looks wrong,billing
+T0442,"Hello, I cannot see my receipt for the update",billing
+T0443,Please help. the page for the report will not load,technical
+T0444,the password reset email for checkout never arrives. Also the app crashes when I open the upgrade,login
+T0445,"Good morning, my parcel for checkout has not arrived",delivery
+T0446,"Good morning, the courier left the camera feature at the wrong address",delivery
+T0447,Please help. delivery of the monthly plan is three days late,delivery
+T0448,Please help. the box with the new phone was damaged. Also the page for the new phone will not load,delivery
+T0449,the courier left the camera feature at the wrong address,delivery
+T0450,Urgent: tracking for the camera feature has not changed. Also I get an error message when I save my profile,delivery
+T0451,Please help. the page for the monthly plan will not load,technical
+T0452,Please help. I cannot see my receipt for the camera feature,billing
+T0453,"Hi team, I forgot my password and the monthly plan",login
+T0454,Please help. delivery of the second payment is three days late,delivery
+T0455,"Hi team, my invoice for the update looks wrong",billing
+T0456,"Hello, my account is locked after last week. Also I get an error message when I save the new phone",login
+T0457,"Hi team, the page for last week will not load",technical
+T0458,Please help. the new phone is very slow on my phone. Also the screen freezes during the new phone,technical
+T0459,the page for my last order will not load,technical
+T0460,my invoice for my profile looks wrong,billing
+T0461,"Hi team, the screen freezes during the camera feature. Also the app keeps signing me out when I try the update",technical
+T0462,"Hi team, I get an error message when I save the second payment",technical
+T0463,"Good morning, I get an error message when I save last week",technical
+T0464,my invoice for the new phone looks wrong,billing
+T0465,my parcel for the camera feature has not arrived,delivery
+T0466,Please help. the app keeps signing me out when I try the report,login
+T0467,I cannot see my receipt for the monthly plan. Also I was charged twice for the second payment,billing
+T0468,Urgent: my parcel for the second payment has not arrived,delivery
+T0469,Urgent: tracking for my last order has not changed. Also I get an error message when I save checkout,delivery
+T0470,I get an error message when I save my subscription. Also please refund the payment for the second payment,technical
+T0471,"Hi team, the update is very slow on my phone",technical
+T0472,"Good morning, please refund the payment for checkout. Also I cannot log in to my account after last week",billing
+T0473,I cannot see my receipt for the update,billing
+T0474,Urgent: I cannot log in to my account after the new phone,login
+T0475,Urgent: I forgot my password and checkout,login
+T0476,Please help. I forgot my password and my profile,login
+T0477,I cannot log in to my account after my last order,login
+T0478,"Good morning, my account is locked after my last order",login
+T0479,Please help. checkout is very slow on my phone,technical
+T0480,Please help. my invoice for checkout looks wrong,billing

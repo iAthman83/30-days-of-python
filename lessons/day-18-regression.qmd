@@ -1,0 +1,552 @@
+---
+title: "Day 18: Regression"
+subtitle: "Model an outcome from one or more variables, and read what the numbers say"
+engine: markdown
+pyodide:
+  packages:
+    - numpy
+    - pandas
+    - matplotlib
+    - statsmodels
+  resources:
+    - ../data/penguins.csv
+    - ../data/customer-churn.csv
+---
+
+::: {.lesson-meta}
+**Level:** Analysis and modelling · **Time:** about 3.5 hours · **Needs:** [Day 17](day-17-statistics-inference.qmd) · **Packages:** numpy, pandas, matplotlib, statsmodels · **Data:** `data/penguins.csv`, `data/customer-churn.csv`
+:::
+
+## Objectives
+
+By the end of today you will be able to:
+
+1. Fit a linear regression with a formula, and read the slope, intercept, R² and p-values.
+2. Make predictions and check residuals.
+3. Add several predictors, including categories, and interpret each one holding the others fixed.
+4. Fit a logistic regression for a yes/no outcome and read odds ratios.
+5. Avoid the common regression mistakes: extrapolation, causation and overfitting.
+
+## What regression does
+
+**Regression** draws the best summary line (or surface) through your data. It answers questions such as: *by how much does body mass rise for each extra millimetre of flipper?* and *how much more likely is a customer with many support calls to leave?*
+
+It has two uses:
+
+- **Explaining:** what is the size and direction of the link between a predictor and an outcome?
+- **Predicting:** given new values of the predictors, what do we expect for the outcome?
+
+Today you use `statsmodels`, a library built for explaining. It writes results like a statistics report, with p-values and confidence intervals. Models are described with a **formula**: `outcome ~ predictor1 + predictor2`. Tomorrow, scikit-learn focuses on prediction.
+
+```{pyodide}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import statsmodels.formula.api as smf
+
+penguins = pd.read_csv("data/penguins.csv")
+pg = penguins.dropna(subset=["body_mass_g", "flipper_length_mm", "sex"])
+churn = pd.read_csv("data/customer-churn.csv")
+print(len(pg), "penguins with complete measurements")
+```
+
+## Simple linear regression
+
+With one predictor, the model is a straight line: **outcome = intercept + slope × predictor + error**.
+
+```{pyodide}
+m = smf.ols("body_mass_g ~ flipper_length_mm", data=pg).fit()
+print(m.params.round(2))
+```
+
+Reading it:
+
+- **Slope = 50.15.** Each extra millimetre of flipper goes with about 50 g more body mass, on average.
+- **Intercept = -5,872.** The predicted mass at flipper length 0. No penguin has a 0 mm flipper, so the intercept has no real meaning here. It only positions the line.
+
+The full report has everything in one place:
+
+```{pyodide}
+print(m.summary().tables[1])
+```
+
+In this table:
+
+- `coef` is the estimate, `std err` its standard error.
+- `P>|t|` tests whether the true slope is zero. Here it is below 0.001.
+- `[0.025  0.975]` is the 95% confidence interval: the slope is plausibly between 47.1 and 53.2 g per mm.
+
+How well does the line fit? **R²** is the share of the outcome's variation the model explains, from 0 to 1.
+
+```{pyodide}
+print("R-squared:", round(m.rsquared, 3))
+print("typical miss (residual SD):", round(np.sqrt(m.mse_resid)), "g")
+```
+
+Flipper length explains 76% of the variation in body mass, and the typical prediction is off by about 393 g.
+
+### Draw it
+
+```{pyodide}
+fig, ax = plt.subplots(figsize=(6, 4))
+ax.scatter(pg["flipper_length_mm"], pg["body_mass_g"], alpha=0.4)
+xs = np.linspace(pg["flipper_length_mm"].min(), pg["flipper_length_mm"].max(), 50)
+ax.plot(xs, m.params["Intercept"] + m.params["flipper_length_mm"] * xs, color="crimson")
+ax.set_xlabel("Flipper length (mm)")
+ax.set_ylabel("Body mass (g)")
+plt.show()
+```
+
+### Predictions
+
+`predict` takes a DataFrame with the same column names:
+
+```{pyodide}
+new = pd.DataFrame({"flipper_length_mm": [180, 200, 220]})
+m.predict(new).round(0)
+```
+
+::: {.callout-warning}
+## Do not extrapolate
+The line is only trustworthy **inside the range of the data** (about 172 to 231 mm). Predicting for a 300 mm flipper would give a number, but nothing in the data supports it.
+:::
+
+## Checking residuals
+
+A **residual** is the actual value minus the predicted value. If the model is sensible, residuals scatter randomly around zero with no pattern. A curve, a funnel shape or a few huge misses suggest a problem.
+
+```{pyodide}
+fig, ax = plt.subplots(figsize=(6, 3.5))
+ax.scatter(m.fittedvalues, m.resid, alpha=0.4)
+ax.axhline(0, color="black", linewidth=1)
+ax.set_xlabel("Predicted body mass (g)")
+ax.set_ylabel("Residual (g)")
+plt.show()
+```
+
+Mostly a random cloud. Look closer, though: part of the pattern comes from the three species, which the model has not been told about. We fix that next.
+
+## Multiple regression
+
+Add predictors with `+`. Wrap a category in `C(...)` so statsmodels turns it into 0/1 columns, using the first level (here Adelie, and female) as the baseline.
+
+```{pyodide}
+m2 = smf.ols("body_mass_g ~ flipper_length_mm + C(species) + C(sex)", data=pg).fit()
+print(m2.params.round(1))
+print("R-squared:", round(m2.rsquared, 3), " adjusted:", round(m2.rsquared_adj, 3))
+```
+
+Each coefficient now means **"holding the other predictors fixed"**:
+
+- `flipper_length_mm` is **20.0**: comparing penguins of the same species and sex, each extra millimetre goes with about 20 g, not 50. The simple model's 50 g was inflated, because longer flippers also meant a heavier species.
+- `C(species)[T.Gentoo]` is **+836**: a Gentoo is about 836 g heavier than an Adelie of the same sex and flipper length.
+- `C(sex)[T.male]` is **+530**: males are about 530 g heavier than females, other things equal.
+- `C(species)[T.Chinstrap]` is -88, with p = 0.06. Not clearly different from Adelie.
+
+R² rose from 0.76 to 0.87. **Adjusted R²** penalises useless predictors, so it is the fair number when you compare models with different predictor counts.
+
+::: {.callout-note}
+## The same trick as Simpson's paradox
+In Day 15 the pattern in the combined data differed from the pattern within groups. Multiple regression is the formal way to separate them.
+:::
+
+## Logistic regression: a yes/no outcome
+
+For an outcome that is 0 or 1 (did the customer churn?), a straight line makes no sense: it could predict -0.2 or 1.4. **Logistic regression** models the **log-odds** of the outcome instead, so predictions stay between 0 and 1.
+
+```{pyodide}
+lm = smf.logit(
+    "churned ~ tenure_months + support_calls + monthly_charge + C(contract)",
+    data=churn,
+).fit(disp=0)
+odds = np.exp(lm.params).round(2)
+odds
+```
+
+Coefficients are in log-odds, which are hard to read. Exponentiate them to get **odds ratios**: the factor by which the odds of churn are multiplied for each unit increase.
+
+- `support_calls` = **1.43**: each extra support call multiplies the odds of churning by 1.43 (43% higher), holding the rest fixed.
+- `tenure_months` = 0.98: each extra month of tenure lowers the odds by about 2%.
+- `C(contract)[T.two-year]` = 0.04: compared with month-to-month, two-year customers have only 4% of the odds.
+- An odds ratio of **1** means no effect, above 1 raises the odds, below 1 lowers them.
+
+`predict` gives a probability:
+
+```{pyodide}
+who = pd.DataFrame({
+    "tenure_months": [12], "support_calls": [3],
+    "monthly_charge": [60], "contract": ["month-to-month"],
+})
+print(lm.predict(who).round(3))
+```
+
+A month-to-month customer with 12 months' tenure and 3 support calls has a predicted churn probability of about 31%, against 13% overall.
+
+## What regression cannot do
+
+- **It does not prove cause.** Support calls go with churn, but unhappy customers may phone more and also leave. The model sees only the link.
+- **Omitted variables.** Leave out an important driver and the others absorb its effect.
+- **Linearity is an assumption.** The line may not suit the data. Check residual plots.
+- **Overfitting.** Adding more and more predictors always raises R², even for noise. Judge a model on **new** data. That is the main idea of tomorrow's lesson.
+- **Predictors that move together** (multicollinearity) make individual coefficients unstable.
+
+## Exercises
+
+`pg` (complete penguins), `churn`, `np`, `pd` and `smf` are loaded in each exercise.
+
+### Exercise 1: Fit a simple model
+
+Fit a linear regression of `body_mass_g` on `bill_length_mm`, using the table `pg` (note: some rows have no bill length, so drop them first). Save the fitted model as `m`.
+
+```{pyodide}
+#| exercise: ex18_fit
+#| setup: true
+import numpy as np
+import pandas as pd
+import statsmodels.formula.api as smf
+penguins = pd.read_csv("data/penguins.csv")
+pg = penguins.dropna(subset=["body_mass_g", "flipper_length_mm", "sex"])
+churn = pd.read_csv("data/customer-churn.csv")
+```
+
+```{pyodide}
+#| exercise: ex18_fit
+d = pg.dropna(subset=["bill_length_mm"])
+m = smf.ols(______, data=d).fit()
+print(m.params.round(2))
+```
+
+::: {.hint exercise="ex18_fit"}
+::: {.callout-note collapse="false"}
+## Hint
+The formula is the text `"body_mass_g ~ bill_length_mm"`.
+:::
+:::
+
+::: {.solution exercise="ex18_fit"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+d = pg.dropna(subset=["bill_length_mm"])
+m = smf.ols("body_mass_g ~ bill_length_mm", data=d).fit()
+print(m.params.round(2))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex18_fit
+#| check: true
+if 'm' not in globals():
+    feedback = {"correct": False, "message": 'Save the fitted model as m.'}
+elif 'bill_length_mm' not in m.params.index:
+    feedback = {"correct": False, "message": 'The predictor should be bill_length_mm.'}
+elif abs(m.params['bill_length_mm'] - smf.ols('body_mass_g ~ bill_length_mm', data=pg.dropna(subset=['bill_length_mm'])).fit().params['bill_length_mm']) > 1e-6:
+    feedback = {"correct": False, "message": 'The slope does not match. Check the formula.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 2: Predict
+
+Fit `body_mass_g ~ flipper_length_mm` on `pg`, then predict the body mass of a penguin with a 205 mm flipper. Save the single number as `pred`.
+
+```{pyodide}
+#| exercise: ex18_pred
+#| setup: true
+import numpy as np
+import pandas as pd
+import statsmodels.formula.api as smf
+penguins = pd.read_csv("data/penguins.csv")
+pg = penguins.dropna(subset=["body_mass_g", "flipper_length_mm", "sex"])
+churn = pd.read_csv("data/customer-churn.csv")
+```
+
+```{pyodide}
+#| exercise: ex18_pred
+m = smf.ols("body_mass_g ~ flipper_length_mm", data=pg).fit()
+new = pd.DataFrame({"flipper_length_mm": [______]})
+pred = float(m.predict(new).iloc[0])
+print(round(pred))
+```
+
+::: {.hint exercise="ex18_pred"}
+::: {.callout-note collapse="false"}
+## Hint
+Put `205` in the list.
+:::
+:::
+
+::: {.solution exercise="ex18_pred"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+m = smf.ols("body_mass_g ~ flipper_length_mm", data=pg).fit()
+new = pd.DataFrame({"flipper_length_mm": [205]})
+pred = float(m.predict(new).iloc[0])
+print(round(pred))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex18_pred
+#| check: true
+if 'pred' not in globals():
+    feedback = {"correct": False, "message": 'Save the prediction as pred.'}
+elif abs(pred - 4408.6) > 1:
+    feedback = {"correct": False, "message": 'The prediction for 205 mm should be about 4,409 g.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 3: How well does it fit?
+
+Fit `body_mass_g ~ flipper_length_mm + C(species) + C(sex)` on `pg`. Save the model as `m2`, its R-squared as `r2` and its adjusted R-squared as `adj`.
+
+```{pyodide}
+#| exercise: ex18_r2
+#| setup: true
+import numpy as np
+import pandas as pd
+import statsmodels.formula.api as smf
+penguins = pd.read_csv("data/penguins.csv")
+pg = penguins.dropna(subset=["body_mass_g", "flipper_length_mm", "sex"])
+churn = pd.read_csv("data/customer-churn.csv")
+```
+
+```{pyodide}
+#| exercise: ex18_r2
+m2 = smf.ols("body_mass_g ~ flipper_length_mm + C(species) + C(sex)", data=pg).fit()
+r2 = m2.______
+adj = m2.______
+print(round(r2, 3), round(adj, 3))
+```
+
+::: {.hint exercise="ex18_r2"}
+::: {.callout-note collapse="false"}
+## Hint
+The attributes are `rsquared` and `rsquared_adj`.
+:::
+:::
+
+::: {.solution exercise="ex18_r2"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+m2 = smf.ols("body_mass_g ~ flipper_length_mm + C(species) + C(sex)", data=pg).fit()
+r2 = m2.rsquared
+adj = m2.rsquared_adj
+print(round(r2, 3), round(adj, 3))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex18_r2
+#| check: true
+if 'r2' not in globals() or 'adj' not in globals():
+    feedback = {"correct": False, "message": 'Save r2 and adj.'}
+elif abs(r2 - 0.867) > 0.001:
+    feedback = {"correct": False, "message": 'r2 should be about 0.867.'}
+elif adj >= r2:
+    feedback = {"correct": False, "message": 'Adjusted R-squared is always a little below R-squared.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 4: The biggest miss
+
+Fit `body_mass_g ~ flipper_length_mm` on `pg`. Find the largest **absolute** residual and save it as `biggest_miss` (in grams).
+
+```{pyodide}
+#| exercise: ex18_resid
+#| setup: true
+import numpy as np
+import pandas as pd
+import statsmodels.formula.api as smf
+penguins = pd.read_csv("data/penguins.csv")
+pg = penguins.dropna(subset=["body_mass_g", "flipper_length_mm", "sex"])
+churn = pd.read_csv("data/customer-churn.csv")
+```
+
+```{pyodide}
+#| exercise: ex18_resid
+m = smf.ols("body_mass_g ~ flipper_length_mm", data=pg).fit()
+biggest_miss = m.______.abs().max()
+print(round(biggest_miss))
+```
+
+::: {.hint exercise="ex18_resid"}
+::: {.callout-note collapse="false"}
+## Hint
+The residuals are in `m.resid`.
+:::
+:::
+
+::: {.solution exercise="ex18_resid"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+m = smf.ols("body_mass_g ~ flipper_length_mm", data=pg).fit()
+biggest_miss = m.resid.abs().max()
+print(round(biggest_miss))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex18_resid
+#| check: true
+if 'biggest_miss' not in globals():
+    feedback = {"correct": False, "message": 'Save the number as biggest_miss.'}
+elif abs(biggest_miss - smf.ols('body_mass_g ~ flipper_length_mm', data=pg).fit().resid.abs().max()) > 1e-6:
+    feedback = {"correct": False, "message": 'biggest_miss should be the largest absolute residual.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 5: Read a coefficient
+
+Fit `body_mass_g ~ flipper_length_mm + C(sex)` on `pg`. Save the extra mass associated with being male (the coefficient `C(sex)[T.male]`) as `male_effect`.
+
+```{pyodide}
+#| exercise: ex18_interpret
+#| setup: true
+import numpy as np
+import pandas as pd
+import statsmodels.formula.api as smf
+penguins = pd.read_csv("data/penguins.csv")
+pg = penguins.dropna(subset=["body_mass_g", "flipper_length_mm", "sex"])
+churn = pd.read_csv("data/customer-churn.csv")
+```
+
+```{pyodide}
+#| exercise: ex18_interpret
+m = smf.ols("body_mass_g ~ flipper_length_mm + C(sex)", data=pg).fit()
+male_effect = m.params[______]
+print(round(male_effect))
+```
+
+::: {.hint exercise="ex18_interpret"}
+::: {.callout-note collapse="false"}
+## Hint
+The coefficient name is the text `"C(sex)[T.male]"`.
+:::
+:::
+
+::: {.solution exercise="ex18_interpret"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+m = smf.ols("body_mass_g ~ flipper_length_mm + C(sex)", data=pg).fit()
+male_effect = m.params["C(sex)[T.male]"]
+print(round(male_effect))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex18_interpret
+#| check: true
+if 'male_effect' not in globals():
+    feedback = {"correct": False, "message": 'Save the coefficient as male_effect.'}
+elif abs(male_effect - smf.ols('body_mass_g ~ flipper_length_mm + C(sex)', data=pg).fit().params['C(sex)[T.male]']) > 1e-6:
+    feedback = {"correct": False, "message": 'Use the coefficient called C(sex)[T.male].'}
+else:
+    feedback = {"correct": True, "message": 'Correct. Males are heavier by this many grams at the same flipper length.'}
+feedback
+```
+
+### Exercise 6: An odds ratio
+
+Fit a logistic regression `churned ~ support_calls + C(contract)` on `churn`. Save the odds ratio for `support_calls` as `or_calls`.
+
+```{pyodide}
+#| exercise: ex18_logit
+#| setup: true
+import numpy as np
+import pandas as pd
+import statsmodels.formula.api as smf
+penguins = pd.read_csv("data/penguins.csv")
+pg = penguins.dropna(subset=["body_mass_g", "flipper_length_mm", "sex"])
+churn = pd.read_csv("data/customer-churn.csv")
+```
+
+```{pyodide}
+#| exercise: ex18_logit
+lm = smf.logit("churned ~ support_calls + C(contract)", data=churn).fit(disp=0)
+or_calls = np.______(lm.params["support_calls"])
+print(round(or_calls, 2))
+```
+
+::: {.hint exercise="ex18_logit"}
+::: {.callout-note collapse="false"}
+## Hint
+Odds ratios are the exponential of the coefficients: `np.exp`.
+:::
+:::
+
+::: {.solution exercise="ex18_logit"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+lm = smf.logit("churned ~ support_calls + C(contract)", data=churn).fit(disp=0)
+or_calls = np.exp(lm.params["support_calls"])
+print(round(or_calls, 2))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex18_logit
+#| check: true
+if 'or_calls' not in globals():
+    feedback = {"correct": False, "message": 'Save the odds ratio as or_calls.'}
+elif or_calls <= 1:
+    feedback = {"correct": False, "message": 'More support calls should raise the odds of churn (odds ratio above 1).'}
+elif abs(or_calls - float(np.exp(smf.logit('churned ~ support_calls + C(contract)', data=churn).fit(disp=0).params['support_calls']))) > 1e-6:
+    feedback = {"correct": False, "message": 'Exponentiate the coefficient with np.exp.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. Each extra call raises the odds of churn by this factor.'}
+feedback
+```
+
+## Your turn
+
+1. Add `bill_length_mm` and `bill_depth_mm` to the multiple regression of body mass. Does R² go up much? Do the species coefficients change?
+2. Fit `churned ~ C(region)` and read the odds ratios. Are regions a useful explanation of churn, compared with contract type?
+3. A colleague says: "Our model shows that cutting support calls would reduce churn." What is wrong with that claim, and what evidence would you need?
+
+```{pyodide}
+# Your code here
+
+```
+
+## Common mistakes
+
+- **Interpreting a coefficient without "holding the others fixed".** In a multiple model, it is the effect of one variable with the others unchanged.
+- **Reading the intercept literally.** It is often an impossible case, such as flipper length of 0.
+- **Using only R².** A model can have a high R² and still violate assumptions. Check residuals.
+- **Missing values.** `statsmodels` drops incomplete rows silently. Check `m.nobs` to see how many rows it used.
+- **Raw logistic coefficients as probabilities.** They are log-odds. Exponentiate them for odds ratios, or use `predict` for probabilities.
+- **Extrapolating beyond the data**, and **assuming cause** from association.
+
+## Summary
+
+- `smf.ols("y ~ x1 + x2", data=df).fit()` fits a linear model. `m.params`, `m.summary()`, `m.rsquared` and `m.resid` tell you what it found.
+- A slope is the average change in the outcome per unit of the predictor. In a multiple model it holds the others fixed.
+- `C(column)` handles categories. Check residuals, and do not extrapolate.
+- `smf.logit` models a 0/1 outcome. Exponentiate the coefficients to get odds ratios.
+- Regression shows association. It does not, alone, show cause.
+
+**Tomorrow:** machine learning. You will predict outcomes for **new** data, and learn to test honestly, so you do not fool yourself with a model that only memorised.
+
+## Further reading
+
+- [statsmodels: getting started](https://www.statsmodels.org/stable/gettingstarted.html).
+- [Regression and Other Stories](https://avehtari.github.io/ROS-Examples/), by Gelman, Hill and Vehtari (free online for reading).

@@ -1,0 +1,643 @@
+---
+title: "Day 26: Debugging and testing"
+subtitle: "Read error messages, find bugs systematically, and write checks that catch mistakes before they spread"
+engine: markdown
+pyodide:
+  packages:
+    - numpy
+    - pandas
+  resources:
+    - ../data/customer-churn.csv
+---
+
+::: {.lesson-meta}
+**Level:** Advanced and professional · **Time:** about 3 hours · **Needs:** [Day 25](day-25-text.qmd) · **Packages:** numpy, pandas · **Data:** `data/customer-churn.csv`
+:::
+
+## Objectives
+
+By the end of today you will be able to:
+
+1. Read a traceback from the bottom up, and name common error types.
+2. Debug with a method: reproduce, shrink, inspect, fix, confirm.
+3. Guard code with `assert`, validation and `try`/`except`.
+4. Write small tests that check a function's behaviour, including edge cases.
+5. Check a dataset with automated rules, and know how pytest runs tests on your own computer.
+
+## Everyone writes bugs
+
+Professionals do not write bug-free code. They find bugs quickly, and they build checks that catch mistakes early. In data work the worst bugs are **silent**: the code runs, and the number is simply wrong. Today you learn to handle both kinds: loud errors that stop your code, and silent errors that do not.
+
+```{pyodide}
+import numpy as np
+import pandas as pd
+
+churn = pd.read_csv("data/customer-churn.csv")
+```
+
+## Reading an error message
+
+When Python fails, it prints a **traceback**. Read it **from the bottom**:
+
+1. The **last line** names the error type and what went wrong.
+2. The lines above show where it happened, from the outer call down to the exact line.
+
+```{pyodide}
+# Error expected
+def average_charge(df):
+    return df["monthly charge"].mean()
+
+average_charge(churn)
+```
+
+The last line says `KeyError: 'monthly charge'`. The column does not exist, because the real name uses an underscore: `monthly_charge`. The traceback also shows that the failing line is inside `average_charge`.
+
+Common error types and their usual cause:
+
+| Error | Usual cause |
+|---|---|
+| `NameError` | A variable was never defined, or has a typo |
+| `TypeError` | The wrong kind of value, such as adding text to a number |
+| `KeyError` | A dictionary key or DataFrame column that is not there |
+| `IndexError` | A position beyond the end of a list |
+| `ValueError` | The right type but an unusable value, such as `int("abc")` |
+| `AttributeError` | A method or attribute that does not exist on that object |
+| `SyntaxError` | A typo in the code itself: missing bracket, colon or quote |
+| `ZeroDivisionError` | Dividing by zero |
+
+Search the **exact last line** of the message. Someone has hit it before.
+
+## A method for debugging
+
+Guessing and changing things at random wastes hours. Follow the steps:
+
+1. **Reproduce.** Make the failure happen on demand, with the same input.
+2. **Shrink.** Cut the code and data down to the smallest case that still fails. Try 3 rows instead of 1,800.
+3. **Inspect.** Look at the actual values: `print()`, `.shape`, `.dtypes`, `.head()`, `type()`. Do not trust what you think they are.
+4. **Locate.** Find the first place where the value stops matching what you expected. Test halfway through the code, then halve again.
+5. **Fix** one thing, then **confirm** that the problem is gone and nothing else broke.
+6. **Prevent.** Add a check or a test so it cannot come back unnoticed.
+
+A good first question is: *what did I expect here, and what did I get?*
+
+```{pyodide}
+# A silent bug: the code runs, but the answer is wrong
+def share_over(values, limit):
+    count = 0
+    for v in values:
+        if v > limit:
+            count += 1
+    return count / len(values)
+
+print(share_over([10, 20, 30, 40], 25))        # expected 0.5
+print(share_over([10, 20, 30, 40], 20))        # expected 0.5, or does the rule include 20?
+```
+
+Both lines run without error. Is `> limit` or `>= limit` what the question meant? **The computer cannot tell you.** Write the rule down and test the edge case, which is the next idea.
+
+## Defensive code
+
+### Assert: state what must be true
+
+An `assert` stops the code with a clear message if a condition is false. Place them after steps where you have a clear expectation:
+
+```{pyodide}
+# Error expected
+df = churn.copy()
+assert df["customer_id"].is_unique, "customer_id has duplicates"
+```
+
+It fails, and tells you something useful: the table has duplicate customers (you removed them on Day 20). Without the assert, every later number would be quietly wrong.
+
+### Raise your own errors
+
+In a function, reject bad input clearly with `raise`:
+
+```{pyodide}
+def percent(part, whole):
+    if whole == 0:
+        raise ValueError("whole cannot be zero")
+    return 100 * part / whole
+
+print(percent(25, 200))
+```
+
+### Try and except: handle what you expect
+
+Use `try`/`except` for failures you can **predict**, such as a missing file or text that is not a number. Catch the **specific** error, never a bare `except:`:
+
+```{pyodide}
+def to_number(text):
+    try:
+        return float(text.replace(",", ""))
+    except ValueError:
+        return float("nan")
+
+print(to_number("1,250"), to_number("n/a"))
+```
+
+::: {.callout-warning}
+## Do not hide errors
+`except: pass` swallows every problem, including your own typos, and leaves you with silent wrong answers. Catch only what you can handle, and let everything else stop loudly.
+:::
+
+## Tests: checks that live with your code
+
+A **test** is a small piece of code that runs a function on an input and checks the result. You wrote checkers like this in every exercise of this course. Writing them yourself gives you confidence to change code later, because if something breaks, a test tells you at once.
+
+A test function usually has three parts, **arrange** (set up the input), **act** (call the function) and **assert** (check the result):
+
+```{pyodide}
+def test_percent_basic():
+    assert percent(25, 200) == 12.5
+
+def test_percent_whole_number():
+    assert percent(50, 50) == 100
+
+def test_percent_zero_whole_raises():
+    try:
+        percent(1, 0)
+    except ValueError:
+        return                      # the right error: the test passes
+    raise AssertionError("expected a ValueError")
+
+for test in [test_percent_basic, test_percent_whole_number, test_percent_zero_whole_raises]:
+    test()
+    print("passed:", test.__name__)
+```
+
+Good tests cover:
+
+- a **typical** case,
+- **edge cases**: zero, empty input, one row, the largest and smallest values,
+- the cases that must **fail** (bad input should raise an error),
+- anything that **was once a bug**, so it never returns.
+
+For floating-point numbers do not use `==`. Compare with a tolerance: `assert abs(result - 0.3) < 1e-9`.
+
+### Testing a data pipeline
+
+You can test data, too. A few simple rules catch the silent bugs:
+
+```{pyodide}
+def check_customers(df):
+    problems = []
+    if not df["customer_id"].is_unique:
+        problems.append("duplicate customer_id")
+    if (df["tenure_months"] < 0).any():
+        problems.append("negative tenure")
+    if not df["churned"].isin([0, 1]).all():
+        problems.append("churned is not 0/1")
+    if df["monthly_charge"].isna().any():
+        problems.append("missing monthly_charge")
+    return problems
+
+print(check_customers(churn))
+print(check_customers(churn.drop_duplicates()))
+```
+
+Run a function like this at the **start** of every analysis. If the data changes next month (a new export with a new problem), the check tells you immediately.
+
+## Silent pandas bugs to know
+
+- **Chained assignment.** `df[df["a"] > 1]["b"] = 0` changes a temporary copy, and in pandas 3 never changes `df`. Use `df.loc[df["a"] > 1, "b"] = 0`.
+- **A join that multiplies rows.** Always compare row counts before and after (Day 11).
+- **Comparing text and numbers.** `"10" > "9"` is `False`, since text compares letter by letter. Check `dtypes`.
+- **Mean of a column with missing values** ignores them quietly. Check `isna().sum()`.
+- **Dividing groups by different totals.** Check that percentages add to 100.
+
+## Run this on your own computer: pytest
+
+Real projects keep tests in separate files and run them with **pytest**, which finds every function named `test_...`. This part cannot run in the browser page, so try it on your own machine, after setting up as on the [setup page](../setup.qmd). Create two files in a folder:
+
+```python
+# percent.py
+def percent(part, whole):
+    if whole == 0:
+        raise ValueError("whole cannot be zero")
+    return 100 * part / whole
+```
+
+```python
+# test_percent.py
+import pytest
+from percent import percent
+
+def test_basic():
+    assert percent(25, 200) == 12.5
+
+def test_zero_whole_raises():
+    with pytest.raises(ValueError):
+        percent(1, 0)
+
+@pytest.mark.parametrize("part, whole, expected", [(1, 4, 25), (0, 10, 0), (10, 10, 100)])
+def test_several(part, whole, expected):
+    assert percent(part, whole) == expected
+```
+
+Then run, in a terminal:
+
+```bash
+uv run pytest -v
+```
+
+Expected output (static, not run here):
+
+```text
+test_percent.py::test_basic PASSED
+test_percent.py::test_zero_whole_raises PASSED
+test_percent.py::test_several[1-4-25] PASSED
+test_percent.py::test_several[0-10-0] PASSED
+test_percent.py::test_several[10-10-100] PASSED
+============ 5 passed in 0.02s ============
+```
+
+`parametrize` runs one test with many inputs, and `pytest.raises` checks that an error happens. On your own computer you can also pause inside code with `breakpoint()` and look at variables, one line at a time.
+
+## Exercises
+
+### Exercise 1: Name the error
+
+The code below asks for a column that does not exist. Catch the error, and save its **type name** (a string such as `"ValueError"`) as `error_type`.
+
+```{pyodide}
+#| exercise: ex26_keyerror
+#| setup: true
+import numpy as np
+import pandas as pd
+churn = pd.read_csv("data/customer-churn.csv")
+```
+
+```{pyodide}
+#| exercise: ex26_keyerror
+try:
+    churn["Monthly Charge"]
+except ______ as e:
+    error_type = type(e).__name__
+print(error_type)
+```
+
+::: {.hint exercise="ex26_keyerror"}
+::: {.callout-note collapse="false"}
+## Hint
+A missing column raises a `KeyError`.
+:::
+:::
+
+::: {.solution exercise="ex26_keyerror"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+try:
+    churn["Monthly Charge"]
+except KeyError as e:
+    error_type = type(e).__name__
+print(error_type)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex26_keyerror
+#| check: true
+if 'error_type' not in globals():
+    feedback = {"correct": False, "message": 'Save the type name as error_type.'}
+elif error_type != 'KeyError':
+    feedback = {"correct": False, "message": 'Asking for a missing column raises a KeyError.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 2: Fix an edge-case bug
+
+`last_n(values, n)` should return the last `n` items of a list. The slice `values[-n:]` fails for `n = 0`, because `-0` equals `0` and returns the **whole list**. Fix it with `len(values) - n`.
+
+```{pyodide}
+#| exercise: ex26_lastn
+#| setup: true
+import numpy as np
+import pandas as pd
+churn = pd.read_csv("data/customer-churn.csv")
+```
+
+```{pyodide}
+#| exercise: ex26_lastn
+def last_n(values, n):
+    return values[______:]
+
+print(last_n([1, 2, 3, 4], 2), last_n([1, 2, 3, 4], 0))
+```
+
+::: {.hint exercise="ex26_lastn"}
+::: {.callout-note collapse="false"}
+## Hint
+Slice from `len(values) - n`. For `n = 0` that is the list length, so you get an empty list.
+:::
+:::
+
+::: {.solution exercise="ex26_lastn"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+def last_n(values, n):
+    return values[len(values) - n:]
+
+print(last_n([1, 2, 3, 4], 2), last_n([1, 2, 3, 4], 0))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex26_lastn
+#| check: true
+if 'last_n' not in globals():
+    feedback = {"correct": False, "message": 'Define last_n(values, n).'}
+elif last_n([1, 2, 3, 4], 2) != [3, 4]:
+    feedback = {"correct": False, "message": 'last_n([1, 2, 3, 4], 2) should be [3, 4].'}
+elif last_n([1, 2, 3, 4], 0) != []:
+    feedback = {"correct": False, "message": 'last_n([1, 2, 3, 4], 0) should be an empty list, not the whole list.'}
+elif last_n([1, 2], 2) != [1, 2]:
+    feedback = {"correct": False, "message": 'Asking for all the items should return all of them.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. The edge case n = 0 is exactly what a test should cover.'}
+feedback
+```
+
+### Exercise 3: Reject bad input
+
+Write `check_ages(ages)`. It must **raise a `ValueError`** if any age is below 0 or above 120. Otherwise it returns `True`.
+
+```{pyodide}
+#| exercise: ex26_validate
+#| setup: true
+import numpy as np
+import pandas as pd
+churn = pd.read_csv("data/customer-churn.csv")
+def _raises(f, *args):
+    try:
+        f(*args)
+    except ValueError:
+        return True
+    return False
+```
+
+```{pyodide}
+#| exercise: ex26_validate
+def check_ages(ages):
+    for a in ages:
+        if a < 0 or a > ______:
+            raise ______("age out of range")
+    return True
+
+print(check_ages([5, 40, 99]))
+```
+
+::: {.hint exercise="ex26_validate"}
+::: {.callout-note collapse="false"}
+## Hint
+The upper limit is 120, and the error is `ValueError`.
+:::
+:::
+
+::: {.solution exercise="ex26_validate"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+def check_ages(ages):
+    for a in ages:
+        if a < 0 or a > 120:
+            raise ValueError("age out of range")
+    return True
+
+print(check_ages([5, 40, 99]))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex26_validate
+#| check: true
+if 'check_ages' not in globals():
+    feedback = {"correct": False, "message": 'Define check_ages(ages).'}
+elif check_ages([5, 40, 120, 0]) is not True:
+    feedback = {"correct": False, "message": 'Valid ages (0 to 120) should return True.'}
+elif _raises(check_ages, [30, 150]) is False:
+    feedback = {"correct": False, "message": 'An age of 150 should raise a ValueError.'}
+elif _raises(check_ages, [-1]) is False:
+    feedback = {"correct": False, "message": 'A negative age should raise a ValueError.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 4: A tiny test runner
+
+Write `run_tests(tests)`. It takes a list of test functions, calls each one, and returns the **names of the tests that failed** (those that raise an `AssertionError`), as a list.
+
+```{pyodide}
+#| exercise: ex26_runner
+#| setup: true
+import numpy as np
+import pandas as pd
+churn = pd.read_csv("data/customer-churn.csv")
+def _good():
+    assert 1 + 1 == 2
+def _bad():
+    assert 1 + 1 == 3
+def _good2():
+    assert "a".upper() == "A"
+```
+
+```{pyodide}
+#| exercise: ex26_runner
+def run_tests(tests):
+    failed = []
+    for test in tests:
+        try:
+            test()
+        except ______:
+            failed.append(test.__name__)
+    return failed
+```
+
+::: {.hint exercise="ex26_runner"}
+::: {.callout-note collapse="false"}
+## Hint
+A failed `assert` raises an `AssertionError`.
+:::
+:::
+
+::: {.solution exercise="ex26_runner"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+def run_tests(tests):
+    failed = []
+    for test in tests:
+        try:
+            test()
+        except AssertionError:
+            failed.append(test.__name__)
+    return failed
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex26_runner
+#| check: true
+if 'run_tests' not in globals():
+    feedback = {"correct": False, "message": 'Define run_tests(tests).'}
+elif run_tests([_good, _bad, _good2]) != ['_bad']:
+    feedback = {"correct": False, "message": "run_tests should return the names of the failing tests, here ['_bad']."}
+elif run_tests([_good, _good2]) != []:
+    feedback = {"correct": False, "message": 'When every test passes the list should be empty.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. This is, in miniature, what pytest does.'}
+feedback
+```
+
+### Exercise 5: Check a dataset
+
+Count the problems in the raw `churn` table. Save a dictionary `problems` with these three counts: `duplicate_ids` (rows whose `customer_id` already appeared earlier), `missing_usage` (missing `usage_gb`) and `missing_payment` (missing `payment_method`).
+
+```{pyodide}
+#| exercise: ex26_data
+#| setup: true
+import numpy as np
+import pandas as pd
+churn = pd.read_csv("data/customer-churn.csv")
+```
+
+```{pyodide}
+#| exercise: ex26_data
+problems = {
+    "duplicate_ids": int(churn["customer_id"].______().sum()),
+    "missing_usage": int(churn["usage_gb"].isna().sum()),
+    "missing_payment": int(churn["payment_method"].______().sum()),
+}
+print(problems)
+```
+
+::: {.hint exercise="ex26_data"}
+::: {.callout-note collapse="false"}
+## Hint
+Use `duplicated()` for repeats and `isna()` for gaps.
+:::
+:::
+
+::: {.solution exercise="ex26_data"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+problems = {
+    "duplicate_ids": int(churn["customer_id"].duplicated().sum()),
+    "missing_usage": int(churn["usage_gb"].isna().sum()),
+    "missing_payment": int(churn["payment_method"].isna().sum()),
+}
+print(problems)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex26_data
+#| check: true
+if 'problems' not in globals():
+    feedback = {"correct": False, "message": 'Save the dictionary as problems.'}
+elif problems != {'duplicate_ids': 12, 'missing_usage': 92, 'missing_payment': 41}:
+    feedback = {"correct": False, "message": 'Expected 12 duplicate ids, 92 missing usage values and 41 missing payment methods.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. Run a check like this first on every new export.'}
+feedback
+```
+
+### Exercise 6: Fix a silent bug
+
+This code tries to set `flag` to 1 for customers with more than 3 support calls, using chained assignment, which never works in pandas 3. Fix it with `.loc`, so `df` really changes. Save the number of flagged customers as `n_flagged`.
+
+```{pyodide}
+#| exercise: ex26_loc
+#| setup: true
+import numpy as np
+import pandas as pd
+churn = pd.read_csv("data/customer-churn.csv")
+```
+
+```{pyodide}
+#| exercise: ex26_loc
+df = churn.assign(flag=0)
+df.loc[______, "flag"] = 1
+n_flagged = int(df["flag"].sum())
+print(n_flagged)
+```
+
+::: {.hint exercise="ex26_loc"}
+::: {.callout-note collapse="false"}
+## Hint
+The row condition is `df["support_calls"] > 3`.
+:::
+:::
+
+::: {.solution exercise="ex26_loc"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+df = churn.assign(flag=0)
+df.loc[df["support_calls"] > 3, "flag"] = 1
+n_flagged = int(df["flag"].sum())
+print(n_flagged)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex26_loc
+#| check: true
+if 'n_flagged' not in globals():
+    feedback = {"correct": False, "message": 'Save the count as n_flagged.'}
+elif n_flagged != int((churn['support_calls'] > 3).sum()):
+    feedback = {"correct": False, "message": 'n_flagged should be the number of customers with more than 3 support calls.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. `.loc[rows, column] = value` changes the real table.'}
+feedback
+```
+
+## Your turn
+
+1. In your own words, write the six steps of the debugging method. Then take a bug from your own earlier work in this course, and walk through the steps.
+2. Write three tests for the `last_n` function: a normal case, an edge case, and an error case if you add `raise` for a negative `n`.
+3. Extend `check_customers` with two more rules that make sense for this data (for example, `support_calls` must be a whole number from 0 up, and `monthly_charge` must be above 0).
+4. Make a deliberate mistake in a short pandas pipeline (for example, a join on the wrong key), and check whether any of your tests would catch it. If not, add one.
+
+```{pyodide}
+# Your code here
+
+```
+
+## Common mistakes
+
+- **Changing many things at once.** You will not know which change helped.
+- **Not reading the error message.** The answer is usually in the last line.
+- **Assuming instead of inspecting.** Print the type, shape and values.
+- **`except:` with nothing after it.** It hides real problems.
+- **Testing only the happy path.** Bugs live at the edges: empty, zero, one, huge, missing.
+- **Fixing the symptom.** Find out why the bad value arrived, not only how to hide it.
+- **Writing a test and never running it.** Run them every time you change the code.
+
+## Summary
+
+- Read tracebacks from the bottom. The error type and the last line tell you what to search for.
+- Debug with a method: reproduce, shrink, inspect, locate, fix, confirm, prevent.
+- `assert`, `raise` and specific `try`/`except` blocks make failures loud and clear.
+- A test checks a function with typical, edge and error cases. `pytest` runs them on your computer.
+- Check your data with simple rules at the start of every analysis, because the dangerous bugs are silent.
+
+**Tomorrow:** how to organise projects, environments and fast code, so that your work runs on other people's computers and does not take all night.
+
+## Further reading
+
+- [pytest: getting started](https://docs.pytest.org/en/stable/getting-started.html).
+- [Python tutorial: errors and exceptions](https://docs.python.org/3/tutorial/errors.html).
+- [Real Python: how to debug your code](https://realpython.com/python-debugging-pdb/).

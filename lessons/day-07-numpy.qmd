@@ -1,0 +1,586 @@
+---
+title: "Day 7: NumPy, fast arrays"
+subtitle: "Calculate on whole columns of numbers at once, without writing loops"
+engine: markdown
+pyodide:
+  packages:
+    - numpy
+---
+
+::: {.lesson-meta}
+**Level:** Data wrangling · **Time:** about 2.5 hours · **Needs:** [Day 6](day-06-project-survey-summariser.qmd) · **Packages:** numpy
+:::
+
+## Objectives
+
+By the end of today you will be able to:
+
+1. Create NumPy arrays and describe their shape and type.
+2. Calculate on whole arrays at once (vectorisation) instead of looping.
+3. Select values by position and by condition.
+4. Summarise rows and columns with `axis`.
+5. Handle missing values and make random numbers that you can repeat.
+
+## Welcome to the data stack
+
+Today you start Level 2. Almost every Python data tool, including pandas, scikit-learn and matplotlib, is built on **NumPy** arrays. A pandas column is a NumPy array with labels. If you understand arrays, the rest of the stack makes sense.
+
+```{pyodide}
+import numpy as np
+```
+
+`np` is the standard short name. You will see it in nearly all data code.
+
+## Why not lists?
+
+A Python list can hold anything, which makes it flexible and slow. A NumPy array holds **one type** of value in a compact block of memory, so maths on it runs in fast compiled code. It is also much shorter to write.
+
+```{pyodide}
+heights_cm = [172, 160, 181, 155, 168]
+
+# With a list: a loop
+heights_m = []
+for h in heights_cm:
+    heights_m.append(h / 100)
+print(heights_m)
+
+# With an array: one line
+heights = np.array(heights_cm)
+print(heights / 100)
+```
+
+Applying an operation to every item at once is called **vectorisation**. You will use it constantly.
+
+## Creating arrays
+
+```{pyodide}
+a = np.array([3, 1, 4, 1, 5])
+print(a)
+print(a.dtype, a.shape, a.ndim, a.size)
+
+print(np.arange(0, 10, 2))        # like range(), but an array
+print(np.linspace(0, 1, 5))       # 5 evenly spaced numbers from 0 to 1
+print(np.zeros(3))
+print(np.ones((2, 3)))            # 2 rows, 3 columns
+```
+
+The **shape** is the size in each direction. A one-dimensional array has a shape like `(5,)`. A table of 2 rows and 3 columns has shape `(2, 3)`.
+
+## Vectorised arithmetic
+
+Operations work item by item, and between two arrays of the same shape:
+
+```{pyodide}
+weights = np.array([70, 55, 82, 48, 64])
+heights = np.array([1.72, 1.60, 1.81, 1.55, 1.68])
+
+bmi = weights / heights ** 2
+print(bmi.round(1))
+print(weights + 5)
+print(weights * 2.2046)    # kilograms to pounds
+```
+
+Compare this with Excel. `=B2/C2^2` filled down a column is the same idea, but here the whole column is one object, and there is no formula to drag.
+
+## Indexing and slicing
+
+Indexing works like lists, and the same slice rules apply:
+
+```{pyodide}
+x = np.array([10, 20, 30, 40, 50, 60])
+print(x[0], x[-1])
+print(x[1:4])
+print(x[::2])
+x[0] = 99
+print(x)
+```
+
+::: {.callout-warning}
+## Slices are views, not copies
+Changing a slice of an array changes the original too. Use `x[1:4].copy()` when you need a separate copy.
+:::
+
+### Selecting with conditions
+
+A comparison gives an array of `True` and `False`, called a **mask**. Use it to pick values:
+
+```{pyodide}
+income = np.array([120000, 80000, 350000, 95000, 410000, 60000])
+
+mask = income > 100000
+print(mask)
+print(income[mask])              # only the True positions
+print(income[income < 100000])
+print(mask.sum())                # True counts as 1, so this counts them
+print(mask.mean())               # and the mean is the share
+```
+
+Combine conditions with `&` (and), `|` (or) and `~` (not). Wrap each condition in brackets:
+
+```{pyodide}
+print(income[(income > 90000) & (income < 200000)])
+```
+
+`np.where(condition, a, b)` chooses between two values for every item. It is the array version of `if / else`:
+
+```{pyodide}
+np.where(income > 100000, "high", "low")
+```
+
+## Summary statistics
+
+```{pyodide}
+print(income.mean(), np.median(income))
+print(income.std(), income.min(), income.max())
+print(np.percentile(income, [25, 50, 75]))
+print(income.cumsum())
+print(income.argmax())           # position of the largest value
+```
+
+## Two dimensions and `axis`
+
+A 2-D array is a table of numbers. Many summary functions take an `axis`: `axis=0` works **down** each column, and `axis=1` works **across** each row.
+
+```{pyodide}
+scores = np.array([
+    [70, 65, 80],
+    [55, 90, 60],
+    [88, 72, 95],
+    [40, 58, 63],
+])
+print(scores.shape)
+print(scores.mean(axis=0))   # one mean per column (per subject)
+print(scores.mean(axis=1))   # one mean per row (per student)
+print(scores[1, 2])          # row 1, column 2
+print(scores[:, 0])          # every row, first column
+print(scores[scores[:, 0] > 60])   # rows where the first column is above 60
+```
+
+`reshape` changes the shape without changing the values:
+
+```{pyodide}
+np.arange(12).reshape(3, 4)
+```
+
+## Broadcasting
+
+When shapes differ, NumPy stretches the smaller one to fit, if it can. That is **broadcasting**. It lets you subtract each column's mean from that column in one step:
+
+```{pyodide}
+centred = scores - scores.mean(axis=0)
+print(centred.round(1))
+print(centred.mean(axis=0).round(10))   # each column now averages 0
+```
+
+## Missing values
+
+`np.nan` means "not a number". It stands for a missing value. Most functions return `nan` if any value is missing, so use the `nan`-aware versions:
+
+```{pyodide}
+y = np.array([5.0, np.nan, 7.0, 9.0])
+print(y.mean())               # nan: one missing value spoils it
+print(np.nanmean(y))          # ignores the missing value
+print(np.isnan(y))
+print(y[~np.isnan(y)])        # keep only the real values
+```
+
+::: {.callout-note}
+## Integers cannot be missing
+`np.nan` is a float, so an integer array with a missing value becomes a float array. pandas has a nullable integer type for this, which you will meet on Day 9.
+:::
+
+## Random numbers you can repeat
+
+Create a **generator** with a **seed**. The same seed gives the same "random" numbers every time, so your results are reproducible. Always set a seed when you simulate.
+
+```{pyodide}
+rng = np.random.default_rng(42)
+print(rng.integers(1, 7, size=10))           # ten dice rolls
+print(rng.normal(loc=50, scale=10, size=3))  # three values from a normal distribution
+print(rng.choice(["Gulu", "Arua", "Mbale"], size=5))
+```
+
+Run it twice. You get the same numbers. Change `42` to `43` and they change.
+
+## Exercises
+
+### Exercise 1: Vectorised BMI
+
+`weights` (kg) and `heights_cm` are arrays. Convert the heights to metres and save the BMI values (weight divided by height in metres squared) as `bmi`.
+
+```{pyodide}
+#| exercise: ex7_bmi
+#| setup: true
+import numpy as np
+weights = np.array([70, 55, 82, 48, 64])
+heights_cm = np.array([172, 160, 181, 155, 168])
+```
+
+```{pyodide}
+#| exercise: ex7_bmi
+heights_m = heights_cm / ______
+bmi = ______
+bmi.round(1)
+```
+
+::: {.hint exercise="ex7_bmi"}
+::: {.callout-note collapse="false"}
+## Hint
+Divide by 100 to get metres. Then `weights / heights_m ** 2`.
+:::
+:::
+
+::: {.solution exercise="ex7_bmi"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+heights_m = heights_cm / 100
+bmi = weights / heights_m ** 2
+bmi.round(1)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex7_bmi
+#| check: true
+if 'bmi' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as bmi.'}
+elif not np.allclose(bmi, weights / (heights_cm / 100) ** 2):
+    feedback = {"correct": False, "message": 'bmi should be weights divided by height in metres squared.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 2: Select with a condition
+
+`rainfall` holds daily rainfall in mm. Save the values **above 20 mm** as `heavy_days` and the **number** of such days as `n_heavy`.
+
+```{pyodide}
+#| exercise: ex7_mask
+#| setup: true
+import numpy as np
+rainfall = np.array([0, 5, 35, 12, 22, 0, 48, 3, 9, 20])
+```
+
+```{pyodide}
+#| exercise: ex7_mask
+heavy_days = rainfall[______]
+n_heavy = len(heavy_days)
+print(heavy_days, n_heavy)
+```
+
+::: {.hint exercise="ex7_mask"}
+::: {.callout-note collapse="false"}
+## Hint
+Put the condition inside the brackets: `rainfall[rainfall > 20]`.
+:::
+:::
+
+::: {.solution exercise="ex7_mask"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+heavy_days = rainfall[rainfall > 20]
+n_heavy = len(heavy_days)
+print(heavy_days, n_heavy)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex7_mask
+#| check: true
+if not all(n in globals() for n in ('heavy_days', 'n_heavy')):
+    feedback = {"correct": False, "message": 'Create heavy_days and n_heavy.'}
+elif not np.array_equal(heavy_days, np.array([35, 22, 48])):
+    feedback = {"correct": False, "message": 'heavy_days should be [35, 22, 48]: the values above 20.'}
+elif n_heavy != 3:
+    feedback = {"correct": False, "message": 'n_heavy should be 3.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 3: Summarise rows and columns
+
+`sales` has one row per shop and one column per month. Save the **total for each shop** as `shop_totals` and the **average for each month** as `month_means`.
+
+```{pyodide}
+#| exercise: ex7_axis
+#| setup: true
+import numpy as np
+sales = np.array([[10, 20, 30],
+                  [50, 40, 60],
+                  [30, 45, 75]])
+```
+
+```{pyodide}
+#| exercise: ex7_axis
+shop_totals = sales.sum(axis=______)
+month_means = sales.mean(axis=______)
+print(shop_totals, month_means)
+```
+
+::: {.hint exercise="ex7_axis"}
+::: {.callout-note collapse="false"}
+## Hint
+Totals for each shop (each row) use `axis=1`. Averages for each month (each column) use `axis=0`.
+:::
+:::
+
+::: {.solution exercise="ex7_axis"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+shop_totals = sales.sum(axis=1)
+month_means = sales.mean(axis=0)
+print(shop_totals, month_means)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex7_axis
+#| check: true
+if not all(n in globals() for n in ('shop_totals', 'month_means')):
+    feedback = {"correct": False, "message": 'Create shop_totals and month_means.'}
+elif not np.array_equal(shop_totals, np.array([60, 150, 150])):
+    feedback = {"correct": False, "message": 'shop_totals should have one total per row: [60, 150, 150].'}
+elif not np.allclose(month_means, [30, 35, 55]):
+    feedback = {"correct": False, "message": 'month_means should have one mean per column: [30, 35, 55].'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 4: Label with np.where
+
+Create an array `labels` that says `"low"` where `income` is below 100,000 and `"high"` otherwise.
+
+```{pyodide}
+#| exercise: ex7_where
+#| setup: true
+import numpy as np
+income = np.array([120000, 80000, 350000, 95000, 410000])
+```
+
+```{pyodide}
+#| exercise: ex7_where
+labels = np.where(______, "low", "high")
+labels
+```
+
+::: {.hint exercise="ex7_where"}
+::: {.callout-note collapse="false"}
+## Hint
+The condition is `income < 100000`.
+:::
+:::
+
+::: {.solution exercise="ex7_where"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+labels = np.where(income < 100000, "low", "high")
+labels
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex7_where
+#| check: true
+if 'labels' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as labels.'}
+elif list(labels) != ['high', 'low', 'high', 'low', 'high']:
+    feedback = {"correct": False, "message": "Expected ['high', 'low', 'high', 'low', 'high']."}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 5: Standardise a column
+
+A **z-score** says how many standard deviations a value is from the mean: `(x - mean) / standard deviation`. Save the z-scores of `marks` as `z`. (Use `marks.mean()` and `marks.std()`.)
+
+```{pyodide}
+#| exercise: ex7_zscore
+#| setup: true
+import numpy as np
+marks = np.array([45, 60, 72, 58, 90, 66])
+```
+
+```{pyodide}
+#| exercise: ex7_zscore
+z = (marks - ______) / ______
+z.round(2)
+```
+
+::: {.hint exercise="ex7_zscore"}
+::: {.callout-note collapse="false"}
+## Hint
+Use `marks.mean()` and `marks.std()`. Arrays let you subtract and divide in one expression.
+:::
+:::
+
+::: {.solution exercise="ex7_zscore"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+z = (marks - marks.mean()) / marks.std()
+z.round(2)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex7_zscore
+#| check: true
+if 'z' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as z.'}
+elif abs(z.mean()) > 1e-9:
+    feedback = {"correct": False, "message": 'The mean of z-scores should be 0. Subtract the mean of marks.'}
+elif abs(z.std() - 1) > 1e-9:
+    feedback = {"correct": False, "message": 'The standard deviation of z-scores should be 1. Divide by marks.std().'}
+else:
+    feedback = {"correct": True, "message": 'Correct. Every value is now measured in standard deviations from the average.'}
+feedback
+```
+
+### Exercise 6: A repeatable simulation
+
+Create a generator with seed 42 (`np.random.default_rng(42)`), then simulate **10 rolls of a die** (integers from 1 to 6) and save them as `rolls`. Because the seed is fixed, everyone gets the same numbers.
+
+```{pyodide}
+#| exercise: ex7_random
+#| setup: true
+import numpy as np
+```
+
+```{pyodide}
+#| exercise: ex7_random
+rng = np.random.default_rng(______)
+rolls = rng.integers(______, ______, size=10)
+rolls
+```
+
+::: {.hint exercise="ex7_random"}
+::: {.callout-note collapse="false"}
+## Hint
+`integers(low, high)` excludes `high`, so use `integers(1, 7, size=10)`.
+:::
+:::
+
+::: {.solution exercise="ex7_random"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+rng = np.random.default_rng(42)
+rolls = rng.integers(1, 7, size=10)
+rolls
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex7_random
+#| check: true
+if 'rolls' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as rolls.'}
+elif not np.array_equal(rolls, np.random.default_rng(42).integers(1, 7, size=10)):
+    feedback = {"correct": False, "message": 'Use seed 42 and rng.integers(1, 7, size=10). The upper limit 7 is not included.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 7: Ignore missing values
+
+`temps` has a missing reading (`np.nan`). Save the mean of the real values as `avg_temp`, and the **number of missing values** as `n_missing`.
+
+```{pyodide}
+#| exercise: ex7_nan
+#| setup: true
+import numpy as np
+temps = np.array([22.0, np.nan, 25.0, 27.0, np.nan, 24.0])
+```
+
+```{pyodide}
+#| exercise: ex7_nan
+avg_temp = np.______(temps)
+n_missing = np.isnan(temps).______()
+print(avg_temp, n_missing)
+```
+
+::: {.hint exercise="ex7_nan"}
+::: {.callout-note collapse="false"}
+## Hint
+`np.nanmean` ignores `nan`. `np.isnan(temps)` is a mask; `.sum()` counts its `True` values.
+:::
+:::
+
+::: {.solution exercise="ex7_nan"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+avg_temp = np.nanmean(temps)
+n_missing = np.isnan(temps).sum()
+print(avg_temp, n_missing)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex7_nan
+#| check: true
+if not all(n in globals() for n in ('avg_temp', 'n_missing')):
+    feedback = {"correct": False, "message": 'Create avg_temp and n_missing.'}
+elif abs(avg_temp - 24.5) > 1e-9:
+    feedback = {"correct": False, "message": 'avg_temp should be 24.5. Use np.nanmean.'}
+elif n_missing != 2:
+    feedback = {"correct": False, "message": 'n_missing should be 2.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+## Your turn
+
+Simulate a small survey with a seed of your choice:
+
+1. Create 200 random household sizes with `rng.integers(1, 10, size=200)`.
+2. Create 200 incomes with `rng.normal(300000, 120000, size=200)`, and clip negative values to 0 with `np.clip`.
+3. Find the average income of households with more than 5 people and of those with 5 or fewer.
+4. Use `np.corrcoef(sizes, incomes)` to see whether the two move together. (They should not, because you made them independently.)
+
+```{pyodide}
+import numpy as np
+# Your code here
+
+```
+
+## Common mistakes
+
+- **Using `and` / `or` on arrays.** Use `&` and `|`, with brackets around each condition.
+- **Forgetting `axis`.** `scores.mean()` averages every value into one number.
+- **Expecting a slice to be a copy.** It is a view. Call `.copy()` if you will change it.
+- **Comparing floats with `==`.** Use `np.allclose(a, b)`.
+- **Forgetting the seed.** Results change on every run, so nobody can reproduce your numbers.
+- **`nan` in the data.** One `nan` turns `mean()` into `nan`. Use `np.nanmean` or remove the missing values.
+
+## Summary
+
+- A NumPy array holds one type of value and supports vectorised maths: `weights / heights ** 2`.
+- Select with positions, slices and masks: `x[x > 100]`. `np.where` chooses between two values.
+- `axis=0` summarises down columns and `axis=1` across rows.
+- Broadcasting stretches small arrays to fit large ones.
+- `default_rng(seed)` makes random numbers you can repeat. Missing values are `np.nan`, handled with `np.nanmean` and `np.isnan`.
+
+**Tomorrow:** you will meet pandas, which adds labels to arrays and gives you real tables.
+
+## Further reading
+
+- [NumPy: the absolute basics for beginners](https://numpy.org/doc/stable/user/absolute_beginners.html).
+- [Python Data Science Handbook, chapter 2: introduction to NumPy](https://jakevdp.github.io/PythonDataScienceHandbook/02.00-introduction-to-numpy.html).

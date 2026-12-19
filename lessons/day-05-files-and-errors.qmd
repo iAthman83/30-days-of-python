@@ -1,0 +1,522 @@
+---
+title: "Day 5: Files, errors and your first data"
+subtitle: "Read a CSV, handle messy values and answer a real question with core Python"
+engine: markdown
+pyodide:
+  resources:
+    - ../data/household-survey.csv
+---
+
+::: {.lesson-meta}
+**Level:** Foundations · **Time:** about 2.5 hours · **Needs:** [Day 4](day-04-functions-and-modules.qmd) · **Data:** `data/household-survey.csv`
+:::
+
+## Objectives
+
+By the end of today you will be able to:
+
+1. Read and write text files with `open()` and `with`.
+2. Read a CSV file with the `csv` module and save results as JSON.
+3. Handle errors with `try` and `except`, and raise your own.
+4. Work with file paths using `pathlib`.
+5. Answer a question about a real file using only core Python, and see why pandas exists.
+
+## Where your data lives
+
+Data science starts with a file. In this course the data files sit in a `data/` folder. On this page they are already loaded into Python's file system, so the paths in the examples work as written. On your own computer, run the code from the course folder and the same paths work.
+
+## Reading a text file
+
+Use `open()` inside a `with` block. The `with` block closes the file for you, even if something goes wrong.
+
+```{pyodide}
+with open("data/household-survey.csv") as f:
+    text = f.read()
+
+print(len(text), "characters")
+print(text[:200])
+```
+
+You can also loop over a file one line at a time, which works for files too big to read at once:
+
+```{pyodide}
+with open("data/household-survey.csv") as f:
+    for i, line in enumerate(f):
+        if i == 3:
+            break
+        print(line.strip())
+```
+
+### Writing a file
+
+Open with mode `"w"` to write. It **replaces** the file if it exists. Use `"a"` to append.
+
+```{pyodide}
+with open("notes.txt", "w") as f:
+    f.write("Day 5 notes\n")
+    f.write("Files are just text.\n")
+
+with open("notes.txt") as f:
+    print(f.read())
+```
+
+## CSV files
+
+A CSV (comma-separated values) file is a table stored as text: one row per line, values separated by commas. Splitting on commas yourself breaks when a value contains a comma, so use the `csv` module. `DictReader` gives each row as a dictionary, with the header names as keys.
+
+```{pyodide}
+import csv
+
+with open("data/household-survey.csv") as f:
+    rows = list(csv.DictReader(f))
+
+print(len(rows))
+print(rows[0])
+```
+
+Notice that every value is a **string**, even `household_size`. A CSV file has no types. You must convert each value yourself.
+
+## Handling errors
+
+What happens when a value is missing or wrong?
+
+```{pyodide}
+# Error expected
+int("")
+```
+
+Some rows have no income, so `int("")` stops the program. A `try` / `except` block lets you catch an error and decide what to do:
+
+```{pyodide}
+def to_number(text):
+    """Convert text to a float, or return None if it is not a number."""
+    try:
+        return float(text)
+    except ValueError:
+        return None
+
+print(to_number("120000"))
+print(to_number(""))
+print(to_number("abc"))
+```
+
+Catch **specific** errors (`ValueError`), never a bare `except:`. A bare `except` hides bugs you did not expect.
+
+The full form has two more parts:
+
+```python
+try:
+    value = float(text)
+except ValueError:
+    print("Not a number")     # runs only if the error happens
+else:
+    print("Converted")        # runs only if there was no error
+finally:
+    print("Always runs")      # runs either way
+```
+
+### Raising your own errors
+
+When your function gets input it cannot work with, stop early with a clear message:
+
+```{pyodide}
+def percent(part, whole):
+    if whole == 0:
+        raise ValueError("whole must not be zero")
+    return part / whole * 100
+
+try:
+    percent(5, 0)
+except ValueError as e:
+    print("Problem:", e)
+```
+
+## File paths with `pathlib`
+
+Paths written as plain strings break between Windows and macOS. `pathlib.Path` handles that, and gives you handy properties:
+
+```{pyodide}
+from pathlib import Path
+
+path = Path("data") / "household-survey.csv"
+print(path)
+print(path.name, path.stem, path.suffix)
+print(path.exists())
+print(Path("data/missing.csv").exists())
+```
+
+## JSON
+
+JSON is the usual format for settings and for data that is not a flat table. It maps directly onto Python dictionaries and lists.
+
+```{pyodide}
+import json
+
+summary = {"households": 40, "districts": ["Gulu", "Arua"], "has_water_share": 0.6}
+
+with open("summary.json", "w") as f:
+    json.dump(summary, f, indent=2)
+
+with open("summary.json") as f:
+    loaded = json.load(f)
+
+print(loaded == summary)
+print(json.dumps(summary, indent=2))
+```
+
+## A real question, with core Python only
+
+**What is the average monthly income in each district?** Some incomes are missing, so we must skip them.
+
+```{pyodide}
+totals = {}
+counts = {}
+
+for row in rows:
+    income = to_number(row["monthly_income_ugx"])
+    if income is None:
+        continue
+    d = row["district"]
+    totals[d] = totals.get(d, 0) + income
+    counts[d] = counts.get(d, 0) + 1
+
+for d in sorted(totals):
+    print(f"{d}: {totals[d] / counts[d]:,.0f} UGX ({counts[d]} households)")
+```
+
+::: {.callout-note}
+## That was a lot of code for one table
+You read the file, converted types, skipped missing values, tracked two dictionaries and formatted the output. The same question takes **one line** in pandas, which you start on Day 8. Writing it once by hand shows you what pandas does for you, and it is exactly what you need for Project 1 tomorrow.
+:::
+
+## Exercises
+
+### Exercise 1: Count the lines in a file
+
+Read `data/household-survey.csv` and save the number of lines (including the header) as `n_lines`.
+
+```{pyodide}
+#| exercise: ex5_lines
+with open("data/household-survey.csv") as f:
+    lines = f.______()
+n_lines = ______
+n_lines
+```
+
+::: {.hint exercise="ex5_lines"}
+::: {.callout-note collapse="false"}
+## Hint
+`f.readlines()` returns a list with one item per line. Use `len()` to count them.
+:::
+:::
+
+::: {.solution exercise="ex5_lines"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+with open("data/household-survey.csv") as f:
+    lines = f.readlines()
+n_lines = len(lines)
+n_lines
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex5_lines
+#| check: true
+if 'n_lines' not in globals():
+    feedback = {"correct": False, "message": 'Save the count as n_lines.'}
+elif n_lines != 41:
+    feedback = {"correct": False, "message": 'The file has a header line and 40 household rows, so 41 lines.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 2: Read the rows
+
+Read the file with `csv.DictReader` and save the rows as a list called `rows`. Then save the `district` of the **first** row as `first_district`.
+
+```{pyodide}
+#| exercise: ex5_rows
+import csv
+
+with open("data/household-survey.csv") as f:
+    rows = ______(csv.DictReader(f))
+first_district = rows[0][______]
+first_district
+```
+
+::: {.hint exercise="ex5_rows"}
+::: {.callout-note collapse="false"}
+## Hint
+Wrap the reader in `list(...)`. The key is `"district"`.
+:::
+:::
+
+::: {.solution exercise="ex5_rows"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+import csv
+
+with open("data/household-survey.csv") as f:
+    rows = list(csv.DictReader(f))
+first_district = rows[0]["district"]
+first_district
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex5_rows
+#| check: true
+if 'rows' not in globals() or not isinstance(rows, list):
+    feedback = {"correct": False, "message": 'rows should be a list. Use list(csv.DictReader(f)).'}
+elif len(rows) != 40:
+    feedback = {"correct": False, "message": 'There should be 40 rows.'}
+elif first_district != 'Gulu':
+    feedback = {"correct": False, "message": "The first household is in Gulu: rows[0]['district']."}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 3: A safe converter
+
+Write `to_int(text)` that returns the text as an integer, or `None` if it cannot be converted (use `try` and `except ValueError`).
+
+```{pyodide}
+#| exercise: ex5_safe
+def to_int(text):
+    try:
+        return ______
+    except ______:
+        return ______
+```
+
+::: {.hint exercise="ex5_safe"}
+::: {.callout-note collapse="false"}
+## Hint
+Try `int(text)`. Catch `ValueError` and return `None`.
+:::
+:::
+
+::: {.solution exercise="ex5_safe"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+def to_int(text):
+    try:
+        return int(text)
+    except ValueError:
+        return None
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex5_safe
+#| check: true
+if 'to_int' not in globals() or not callable(to_int):
+    feedback = {"correct": False, "message": 'Define a function called to_int.'}
+elif to_int('42') != 42:
+    feedback = {"correct": False, "message": "to_int('42') should return 42."}
+elif to_int('') is not None:
+    feedback = {"correct": False, "message": "to_int('') should return None, not raise an error."}
+elif to_int('abc') is not None:
+    feedback = {"correct": False, "message": "to_int('abc') should return None."}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 4: Average household size, skipping bad values
+
+Using `rows` (already loaded), calculate the **mean household size** of all households and save it as `avg_size`, rounded to 2 decimal places. Every row has a size, so convert with `int()`.
+
+```{pyodide}
+#| exercise: ex5_avg
+#| setup: true
+import csv
+with open("data/household-survey.csv") as f:
+    rows = list(csv.DictReader(f))
+```
+
+```{pyodide}
+#| exercise: ex5_avg
+sizes = [int(row[______]) for row in rows]
+avg_size = round(sum(sizes) / len(sizes), 2)
+avg_size
+```
+
+::: {.hint exercise="ex5_avg"}
+::: {.callout-note collapse="false"}
+## Hint
+The column is called `"household_size"`.
+:::
+:::
+
+::: {.solution exercise="ex5_avg"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+sizes = [int(row["household_size"]) for row in rows]
+avg_size = round(sum(sizes) / len(sizes), 2)
+avg_size
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex5_avg
+#| check: true
+if 'avg_size' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as avg_size.'}
+elif abs(avg_size - round(sum(int(r['household_size']) for r in rows) / len(rows), 2)) > 0.001:
+    feedback = {"correct": False, "message": 'Check the column name and that you divide the sum by the number of households.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 5: Save results as JSON
+
+Write the dictionary `results` to a file called `results.json`, then read it back into a variable called `loaded`.
+
+```{pyodide}
+#| exercise: ex5_json
+#| setup: true
+results = {"n": 40, "districts": ["Gulu", "Arua", "Mbale", "Hoima"]}
+```
+
+```{pyodide}
+#| exercise: ex5_json
+import json
+
+with open("results.json", "w") as f:
+    json.dump(______, f)
+
+with open("results.json") as f:
+    loaded = json.______(f)
+loaded
+```
+
+::: {.hint exercise="ex5_json"}
+::: {.callout-note collapse="false"}
+## Hint
+Dump `results`, and load with `json.load(f)`.
+:::
+:::
+
+::: {.solution exercise="ex5_json"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+import json
+
+with open("results.json", "w") as f:
+    json.dump(results, f)
+
+with open("results.json") as f:
+    loaded = json.load(f)
+loaded
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex5_json
+#| check: true
+if 'loaded' not in globals():
+    feedback = {"correct": False, "message": 'Read the file back into loaded.'}
+elif loaded != results:
+    feedback = {"correct": False, "message": 'loaded should equal results. Did you dump the right variable?'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 6: Take a path apart
+
+Create a `Path` for `"data/household-survey.csv"` and save a tuple `(name, stem, suffix)` as `info`.
+
+```{pyodide}
+#| exercise: ex5_path
+from pathlib import Path
+
+path = Path("data/household-survey.csv")
+info = (path.______, path.______, path.______)
+info
+```
+
+::: {.hint exercise="ex5_path"}
+::: {.callout-note collapse="false"}
+## Hint
+The three properties are `name`, `stem` and `suffix`.
+:::
+:::
+
+::: {.solution exercise="ex5_path"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+from pathlib import Path
+
+path = Path("data/household-survey.csv")
+info = (path.name, path.stem, path.suffix)
+info
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex5_path
+#| check: true
+if 'info' not in globals():
+    feedback = {"correct": False, "message": 'Save the tuple as info.'}
+elif info != ('household-survey.csv', 'household-survey', '.csv'):
+    feedback = {"correct": False, "message": "Expected ('household-survey.csv', 'household-survey', '.csv')."}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+## Your turn
+
+Using the survey rows, answer one question of your own with core Python. For example:
+
+- What share of households have water access (`has_water` is `"yes"`)?
+- Which crop is grown by the most households in each district?
+- Which household has the highest income per person (`monthly_income_ugx` divided by `household_size`)?
+
+Write the answer in a sentence with an f-string, and handle the missing incomes with `try` and `except` or your `to_number()` helper.
+
+```{pyodide}
+# Your code here
+
+```
+
+## Common mistakes
+
+- **Forgetting that CSV values are text.** `"120000" + 5` fails. Convert first.
+- **Opening a file with `"w"` by accident.** It empties the file at once. Read with `"r"` (the default).
+- **A wrong path.** `FileNotFoundError` means Python cannot find the file from where it runs. Check the folder, and print `Path.cwd()` to see where you are.
+- **A bare `except:`.** It hides typos and real bugs. Catch the specific error.
+- **Not closing a file.** Always use `with`.
+
+## Summary
+
+- `with open(path) as f:` reads or writes a file and closes it safely.
+- `csv.DictReader` reads a CSV into dictionaries. Every value is text until you convert it.
+- `try` / `except ValueError` handles bad values. `raise ValueError("message")` signals your own problems.
+- `pathlib.Path` builds and inspects paths. `json` saves dictionaries and lists.
+- Core Python can answer data questions, but it takes many lines. pandas makes it short.
+
+**Tomorrow:** Project 1. You will combine everything from this level into one working program.
+
+## Further reading
+
+- [The Python tutorial: input and output](https://docs.python.org/3/tutorial/inputoutput.html) and [errors and exceptions](https://docs.python.org/3/tutorial/errors.html).
+- [`csv` module](https://docs.python.org/3/library/csv.html) and [`pathlib` module](https://docs.python.org/3/library/pathlib.html).

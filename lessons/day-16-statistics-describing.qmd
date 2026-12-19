@@ -1,0 +1,531 @@
+---
+title: "Day 16: Statistics I, describing data"
+subtitle: "Summarise a column with a few honest numbers: centre, spread, shape and relationships"
+engine: markdown
+pyodide:
+  packages:
+    - numpy
+    - pandas
+    - matplotlib
+  resources:
+    - ../data/sales-daily.csv
+    - ../data/customer-churn.csv
+---
+
+::: {.lesson-meta}
+**Level:** Analysis and modelling · **Time:** about 3 hours · **Needs:** [Day 15](day-15-seaborn-eda.qmd) · **Packages:** numpy, pandas, matplotlib · **Data:** `data/sales-daily.csv`, `data/customer-churn.csv`
+:::
+
+## Objectives
+
+By the end of today you will be able to:
+
+1. Choose between mean, median and mode, and say why.
+2. Measure spread with range, standard deviation, quantiles and the IQR.
+3. Describe the shape of a distribution, including skew and outliers.
+4. Standardise values with z-scores.
+5. Measure association with correlation, and compare groups on a rate.
+
+## Why describe before you test
+
+Statistics has two jobs. **Descriptive** statistics summarise the data you have. **Inferential** statistics (Day 17) use a sample to say something about a bigger population. Description comes first, because you cannot test what you do not understand. A good description answers four questions about a variable:
+
+1. **Centre.** What is a typical value?
+2. **Spread.** How much do values differ from each other?
+3. **Shape.** Is it symmetric, skewed, or lumpy? Any outliers?
+4. **Relationships.** How does it move with other variables?
+
+Today's data: `sales`, 8,732 daily records of units sold by 12 shops, and `churn`, 1,812 customers of a phone and internet company (`churned` is 1 if they left).
+
+```{pyodide}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+sales = pd.read_csv("data/sales-daily.csv", parse_dates=["date"])
+churn = pd.read_csv("data/customer-churn.csv")
+sales.head()
+```
+
+## Centre: mean, median, mode
+
+- The **mean** is the sum divided by the count. It uses every value, so extreme values pull it.
+- The **median** is the middle value when sorted. Half the values are below it. Extreme values barely move it.
+- The **mode** is the most common value. It suits categories and whole-number counts.
+
+```{pyodide}
+units = sales["units_sold"]
+print("mean  ", round(units.mean(), 1))
+print("median", units.median())
+print("mode  ", units.mode().iloc[0])
+```
+
+The mean (98.5) is well above the median (77). A few very busy days drag the mean up. Which is the "typical" day? The median, 77 units. When the two disagree a lot, the data is **skewed**, and the median describes a typical case better.
+
+A small example shows why this matters. Five monthly incomes in a village:
+
+```{pyodide}
+incomes = pd.Series([200, 220, 240, 260, 3000])   # in thousands of shillings
+print("mean  ", incomes.mean())
+print("median", incomes.median())
+```
+
+One rich household pushes the mean to 784, higher than four of the five. The median, 240, describes the village. **Rule of thumb:** report the median for money, time and counts that skew right, and the mean when the shape is roughly symmetric.
+
+## Spread: how different are the values?
+
+Two shops can have the same average and very different days.
+
+```{pyodide}
+by_shop = sales.groupby("shop")["units_sold"].agg(["mean", "std", "min", "max"]).round(1)
+by_shop.head(4)
+```
+
+S01 and S02 are different businesses: S01 sells about 43 a day and varies little, and S02 sells about 197 with big swings. Ways to measure spread:
+
+- **Range:** `max - min`. Simple, but one extreme value controls it.
+- **Standard deviation (SD):** roughly the typical distance of a value from the mean. Same units as the data. `Series.std()` divides by n - 1 (the sample SD).
+- **Variance:** the SD squared. Useful in formulas, hard to interpret.
+- **Quantiles:** values below which a given share of the data falls. The 25th and 75th percentiles are the quartiles.
+- **IQR:** the interquartile range, `Q3 - Q1`. The width of the middle half, and robust to outliers.
+
+```{pyodide}
+q1, q3 = units.quantile([0.25, 0.75])
+print("range", units.max() - units.min())
+print("sd   ", round(units.std(), 1))
+print("Q1, Q3", q1, q3, " IQR", q3 - q1)
+print(units.quantile([0.1, 0.5, 0.9]))
+```
+
+Reading the percentiles: on 10% of days a shop sold 40 units or fewer, and on 10% of days it sold 194 or more.
+
+`describe()` gives most of this in one call:
+
+```{pyodide}
+units.describe().round(1)
+```
+
+## Shape: draw it
+
+Numbers alone can hide the shape. Always draw the histogram. A rule for skew: if the mean is above the median, the tail points right (**right-skewed**). pandas gives a number: `skew()` is near 0 for symmetric data, positive for a right tail and negative for a left tail.
+
+```{pyodide}
+print("units_sold skew:", round(units.skew(), 2))
+print("monthly_charge skew:", round(churn["monthly_charge"].skew(), 2))
+
+fig, axes = plt.subplots(1, 2, figsize=(8, 3))
+axes[0].hist(units, bins=30)
+axes[0].set_title("Units sold (right-skewed)")
+axes[1].hist(churn["monthly_charge"], bins=30)
+axes[1].set_title("Monthly charge (symmetric)")
+fig.tight_layout()
+plt.show()
+```
+
+### Outliers: the 1.5 x IQR rule
+
+A common rule flags a value as a possible **outlier** if it is more than 1.5 IQRs below Q1 or above Q3. This is how box plots draw their dots. An outlier is not an error. It is a value to **look at**: a typo, a different kind of case, or the most interesting row in the data.
+
+```{pyodide}
+low = q1 - 1.5 * (q3 - q1)
+high = q3 + 1.5 * (q3 - q1)
+outliers = sales[(units < low) | (units > high)]
+print(f"fence: {low:.0f} to {high:.0f}")
+print(len(outliers), "flagged days. Which shops?")
+print(outliers["shop"].value_counts().head(3))
+```
+
+Most flagged days belong to the big shops, S02 and S05. For them, a 300-unit day is normal. So an outlier test across **all** shops is the wrong question: check within each shop.
+
+## Z-scores: how unusual is a value?
+
+A **z-score** says how many standard deviations a value is from its group's mean: `(x - mean) / sd`. About 95% of values in a bell-shaped group fall within 2 SDs.
+
+```{pyodide}
+grp = sales.groupby("shop")["units_sold"]
+sales["z"] = (sales["units_sold"] - grp.transform("mean")) / grp.transform("std")
+print(sales["z"].abs().gt(3).sum(), "days beyond 3 SDs of their own shop")
+sales.loc[sales["z"].abs() > 3, ["date", "shop", "units_sold", "z"]].head(4).round(1)
+```
+
+Z-scores put different shops on one scale, so a 60-unit day at S01 and a 300-unit day at S02 can be compared fairly.
+
+## Comparing groups with rates
+
+For a 0/1 column like `churned`, the **mean is the share** of ones, so a group mean is a rate.
+
+```{pyodide}
+print("overall churn rate:", round(churn["churned"].mean(), 3))
+churn.groupby("contract")["churned"].agg(customers="size", churn_rate="mean").round(3)
+```
+
+13.2% of customers churned overall, but 21.3% of month-to-month customers did, against 4.8% on one-year and 0.6% on two-year contracts. This single table is the start of Project 3 later in the course.
+
+## Relationships: correlation again
+
+Correlation (Day 15) summarises how two numbers move together. For a 0/1 outcome like `churned` it still works as a rough guide:
+
+```{pyodide}
+num = ["tenure_months", "monthly_charge", "support_calls", "usage_gb", "churned"]
+churn[num].corr().round(2)["churned"]
+```
+
+More support calls go with more churn (0.23), and longer tenure goes with less (-0.19). The values are modest: no single column explains churn alone. That is why you will build a model on Days 19 to 22.
+
+::: {.callout-warning}
+## Summary numbers can hide the story
+Four very different datasets can share the same mean, SD and correlation (Anscombe's quartet). Always draw the data as well as describing it.
+:::
+
+## Exercises
+
+`np`, `pd`, `sales` and `churn` are loaded for you in each exercise.
+
+### Exercise 1: Mean and median
+
+Calculate the **mean** and the **median** of `monthly_charge` in `churn`. Save them as `m` and `med`.
+
+```{pyodide}
+#| exercise: ex16_centre
+#| setup: true
+import numpy as np
+import pandas as pd
+sales = pd.read_csv("data/sales-daily.csv", parse_dates=["date"])
+churn = pd.read_csv("data/customer-churn.csv")
+```
+
+```{pyodide}
+#| exercise: ex16_centre
+m = churn["monthly_charge"].______()
+med = churn["monthly_charge"].______()
+print(m, med)
+```
+
+::: {.hint exercise="ex16_centre"}
+::: {.callout-note collapse="false"}
+## Hint
+The methods are `mean()` and `median()`.
+:::
+:::
+
+::: {.solution exercise="ex16_centre"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+m = churn["monthly_charge"].mean()
+med = churn["monthly_charge"].median()
+print(m, med)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex16_centre
+#| check: true
+if 'm' not in globals() or 'med' not in globals():
+    feedback = {"correct": False, "message": 'Save m and med.'}
+elif abs(m - churn['monthly_charge'].mean()) > 1e-9:
+    feedback = {"correct": False, "message": 'm should be the mean.'}
+elif abs(med - churn['monthly_charge'].median()) > 1e-9:
+    feedback = {"correct": False, "message": 'med should be the median.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. The two are close, because this column is symmetric.'}
+feedback
+```
+
+### Exercise 2: Quartiles and IQR
+
+For `units_sold` in `sales`, calculate the first and third quartiles and the IQR. Save them as `q1`, `q3` and `iqr`.
+
+```{pyodide}
+#| exercise: ex16_spread
+#| setup: true
+import numpy as np
+import pandas as pd
+sales = pd.read_csv("data/sales-daily.csv", parse_dates=["date"])
+churn = pd.read_csv("data/customer-churn.csv")
+```
+
+```{pyodide}
+#| exercise: ex16_spread
+q1 = sales["units_sold"].quantile(______)
+q3 = sales["units_sold"].quantile(______)
+iqr = ______ - ______
+print(q1, q3, iqr)
+```
+
+::: {.hint exercise="ex16_spread"}
+::: {.callout-note collapse="false"}
+## Hint
+Quartiles are the 0.25 and 0.75 quantiles. The IQR is `q3 - q1`.
+:::
+:::
+
+::: {.solution exercise="ex16_spread"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+q1 = sales["units_sold"].quantile(0.25)
+q3 = sales["units_sold"].quantile(0.75)
+iqr = q3 - q1
+print(q1, q3, iqr)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex16_spread
+#| check: true
+if 'q1' not in globals() or 'q3' not in globals() or 'iqr' not in globals():
+    feedback = {"correct": False, "message": 'Save q1, q3 and iqr.'}
+elif (q1, q3) != (54.0, 130.0):
+    feedback = {"correct": False, "message": 'q1 should be 54 and q3 should be 130.'}
+elif iqr != 76.0:
+    feedback = {"correct": False, "message": 'The IQR is q3 - q1, which is 76.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 3: Spread by group
+
+Calculate the **standard deviation** of `units_sold` for each shop. Save it as `shop_sd`, then find the shop with the **largest** SD and save its name as `most_variable`.
+
+```{pyodide}
+#| exercise: ex16_groupstats
+#| setup: true
+import numpy as np
+import pandas as pd
+sales = pd.read_csv("data/sales-daily.csv", parse_dates=["date"])
+churn = pd.read_csv("data/customer-churn.csv")
+```
+
+```{pyodide}
+#| exercise: ex16_groupstats
+shop_sd = sales.groupby(______)["units_sold"].______()
+most_variable = shop_sd.______()
+print(most_variable)
+```
+
+::: {.hint exercise="ex16_groupstats"}
+::: {.callout-note collapse="false"}
+## Hint
+Group by `"shop"` and call `std()`. `idxmax()` returns the label of the largest value.
+:::
+:::
+
+::: {.solution exercise="ex16_groupstats"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+shop_sd = sales.groupby("shop")["units_sold"].std()
+most_variable = shop_sd.idxmax()
+print(most_variable)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex16_groupstats
+#| check: true
+if 'shop_sd' not in globals() or 'most_variable' not in globals():
+    feedback = {"correct": False, "message": 'Save shop_sd and most_variable.'}
+elif len(shop_sd) != 12:
+    feedback = {"correct": False, "message": 'shop_sd should have one value for each of the 12 shops.'}
+elif most_variable != sales.groupby('shop')['units_sold'].std().idxmax():
+    feedback = {"correct": False, "message": 'most_variable should be the shop with the largest SD.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. Bigger shops vary more in absolute terms.'}
+feedback
+```
+
+### Exercise 4: Flag outliers with the IQR rule
+
+Using the 1.5 x IQR rule on `monthly_charge` in `churn`, count how many customers are outliers (below the lower fence or above the upper fence). Save the count as `n_out`.
+
+```{pyodide}
+#| exercise: ex16_outliers
+#| setup: true
+import numpy as np
+import pandas as pd
+sales = pd.read_csv("data/sales-daily.csv", parse_dates=["date"])
+churn = pd.read_csv("data/customer-churn.csv")
+```
+
+```{pyodide}
+#| exercise: ex16_outliers
+x = churn["monthly_charge"]
+q1, q3 = x.quantile([0.25, 0.75])
+iqr = q3 - q1
+low = q1 - ______ * iqr
+high = q3 + ______ * iqr
+n_out = int(((x < low) | (x > high)).sum())
+print(n_out)
+```
+
+::: {.hint exercise="ex16_outliers"}
+::: {.callout-note collapse="false"}
+## Hint
+Both fences use the multiplier 1.5.
+:::
+:::
+
+::: {.solution exercise="ex16_outliers"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+x = churn["monthly_charge"]
+q1, q3 = x.quantile([0.25, 0.75])
+iqr = q3 - q1
+low = q1 - 1.5 * iqr
+high = q3 + 1.5 * iqr
+n_out = int(((x < low) | (x > high)).sum())
+print(n_out)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex16_outliers
+#| check: true
+if 'n_out' not in globals():
+    feedback = {"correct": False, "message": 'Save the count as n_out.'}
+elif n_out != int(((churn['monthly_charge'] < churn['monthly_charge'].quantile(.25) - 1.5*(churn['monthly_charge'].quantile(.75)-churn['monthly_charge'].quantile(.25))) | (churn['monthly_charge'] > churn['monthly_charge'].quantile(.75) + 1.5*(churn['monthly_charge'].quantile(.75)-churn['monthly_charge'].quantile(.25)))).sum()):
+    feedback = {"correct": False, "message": 'n_out does not match the 1.5 x IQR rule. Check both fences.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 5: A z-score
+
+A customer pays 90 a month. Calculate the **z-score** of 90 within `monthly_charge`, using the mean and the sample standard deviation. Save it as `z`.
+
+```{pyodide}
+#| exercise: ex16_z
+#| setup: true
+import numpy as np
+import pandas as pd
+sales = pd.read_csv("data/sales-daily.csv", parse_dates=["date"])
+churn = pd.read_csv("data/customer-churn.csv")
+```
+
+```{pyodide}
+#| exercise: ex16_z
+x = churn["monthly_charge"]
+z = (90 - x.______()) / x.______()
+print(round(z, 2))
+```
+
+::: {.hint exercise="ex16_z"}
+::: {.callout-note collapse="false"}
+## Hint
+Subtract the mean, then divide by the standard deviation (`std()`).
+:::
+:::
+
+::: {.solution exercise="ex16_z"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+x = churn["monthly_charge"]
+z = (90 - x.mean()) / x.std()
+print(round(z, 2))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex16_z
+#| check: true
+if 'z' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as z.'}
+elif abs(z - (90 - churn['monthly_charge'].mean()) / churn['monthly_charge'].std()) > 1e-9:
+    feedback = {"correct": False, "message": 'z is (90 - mean) / std. Use the sample SD from std().'}
+else:
+    feedback = {"correct": True, "message": 'Correct. 90 is about 2 SDs above average, which is unusual but not extreme.'}
+feedback
+```
+
+### Exercise 6: A rate by group
+
+Calculate the churn rate for each **region** in `churn`. Save it as `region_rate`, a Series with one value per region.
+
+```{pyodide}
+#| exercise: ex16_rate
+#| setup: true
+import numpy as np
+import pandas as pd
+sales = pd.read_csv("data/sales-daily.csv", parse_dates=["date"])
+churn = pd.read_csv("data/customer-churn.csv")
+```
+
+```{pyodide}
+#| exercise: ex16_rate
+region_rate = churn.groupby(______)[______].mean()
+region_rate.round(3)
+```
+
+::: {.hint exercise="ex16_rate"}
+::: {.callout-note collapse="false"}
+## Hint
+Group by `"region"` and take the mean of `"churned"` (a 0/1 column).
+:::
+:::
+
+::: {.solution exercise="ex16_rate"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+region_rate = churn.groupby("region")["churned"].mean()
+region_rate.round(3)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex16_rate
+#| check: true
+if 'region_rate' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as region_rate.'}
+elif region_rate.round(6).to_dict() != churn.groupby('region')['churned'].mean().round(6).to_dict():
+    feedback = {"correct": False, "message": 'region_rate should be the mean of churned for each region.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+## Your turn
+
+1. Which `contract` type has the **highest median** `tenure_months`? Is that surprising?
+2. Find the month with the highest total revenue in `sales` (revenue = `units_sold * unit_price`). Use `sales["date"].dt.to_period("M")`.
+3. Compare average `units_sold` on promotion days (`promo == 1`) and non-promotion days, **within each shop**. Does the promotion lift sales in every shop? What would you want to know before claiming the promotion caused it?
+
+```{pyodide}
+# Your code here
+
+```
+
+## Common mistakes
+
+- **Reporting only the mean.** Give the median and a spread measure as well, especially for skewed data.
+- **Comparing means of groups with different spread without looking.** Show the spread too.
+- **Calling every outlier an error.** Look at it first.
+- **Population versus sample SD.** pandas `std()` divides by n - 1 (sample). NumPy `np.std()` divides by n unless you pass `ddof=1`. They differ slightly, and the difference matters for small samples.
+- **Treating a mean of 0/1 as a mean of values.** It is a proportion. Say "13% churned".
+- **Averaging averages.** The mean of shop means is not the overall mean when shops differ in size.
+
+## Summary
+
+- Centre: mean (sensitive to extremes), median (robust), mode (most common).
+- Spread: SD, range, quantiles and IQR. `describe()` gives most of them.
+- Shape: draw a histogram. Right skew has mean above median. The 1.5 x IQR rule flags outliers to check.
+- Z-scores put values on a common scale: `(x - mean) / sd`.
+- The mean of a 0/1 column is a rate. Correlation measures straight-line association.
+
+**Tomorrow:** inference. How sure can you be that a difference you see in a sample is real?
+
+## Further reading
+
+- [Think Stats, 2nd edition](https://greenteapress.com/wp/think-stats-2e/), free online book by Allen Downey.
+- [pandas: descriptive statistics](https://pandas.pydata.org/docs/user_guide/basics.html#descriptive-statistics).

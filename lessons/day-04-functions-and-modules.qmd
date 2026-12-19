@@ -1,0 +1,503 @@
+---
+title: "Day 4: Functions and modules"
+subtitle: "Package your code so you can reuse it, and borrow code from Python's standard library"
+engine: markdown
+pyodide:
+---
+
+::: {.lesson-meta}
+**Level:** Foundations · **Time:** about 2.5 hours · **Needs:** [Day 3](day-03-collections.qmd)
+:::
+
+## Objectives
+
+By the end of today you will be able to:
+
+1. Write functions with parameters, default values and return values.
+2. Explain the difference between `print()` and `return`.
+3. Understand local and global scope.
+4. Use `lambda`, `sorted(key=)`, `zip()` and `enumerate()`.
+5. Import modules from the standard library, such as `statistics` and `math`.
+
+## Why functions
+
+If you copy and paste the same five lines three times, you have three places to fix when something changes. A **function** gives those lines a name, so you write them once and call them as often as you like. Every library you will use in this course, from NumPy to scikit-learn, is a collection of functions.
+
+## Defining a function
+
+Use `def`, a name, brackets with **parameters**, a colon, and an indented body. `return` sends a value back.
+
+```{pyodide}
+def bmi(weight_kg, height_m):
+    return weight_kg / height_m ** 2
+
+print(bmi(70, 1.75))
+print(bmi(weight_kg=55, height_m=1.6))   # named arguments
+```
+
+Defining a function does not run it. Calling it with values (the **arguments**) does. You can pass arguments by position or by name. Names make calls easier to read.
+
+### `return` or `print`?
+
+`print()` shows something on the screen. `return` hands a value back to the code that called the function, so you can use it in the next step. A function with no `return` gives back `None`.
+
+```{pyodide}
+def add_print(a, b):
+    print(a + b)
+
+def add_return(a, b):
+    return a + b
+
+x = add_print(2, 3)
+y = add_return(2, 3)
+print(x, y)
+```
+
+`x` is `None` because `add_print` printed the answer but returned nothing. In data work you almost always want `return`.
+
+### Default values
+
+Give a parameter a default and callers can leave it out:
+
+```{pyodide}
+def percent(part, whole, decimals=1):
+    return round(part / whole * 100, decimals)
+
+print(percent(1, 3))
+print(percent(1, 3, decimals=0))
+```
+
+Parameters with defaults go **after** parameters without them.
+
+### Documenting a function
+
+A **docstring** is a string on the first line of the body. `help()` shows it, and other people (including you in six months) will thank you.
+
+```{pyodide}
+def percent(part, whole, decimals=1):
+    """Return part as a percentage of whole, rounded to `decimals` places."""
+    return round(part / whole * 100, decimals)
+
+help(percent)
+```
+
+### Returning several values
+
+Return a tuple, then unpack it:
+
+```{pyodide}
+def summarise(values):
+    return min(values), max(values), sum(values) / len(values)
+
+low, high, mean = summarise([4, 8, 15, 16, 23, 42])
+print(low, high, mean)
+```
+
+## Scope
+
+Variables created inside a function are **local**. They exist only while the function runs.
+
+```{pyodide}
+def double(n):
+    result = n * 2
+    return result
+
+print(double(4))
+```
+
+```{pyodide}
+# Error expected
+print(result)
+```
+
+A function can **read** a variable from outside, but it is cleaner to pass what it needs as parameters. This makes a function easy to test and reuse.
+
+## Small helpers: `lambda`, `zip`, `enumerate`
+
+A **lambda** is a tiny function written on one line. It is most useful as a sort key:
+
+```{pyodide}
+households = [
+    {"id": "HH001", "income": 120000},
+    {"id": "HH002", "income": 80000},
+    {"id": "HH003", "income": 350000},
+]
+
+ranked = sorted(households, key=lambda h: h["income"], reverse=True)
+[h["id"] for h in ranked]
+```
+
+`zip()` walks through several lists together, and `enumerate()` gives you a counter:
+
+```{pyodide}
+districts = ["Gulu", "Arua", "Mbale"]
+populations = [443733, 782077, 488960]
+
+for district, pop in zip(districts, populations):
+    print(district, pop)
+
+for i, district in enumerate(districts, start=1):
+    print(i, district)
+
+dict(zip(districts, populations))
+```
+
+## Modules and the standard library
+
+A **module** is a file of ready-made code. `import` makes it available. Python ships with many modules, called the **standard library**, so you rarely start from nothing.
+
+```{pyodide}
+import math
+import statistics
+
+print(math.sqrt(144), math.pi)
+print(math.ceil(2.1), math.floor(2.9))
+
+incomes = [120000, 80000, 350000, 95000, 410000]
+print(statistics.mean(incomes))
+print(statistics.median(incomes))
+print(round(statistics.stdev(incomes)))
+```
+
+You can also import one name directly, or give a module a short alias. You will see `import pandas as pd` in nearly every data science script:
+
+```{pyodide}
+from statistics import mean
+from collections import Counter
+import random as rnd
+
+crops = ["maize", "beans", "maize", "cassava", "maize"]
+print(Counter(crops))
+print(Counter(crops).most_common(1))
+
+rnd.seed(42)                 # a seed makes "random" results repeatable
+print(rnd.sample(range(1, 50), 5))
+```
+
+::: {.callout-tip}
+## Where to find modules
+The [standard library reference](https://docs.python.org/3/library/) lists every module. Other libraries, like pandas, are installed separately. In this course the page header lists the extra packages each lesson needs, and the browser installs them for you.
+:::
+
+## Testing a function with `assert`
+
+`assert` stops with an error if a statement is false. It is the simplest way to test your own function:
+
+```{pyodide}
+assert percent(1, 4) == 25.0
+assert percent(1, 3, decimals=0) == 33.0
+print("All checks passed")
+```
+
+## Exercises
+
+### Exercise 1: Write a function
+
+Write a function `bmi(weight_kg, height_m)` that returns the body mass index (weight divided by height squared) **rounded to 1 decimal place**.
+
+```{pyodide}
+#| exercise: ex4_bmi
+def bmi(weight_kg, height_m):
+    ______
+
+bmi(70, 1.75)
+```
+
+::: {.hint exercise="ex4_bmi"}
+::: {.callout-note collapse="false"}
+## Hint
+Return `round(weight_kg / height_m ** 2, 1)`.
+:::
+:::
+
+::: {.solution exercise="ex4_bmi"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+def bmi(weight_kg, height_m):
+    return round(weight_kg / height_m ** 2, 1)
+
+bmi(70, 1.75)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex4_bmi
+#| check: true
+if 'bmi' not in globals() or not callable(bmi):
+    feedback = {"correct": False, "message": 'Define a function called bmi.'}
+elif bmi(70, 1.75) != 22.9:
+    feedback = {"correct": False, "message": 'bmi(70, 1.75) should return 22.9. Did you use return and round to 1 decimal place?'}
+elif bmi(50, 1.6) != 19.5:
+    feedback = {"correct": False, "message": 'bmi(50, 1.6) should return 19.5.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 2: A parameter with a default
+
+Write `percent_change(old, new, decimals=1)` that returns the percentage change from `old` to `new`, rounded to `decimals` places. For example, going from 80 to 100 is a change of 25.0.
+
+```{pyodide}
+#| exercise: ex4_default
+def percent_change(old, new, decimals=1):
+    ______
+```
+
+::: {.hint exercise="ex4_default"}
+::: {.callout-note collapse="false"}
+## Hint
+The change is `(new - old) / old * 100`. Wrap it in `round(..., decimals)`.
+:::
+:::
+
+::: {.solution exercise="ex4_default"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+def percent_change(old, new, decimals=1):
+    return round((new - old) / old * 100, decimals)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex4_default
+#| check: true
+if 'percent_change' not in globals() or not callable(percent_change):
+    feedback = {"correct": False, "message": 'Define a function called percent_change.'}
+elif percent_change(80, 100) != 25.0:
+    feedback = {"correct": False, "message": 'percent_change(80, 100) should be 25.0.'}
+elif percent_change(100, 90) != -10.0:
+    feedback = {"correct": False, "message": 'A fall should be negative: percent_change(100, 90) is -10.0.'}
+elif percent_change(3, 4, decimals=3) != 33.333:
+    feedback = {"correct": False, "message": 'decimals should control the rounding: percent_change(3, 4, decimals=3) is 33.333.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 3: Return several values
+
+Write `describe(values)` that returns a tuple of three numbers: the smallest value, the largest value and the **range** (largest minus smallest).
+
+```{pyodide}
+#| exercise: ex4_multi
+def describe(values):
+    ______
+```
+
+::: {.hint exercise="ex4_multi"}
+::: {.callout-note collapse="false"}
+## Hint
+Return three things separated by commas: `min(values), max(values), max(values) - min(values)`.
+:::
+:::
+
+::: {.solution exercise="ex4_multi"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+def describe(values):
+    return min(values), max(values), max(values) - min(values)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex4_multi
+#| check: true
+if 'describe' not in globals() or not callable(describe):
+    feedback = {"correct": False, "message": 'Define a function called describe.'}
+elif describe([4, 9, 2, 7]) != (2, 9, 7):
+    feedback = {"correct": False, "message": 'describe([4, 9, 2, 7]) should return (2, 9, 7).'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 4: Sort records with a lambda
+
+`households` is a list of dictionaries. Save a new list sorted by `"income"` from **highest to lowest** as `ranked`.
+
+```{pyodide}
+#| exercise: ex4_sort
+#| setup: true
+households = [
+    {"id": "HH001", "income": 120000},
+    {"id": "HH002", "income": 80000},
+    {"id": "HH003", "income": 350000},
+    {"id": "HH004", "income": 95000},
+]
+```
+
+```{pyodide}
+#| exercise: ex4_sort
+ranked = sorted(households, key=lambda h: ______, reverse=______)
+[h["id"] for h in ranked]
+```
+
+::: {.hint exercise="ex4_sort"}
+::: {.callout-note collapse="false"}
+## Hint
+The key is `h["income"]`. Use `reverse=True` for largest first.
+:::
+:::
+
+::: {.solution exercise="ex4_sort"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+ranked = sorted(households, key=lambda h: h["income"], reverse=True)
+[h["id"] for h in ranked]
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex4_sort
+#| check: true
+if 'ranked' not in globals():
+    feedback = {"correct": False, "message": 'Save the sorted list as ranked.'}
+elif [h['id'] for h in ranked] != ['HH003', 'HH001', 'HH004', 'HH002']:
+    feedback = {"correct": False, "message": 'Expected the order HH003, HH001, HH004, HH002 (highest income first).'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 5: Pair two lists
+
+Combine `districts` and `populations` into a dictionary called `pop_by_district`, where each district name is a key and its population is the value.
+
+```{pyodide}
+#| exercise: ex4_zip
+#| setup: true
+districts = ["Gulu", "Arua", "Mbale"]
+populations = [443733, 782077, 488960]
+```
+
+```{pyodide}
+#| exercise: ex4_zip
+pop_by_district = dict(______(districts, populations))
+pop_by_district
+```
+
+::: {.hint exercise="ex4_zip"}
+::: {.callout-note collapse="false"}
+## Hint
+`zip(districts, populations)` pairs them up. `dict()` turns the pairs into a dictionary.
+:::
+:::
+
+::: {.solution exercise="ex4_zip"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+pop_by_district = dict(zip(districts, populations))
+pop_by_district
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex4_zip
+#| check: true
+if 'pop_by_district' not in globals():
+    feedback = {"correct": False, "message": 'Save the dictionary as pop_by_district.'}
+elif pop_by_district != {'Gulu': 443733, 'Arua': 782077, 'Mbale': 488960}:
+    feedback = {"correct": False, "message": 'Each district should map to its population. Use dict(zip(...)).'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 6: Use the standard library
+
+Use the `statistics` module to save the **mean** and the **median** of `incomes` as `mean_income` and `median_income`.
+
+```{pyodide}
+#| exercise: ex4_module
+#| setup: true
+incomes = [120000, 80000, 350000, 95000, 410000]
+```
+
+```{pyodide}
+#| exercise: ex4_module
+import statistics
+
+mean_income = statistics.______(incomes)
+median_income = statistics.______(incomes)
+print(mean_income, median_income)
+```
+
+::: {.hint exercise="ex4_module"}
+::: {.callout-note collapse="false"}
+## Hint
+The functions are called `mean` and `median`.
+:::
+:::
+
+::: {.solution exercise="ex4_module"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+import statistics
+
+mean_income = statistics.mean(incomes)
+median_income = statistics.median(incomes)
+print(mean_income, median_income)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex4_module
+#| check: true
+if not all(n in globals() for n in ('mean_income', 'median_income')):
+    feedback = {"correct": False, "message": 'Create mean_income and median_income.'}
+elif mean_income != 211000:
+    feedback = {"correct": False, "message": 'The mean is 211000.'}
+elif median_income != 120000:
+    feedback = {"correct": False, "message": 'The median is 120000 (the middle value once sorted).'}
+else:
+    feedback = {"correct": True, "message": 'Correct. One very high income pulls the mean well above the median.'}
+feedback
+```
+
+## Your turn
+
+Write a function `summary(values)` that returns a dictionary with the keys `"n"`, `"mean"`, `"median"`, `"min"` and `"max"`. Test it on two different lists, and add an `assert` that checks one value you can work out by hand.
+
+Extension: add a parameter `decimals=2` and round the mean to that many places.
+
+```{pyodide}
+# Your code here
+
+```
+
+## Common mistakes
+
+- **Forgetting `return`.** The function runs but gives back `None`.
+- **Calling a function without brackets.** `bmi` is the function. `bmi(70, 1.75)` calls it.
+- **Printing instead of returning.** You cannot use a printed value in the next step.
+- **Changing a list passed into a function.** `values.sort()` changes the caller's list. Use `sorted(values)` to leave it alone.
+- **A mutable default.** `def f(x, items=[])` shares one list between calls. Use `items=None` and create the list inside.
+- **Naming a variable after a function.** `sum = 10` hides the built-in `sum()`. Pick another name.
+
+## Summary
+
+- `def name(parameters):` defines a function. `return` hands a value back.
+- Use defaults for optional settings, named arguments for clarity, and docstrings for help.
+- Variables made inside a function are local.
+- `sorted(key=lambda ...)`, `zip()` and `enumerate()` make loops shorter.
+- `import` brings in modules. `statistics`, `math`, `random` and `collections` are always available.
+
+**Tomorrow:** you will read and write files, handle errors, and answer a real question about a CSV using only core Python.
+
+## Further reading
+
+- [The Python tutorial: defining functions](https://docs.python.org/3/tutorial/controlflow.html#defining-functions).
+- [The Python standard library](https://docs.python.org/3/library/index.html).

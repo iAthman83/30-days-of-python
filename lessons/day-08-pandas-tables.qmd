@@ -1,0 +1,539 @@
+---
+title: "Day 8: pandas I, tables"
+subtitle: "Load a CSV, look inside it, and pick out the rows and columns you need"
+engine: markdown
+pyodide:
+  packages:
+    - pandas
+  resources:
+    - ../data/penguins.csv
+    - ../data/household-survey.csv
+---
+
+::: {.lesson-meta}
+**Level:** Data wrangling · **Time:** about 3 hours · **Needs:** [Day 7](day-07-numpy.qmd) · **Packages:** pandas · **Data:** `data/penguins.csv`, `data/household-survey.csv`
+:::
+
+## Objectives
+
+By the end of today you will be able to:
+
+1. Explain what a Series and a DataFrame are.
+2. Load a CSV with `pd.read_csv()` and inspect it with `shape`, `info()`, `describe()` and `head()`.
+3. Select columns and rows with `[]`, `.loc` and `.iloc`.
+4. Filter rows with conditions, `isin()` and `query()`.
+5. Sort, count values and rename or drop columns.
+
+## What is pandas?
+
+**pandas** is the main Python library for tables of data. If NumPy gives you arrays of numbers, pandas gives you arrays with **labels**: column names, row labels, dates, text. It is the closest thing Python has to a spreadsheet you can program.
+
+```{pyodide}
+import pandas as pd
+print(pd.__version__)
+```
+
+This course uses **pandas 3**. It stores text in a dedicated `str` type and uses *copy-on-write*, which means that changing a new table never changes the one it came from. You will see why that is helpful below.
+
+## Series and DataFrames
+
+A **Series** is one labelled column. A **DataFrame** is a table of Series that share the same row labels.
+
+```{pyodide}
+s = pd.Series([120000, 80000, 350000], index=["HH001", "HH002", "HH003"], name="income")
+print(s)
+print(s["HH002"], s.mean())
+```
+
+```{pyodide}
+df = pd.DataFrame({
+    "district": ["Gulu", "Arua", "Gulu"],
+    "size": [6, 4, 8],
+    "has_water": [True, False, True],
+})
+df
+```
+
+## Loading a CSV
+
+`pd.read_csv()` reads a file and works out the types for you. This is the penguins dataset: measurements of 344 penguins from three species.
+
+```{pyodide}
+penguins = pd.read_csv("data/penguins.csv")
+penguins.head()
+```
+
+Compare this with Day 5. One line replaced about ten, and every column already has the right type.
+
+### Looking inside
+
+Always inspect a new dataset before you do anything else. These are the five checks to run first:
+
+```{pyodide}
+print(penguins.shape)          # (rows, columns)
+print(penguins.columns.tolist())
+penguins.info()                # names, non-missing counts, types, memory
+```
+
+```{pyodide}
+penguins.describe()            # summary of the numeric columns
+```
+
+```{pyodide}
+penguins.tail(3)               # the last rows
+```
+
+`info()` shows `344 entries` but fewer **non-null** values in some columns. Those gaps are missing values, written `NaN`. You will deal with them on Day 9.
+
+Text columns have the type `str`. Their values are strings, and missing text is also `NaN`.
+
+## Selecting columns
+
+Use square brackets with a column name to get a Series, or with a **list** of names to get a DataFrame:
+
+```{pyodide}
+print(penguins["species"].head(3))
+penguins[["species", "island", "body_mass_g"]].head(3)
+```
+
+::: {.callout-note}
+## Coming from Excel?
+A column is selected by **name**, not by letter. `penguins["body_mass_g"]` is the same as clicking the column header, and `penguins[["species", "island"]]` is like hiding every other column.
+:::
+
+## Selecting rows: `.loc` and `.iloc`
+
+- `.iloc[row, column]` selects by **position** (0, 1, 2, ...). Slices stop before the end, as in lists.
+- `.loc[row, column]` selects by **label**. Slices include the end.
+
+```{pyodide}
+print(penguins.iloc[0])                      # the first row, as a Series
+penguins.iloc[0:3, 0:3]                      # first 3 rows, first 3 columns
+```
+
+```{pyodide}
+penguins.loc[0:2, ["species", "body_mass_g"]]  # labels 0, 1 and 2, two named columns
+```
+
+The row labels here happen to be 0, 1, 2 and so on, so both look alike. They diverge once you filter or sort, because the labels travel with the rows.
+
+## Filtering rows
+
+Put a condition inside the square brackets. The condition produces a True/False mask, as in NumPy, and only the `True` rows stay:
+
+```{pyodide}
+gentoo = penguins[penguins["species"] == "Gentoo"]
+print(gentoo.shape)
+gentoo.head(3)
+```
+
+Combine conditions with `&` (and), `|` (or) and `~` (not), and wrap **each** condition in brackets:
+
+```{pyodide}
+big_adelie = penguins[(penguins["species"] == "Adelie") & (penguins["body_mass_g"] > 4000)]
+print(len(big_adelie))
+```
+
+Useful filters for common jobs:
+
+```{pyodide}
+on_two = penguins[penguins["island"].isin(["Biscoe", "Torgersen"])]
+mid_mass = penguins[penguins["body_mass_g"].between(3500, 4000)]
+has_sex = penguins[penguins["sex"].notna()]
+print(len(on_two), len(mid_mass), len(has_sex))
+```
+
+`query()` writes the same filter as a string, which reads well for several conditions:
+
+```{pyodide}
+penguins.query("species == 'Gentoo' and body_mass_g > 5500 and sex == 'female'")
+```
+
+## Sorting and counting
+
+`sort_values()` sorts by one or more columns. `value_counts()` counts how often each value appears:
+
+```{pyodide}
+heaviest = penguins.sort_values("body_mass_g", ascending=False)
+print(heaviest[["species", "island", "body_mass_g"]].head(3))
+
+print(penguins["species"].value_counts())
+print(penguins["island"].nunique(), penguins["island"].unique())
+```
+
+## Adding, renaming and dropping columns
+
+A new column is one assignment. Operations are vectorised, as in NumPy:
+
+```{pyodide}
+p2 = penguins.copy()
+p2["body_mass_kg"] = p2["body_mass_g"] / 1000
+p2 = p2.rename(columns={"body_mass_g": "mass_g"})
+p2 = p2.drop(columns=["year"])
+p2.head(3)
+```
+
+::: {.callout-tip}
+## Copy-on-write makes this safe
+In pandas 3, `p2 = penguins[...]` followed by `p2["x"] = ...` changes **only** `p2`. The original `penguins` is never touched. In older pandas you would sometimes get a confusing `SettingWithCopyWarning`. It is gone. The rule to remember: do not write `df[df["a"] > 1]["b"] = 5` (chained assignment). Use `.loc` to change values:
+
+```python
+df.loc[df["a"] > 1, "b"] = 5
+```
+:::
+
+## A table from the household survey
+
+The same steps work on any CSV:
+
+```{pyodide}
+hh = pd.read_csv("data/household-survey.csv")
+print(hh.shape)
+print(hh.dtypes)
+hh.head(3)
+```
+
+`interview_date` is a `str` column, because pandas does not guess dates. You will convert it to a real date on Day 9.
+
+## Exercises
+
+The `penguins` table is loaded for you in each exercise.
+
+### Exercise 1: Load and inspect
+
+Load `data/penguins.csv` into a DataFrame called `penguins`, then save its number of rows as `n_rows` and its column names as `cols`.
+
+```{pyodide}
+#| exercise: ex8_load
+import pandas as pd
+
+penguins = pd.______("data/penguins.csv")
+n_rows = penguins.shape[______]
+cols = penguins.columns.______()
+print(n_rows, cols)
+```
+
+::: {.hint exercise="ex8_load"}
+::: {.callout-note collapse="false"}
+## Hint
+Use `pd.read_csv`. `shape` is `(rows, columns)`, so the rows are `shape[0]`. `columns.tolist()` gives a list.
+:::
+:::
+
+::: {.solution exercise="ex8_load"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+import pandas as pd
+
+penguins = pd.read_csv("data/penguins.csv")
+n_rows = penguins.shape[0]
+cols = penguins.columns.tolist()
+print(n_rows, cols)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex8_load
+#| check: true
+if 'penguins' not in globals():
+    feedback = {"correct": False, "message": 'Load the file into penguins.'}
+elif n_rows != 344:
+    feedback = {"correct": False, "message": 'There are 344 rows. shape[0] is the number of rows.'}
+elif cols != ['species', 'island', 'bill_length_mm', 'bill_depth_mm', 'flipper_length_mm', 'body_mass_g', 'sex', 'year']:
+    feedback = {"correct": False, "message": 'cols should be the list of column names.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 2: Select columns
+
+Save a DataFrame with only the columns `species`, `island` and `flipper_length_mm` as `subset`.
+
+```{pyodide}
+#| exercise: ex8_select
+#| setup: true
+import pandas as pd
+penguins = pd.read_csv("data/penguins.csv")
+```
+
+```{pyodide}
+#| exercise: ex8_select
+subset = penguins[______]
+subset.head()
+```
+
+::: {.hint exercise="ex8_select"}
+::: {.callout-note collapse="false"}
+## Hint
+Use a list of names inside the brackets: `penguins[["species", ...]]`.
+:::
+:::
+
+::: {.solution exercise="ex8_select"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+subset = penguins[["species", "island", "flipper_length_mm"]]
+subset.head()
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex8_select
+#| check: true
+if 'subset' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as subset.'}
+elif list(subset.columns) != ['species', 'island', 'flipper_length_mm']:
+    feedback = {"correct": False, "message": 'Select exactly species, island and flipper_length_mm, in that order. Use double square brackets.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 3: Filter rows
+
+Keep the **Gentoo** penguins that weigh **more than 5,500 g**. Save them as `heavy_gentoo`.
+
+```{pyodide}
+#| exercise: ex8_filter
+#| setup: true
+import pandas as pd
+penguins = pd.read_csv("data/penguins.csv")
+```
+
+```{pyodide}
+#| exercise: ex8_filter
+heavy_gentoo = penguins[(penguins["species"] == ______) & (penguins["body_mass_g"] ______ 5500)]
+len(heavy_gentoo)
+```
+
+::: {.hint exercise="ex8_filter"}
+::: {.callout-note collapse="false"}
+## Hint
+Two conditions joined by `&`, each in brackets: `species == "Gentoo"` and `body_mass_g > 5500`.
+:::
+:::
+
+::: {.solution exercise="ex8_filter"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+heavy_gentoo = penguins[(penguins["species"] == "Gentoo") & (penguins["body_mass_g"] > 5500)]
+len(heavy_gentoo)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex8_filter
+#| check: true
+if 'heavy_gentoo' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as heavy_gentoo.'}
+elif (heavy_gentoo['species'] != 'Gentoo').any():
+    feedback = {"correct": False, "message": 'Keep only Gentoo penguins.'}
+elif (heavy_gentoo['body_mass_g'] <= 5500).any():
+    feedback = {"correct": False, "message": 'Keep only penguins heavier than 5500 g.'}
+elif len(heavy_gentoo) != int(((penguins['species'] == 'Gentoo') & (penguins['body_mass_g'] > 5500)).sum()):
+    feedback = {"correct": False, "message": 'You are missing some of the matching rows. Did you use & between the two conditions?'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 4: Sort
+
+Find the **five lightest** penguins. Save a DataFrame with the columns `species` and `body_mass_g` for those five as `lightest`. (Missing masses go to the end when sorting, so you do not need to remove them.)
+
+```{pyodide}
+#| exercise: ex8_sort
+#| setup: true
+import pandas as pd
+penguins = pd.read_csv("data/penguins.csv")
+```
+
+```{pyodide}
+#| exercise: ex8_sort
+lightest = (
+    penguins
+    .sort_values(______)
+    .head(______)[["species", "body_mass_g"]]
+)
+lightest
+```
+
+::: {.hint exercise="ex8_sort"}
+::: {.callout-note collapse="false"}
+## Hint
+Sort by `"body_mass_g"` (smallest first is the default), then keep `head(5)`.
+:::
+:::
+
+::: {.solution exercise="ex8_sort"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+lightest = (
+    penguins
+    .sort_values("body_mass_g")
+    .head(5)[["species", "body_mass_g"]]
+)
+lightest
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex8_sort
+#| check: true
+if 'lightest' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as lightest.'}
+elif len(lightest) != 5:
+    feedback = {"correct": False, "message": 'lightest should have 5 rows.'}
+elif list(lightest.columns) != ['species', 'body_mass_g']:
+    feedback = {"correct": False, "message": 'Keep only species and body_mass_g.'}
+elif lightest['body_mass_g'].tolist() != sorted(penguins['body_mass_g'].dropna())[:5]:
+    feedback = {"correct": False, "message": 'These are not the five lightest. Sort ascending by body_mass_g.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 5: Count values
+
+How many penguins were seen on each island? Save the counts as `island_counts`.
+
+```{pyodide}
+#| exercise: ex8_counts
+#| setup: true
+import pandas as pd
+penguins = pd.read_csv("data/penguins.csv")
+```
+
+```{pyodide}
+#| exercise: ex8_counts
+island_counts = penguins[______].value_counts()
+island_counts
+```
+
+::: {.hint exercise="ex8_counts"}
+::: {.callout-note collapse="false"}
+## Hint
+Select the `"island"` column, then call `.value_counts()`.
+:::
+:::
+
+::: {.solution exercise="ex8_counts"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+island_counts = penguins["island"].value_counts()
+island_counts
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex8_counts
+#| check: true
+if 'island_counts' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as island_counts.'}
+elif island_counts.to_dict() != {'Biscoe': 168, 'Dream': 124, 'Torgersen': 52}:
+    feedback = {"correct": False, "message": 'Expected Biscoe 168, Dream 124, Torgersen 52.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 6: Several conditions at once
+
+Keep the **female** penguins from the islands **Biscoe** or **Dream**. Save them as `females`. Use `isin()` for the islands.
+
+```{pyodide}
+#| exercise: ex8_isin
+#| setup: true
+import pandas as pd
+penguins = pd.read_csv("data/penguins.csv")
+```
+
+```{pyodide}
+#| exercise: ex8_isin
+females = penguins[penguins["island"].______(["Biscoe", "Dream"]) & (penguins["sex"] == ______)]
+len(females)
+```
+
+::: {.hint exercise="ex8_isin"}
+::: {.callout-note collapse="false"}
+## Hint
+The filter is `penguins["island"].isin([...])` joined with `&` to `penguins["sex"] == "female"`.
+:::
+:::
+
+::: {.solution exercise="ex8_isin"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+females = penguins[penguins["island"].isin(["Biscoe", "Dream"]) & (penguins["sex"] == "female")]
+len(females)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex8_isin
+#| check: true
+if 'females' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as females.'}
+elif (females['sex'] != 'female').any():
+    feedback = {"correct": False, "message": 'Keep only female penguins.'}
+elif not females['island'].isin(['Biscoe', 'Dream']).all():
+    feedback = {"correct": False, "message": 'Keep only the islands Biscoe and Dream.'}
+elif len(females) != 141:
+    feedback = {"correct": False, "message": 'There should be 141 matching penguins. Check both conditions.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+## Your turn
+
+Use the `hh` household survey table (run the cells above first, or load it yourself) and answer:
+
+1. How many households are in **Gulu**, and what is their average household size?
+2. Which five households have the highest `monthly_income_ugx`? Show `household_id`, `district` and the income.
+3. How many households have **no** income recorded? (`isna()` and `sum()` help.)
+4. What share of the households have water access? (`(hh["has_water"] == "yes").mean()`.)
+
+```{pyodide}
+import pandas as pd
+hh = pd.read_csv("data/household-survey.csv")
+# Your code here
+
+```
+
+## Common mistakes
+
+- **One pair of brackets for several columns.** `df["a", "b"]` fails. Use `df[["a", "b"]]`.
+- **`and` instead of `&`.** Write `(df["a"] > 1) & (df["b"] < 5)`, with brackets.
+- **Forgetting that filters return new tables.** `penguins[penguins["species"] == "Gentoo"]` shows the result but changes nothing. Save it: `gentoo = ...`.
+- **Chained assignment.** Never write `df[df["a"] > 1]["b"] = 0`. Use `df.loc[df["a"] > 1, "b"] = 0`.
+- **Confusing `.loc` and `.iloc`.** `.loc` uses labels and includes the end of a slice. `.iloc` uses positions and excludes it.
+- **Not looking at the data first.** Run `shape`, `info()` and `head()` before anything else.
+
+## Summary
+
+- A DataFrame is a table of columns; each column is a Series.
+- `pd.read_csv()` loads a file. Inspect it with `shape`, `info()`, `describe()` and `head()`.
+- `df["col"]` selects a column; `df[["a", "b"]]` selects several. `.loc` selects by label and `.iloc` by position.
+- Filter with a condition in brackets, joined with `&`, `|` and `~`. `isin()`, `between()`, `notna()` and `query()` cover most cases.
+- `sort_values()`, `value_counts()`, `rename()` and `drop()` reshape what you see. In pandas 3, copies are safe by default.
+
+**Tomorrow:** you will clean data, which is where most of a real project's time goes: missing values, wrong types, messy text and dates.
+
+## Further reading
+
+- [pandas: 10 minutes to pandas](https://pandas.pydata.org/docs/user_guide/10min.html).
+- [Python for Data Analysis, 3rd edition, chapters 5 and 6](https://wesmckinney.com/book/) (free online).

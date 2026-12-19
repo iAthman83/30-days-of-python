@@ -1,0 +1,798 @@
+---
+title: "Day 13: Project 2, Clean, join and summarise"
+subtitle: "Take a messy survey file, fix every problem, join it to a second table and prove your answers in pandas and SQL"
+engine: markdown
+pyodide:
+  packages:
+    - pandas
+    - duckdb
+  resources:
+    - ../data/survey-messy.csv
+    - ../data/district-info.csv
+    - ../data/household-survey.csv
+---
+
+::: {.lesson-meta}
+**Level:** Data wrangling · **Time:** about 3.5 hours · **Needs:** [Days 7–12](day-07-numpy.qmd) · **Packages:** pandas, duckdb · **Data:** `data/survey-messy.csv`, `data/district-info.csv`
+:::
+
+## Objectives
+
+By the end of today you will be able to:
+
+1. Plan a cleaning job by listing every problem first.
+2. Write one small function per cleaning step and chain them with `.pipe()`.
+3. Parse numbers, text and dates that arrive in several formats.
+4. Join a lookup table safely and report unmatched rows.
+5. Check the same answer in pandas and in SQL.
+
+## The brief
+
+The field team has sent a **new export** of the household survey, `survey-messy.csv`. It came from a data-entry form with no validation, so it is full of problems. A district office wants a clean summary table: for each district, the number of households, the median income and the share with water access, together with the region.
+
+Your job is to turn the mess into trustworthy numbers, and to leave a trail that someone else can check. You will build it as small functions (the same idea as Project 1) and chain them.
+
+::: {.callout-tip}
+## A way of working
+Cleaning is easier when you **list the problems first**, fix one at a time, and check each fix. Each step below has a checker. The checkers compare your cleaned data with the true values the file was damaged from, so a pass means you really fixed it.
+:::
+
+## Step 0: Find the problems
+
+Never clean what you have not looked at. Run this and study the output:
+
+```{pyodide}
+import pandas as pd
+import duckdb
+
+raw = pd.read_csv("data/survey-messy.csv")
+districts = pd.read_csv("data/district-info.csv")
+
+print(raw.shape)
+print(raw.dtypes)
+raw.head(8)
+```
+
+Now look column by column:
+
+```{pyodide}
+print(raw["district"].value_counts())
+print(raw["has_water"].value_counts())
+print(raw["household_size"].unique())
+print(raw["interview_date"].head(6).tolist())
+print(raw["monthly_income_ugx"].head(12).tolist())
+print(raw.duplicated().sum(), "exact duplicate rows")
+```
+
+A checklist of what you should have noticed:
+
+| Column | Problem |
+|---|---|
+| (whole table) | 3 rows appear twice |
+| `district` | spelling, capitals and spaces differ (`gulu`, `GULU`, ` Gulu `) |
+| `interview_date` | three formats, written **day first** |
+| `household_size` | a word (`three`) and a negative number |
+| `monthly_income_ugx` | commas, a `UGX` prefix, `-` and blanks for missing values, all stored as text |
+| `has_water` | `Yes`, `Y`, `y`, `no`, `n`, `No`, ... |
+| `main_crop` | leading spaces |
+
+## Step 1: Remove duplicate rows
+
+### Exercise 1: Write `drop_duplicate_rows`
+
+Write `drop_duplicate_rows(df)` that removes exact duplicate rows and renumbers the rows 0, 1, 2, ...
+
+```{pyodide}
+#| exercise: p2_dupes
+#| setup: true
+import pandas as pd
+import duckdb
+raw = pd.read_csv("data/survey-messy.csv")
+districts = pd.read_csv("data/district-info.csv")
+truth = pd.read_csv("data/household-survey.csv")
+```
+
+```{pyodide}
+#| exercise: p2_dupes
+def drop_duplicate_rows(df):
+    ______
+```
+
+::: {.hint exercise="p2_dupes"}
+::: {.callout-note collapse="false"}
+## Hint
+`df.drop_duplicates()` removes repeats. Add `.reset_index(drop=True)` to renumber.
+:::
+:::
+
+::: {.solution exercise="p2_dupes"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+def drop_duplicate_rows(df):
+    return df.drop_duplicates().reset_index(drop=True)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: p2_dupes
+#| check: true
+if 'drop_duplicate_rows' not in globals():
+    feedback = {"correct": False, "message": 'Define drop_duplicate_rows(df).'}
+elif len(drop_duplicate_rows(raw)) != 40:
+    feedback = {"correct": False, "message": 'After removing the 3 duplicates there should be 40 rows.'}
+elif drop_duplicate_rows(raw).index.tolist() != list(range(40)):
+    feedback = {"correct": False, "message": 'Renumber the rows with reset_index(drop=True).'}
+else:
+    feedback = {"correct": True, "message": 'Correct. 43 rows became 40.'}
+feedback
+```
+
+## Step 2: Clean the text columns
+
+Write `clean_text(df)`. It must return a copy of the table in which:
+
+- `district` is stripped and in title case (`Gulu`),
+- `main_crop` is stripped and in lower case,
+- `has_water` is a real **boolean**: `True` for any "yes" spelling and `False` for any "no".
+
+Hint for `has_water`: lower-case the text, take its first letter with `.str[0]`, then `map({"y": True, "n": False})`.
+
+### Exercise 2: Write `clean_text`
+
+Use `assign()` to replace the three columns.
+
+```{pyodide}
+#| exercise: p2_text
+#| setup: true
+import pandas as pd
+import duckdb
+raw = pd.read_csv("data/survey-messy.csv")
+districts = pd.read_csv("data/district-info.csv")
+truth = pd.read_csv("data/household-survey.csv")
+
+def drop_duplicate_rows(df):
+    return df.drop_duplicates().reset_index(drop=True)
+```
+
+```{pyodide}
+#| exercise: p2_text
+def clean_text(df):
+    return df.assign(
+        district=df["district"].str.______().str.______(),
+        main_crop=df["main_crop"].str.______().str.______(),
+        has_water=df["has_water"].str.strip().str.lower().str[0].map(______),
+    )
+```
+
+::: {.hint exercise="p2_text"}
+::: {.callout-note collapse="false"}
+## Hint
+Use `.str.strip().str.title()` for district and `.str.strip().str.lower()` for crop. The map is `{"y": True, "n": False}`.
+:::
+:::
+
+::: {.solution exercise="p2_text"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+def clean_text(df):
+    return df.assign(
+        district=df["district"].str.strip().str.title(),
+        main_crop=df["main_crop"].str.strip().str.lower(),
+        has_water=df["has_water"].str.strip().str.lower().str[0].map({"y": True, "n": False}),
+    )
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: p2_text
+#| check: true
+if 'clean_text' not in globals():
+    feedback = {"correct": False, "message": 'Define clean_text(df).'}
+elif sorted(clean_text(drop_duplicate_rows(raw))['district'].unique()) != ['Arua', 'Gulu', 'Hoima', 'Mbale']:
+    feedback = {"correct": False, "message": 'district should have exactly four clean values: Arua, Gulu, Hoima, Mbale.'}
+elif sorted(clean_text(drop_duplicate_rows(raw))['main_crop'].unique()) != ['beans', 'cassava', 'maize', 'sorghum']:
+    feedback = {"correct": False, "message": 'main_crop should be lower case with no spaces.'}
+elif clean_text(drop_duplicate_rows(raw))['has_water'].tolist() != (truth['has_water'] == 'yes').tolist():
+    feedback = {"correct": False, "message": 'has_water should be True or False, matching the original yes/no answers.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+## Step 3: Clean the numbers
+
+Write `clean_numbers(df)`:
+
+- `monthly_income_ugx`: remove `UGX` and commas, then convert to a number. Values that cannot be read (`-`, blank) must become `NaN`.
+- `household_size`: convert to a number. The word `three` should become 3. A **negative** size is impossible, so make it `NaN` (do not guess).
+
+::: {.callout-note}
+You cannot recover a value that was never recorded. Turning an impossible value into `NaN` is honest. Inventing a size is not.
+:::
+
+### Exercise 3: Write `clean_numbers`
+
+Strip `UGX` and commas from the income text, then use `pd.to_numeric(..., errors="coerce")`. For the size, replace the word, convert, and keep only values above 0 with `.where(size > 0)`.
+
+```{pyodide}
+#| exercise: p2_numbers
+#| setup: true
+import pandas as pd
+import duckdb
+raw = pd.read_csv("data/survey-messy.csv")
+districts = pd.read_csv("data/district-info.csv")
+truth = pd.read_csv("data/household-survey.csv")
+
+def drop_duplicate_rows(df):
+    return df.drop_duplicates().reset_index(drop=True)
+def clean_text(df):
+    return df.assign(
+        district=df["district"].str.strip().str.title(),
+        main_crop=df["main_crop"].str.strip().str.lower(),
+        has_water=df["has_water"].str.strip().str.lower().str[0].map({"y": True, "n": False}),
+    )
+```
+
+```{pyodide}
+#| exercise: p2_numbers
+def clean_numbers(df):
+    income = (
+        df["monthly_income_ugx"]
+        .str.replace("UGX", "", regex=False)
+        .str.replace(______, "", regex=False)
+        .str.strip()
+    )
+    size = pd.to_numeric(
+        df["household_size"].str.strip().str.lower().replace({"three": ______}),
+        errors="coerce",
+    )
+    return df.assign(
+        monthly_income_ugx=pd.to_numeric(income, errors="coerce"),
+        household_size=size.where(______),
+    )
+```
+
+::: {.hint exercise="p2_numbers"}
+::: {.callout-note collapse="false"}
+## Hint
+Remove the comma character `","`. Replace `"three"` with `"3"`. Keep sizes where `size > 0`.
+:::
+:::
+
+::: {.solution exercise="p2_numbers"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+def clean_numbers(df):
+    income = (
+        df["monthly_income_ugx"]
+        .str.replace("UGX", "", regex=False)
+        .str.replace(",", "", regex=False)
+        .str.strip()
+    )
+    size = pd.to_numeric(df["household_size"].str.strip().str.lower().replace({"three": "3"}), errors="coerce")
+    return df.assign(
+        monthly_income_ugx=pd.to_numeric(income, errors="coerce"),
+        household_size=size.where(size > 0),
+    )
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: p2_numbers
+#| check: true
+if 'clean_numbers' not in globals():
+    feedback = {"correct": False, "message": 'Define clean_numbers(df).'}
+elif not clean_numbers(clean_text(drop_duplicate_rows(raw)))['monthly_income_ugx'].fillna(-1).equals(truth['monthly_income_ugx'].fillna(-1).astype(float)):
+    feedback = {"correct": False, "message": 'Incomes should match the true incomes, with NaN where unreadable.'}
+elif clean_numbers(clean_text(drop_duplicate_rows(raw)))['household_size'].isna().sum() != 1:
+    feedback = {"correct": False, "message": 'Exactly one household size (the negative one) should be missing.'}
+elif clean_numbers(clean_text(drop_duplicate_rows(raw)))['household_size'].iloc[4] != 3:
+    feedback = {"correct": False, "message": "The word 'three' should become 3."}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+## Step 4: Clean the dates
+
+Dates come in three layouts: `2026-03-09`, `09/03/2026` and `09 Mar 2026`. All are written **day first**. Write `clean_dates(df)` that turns the column into real dates.
+
+A reliable method is to try each format in turn. `pd.to_datetime(..., format=..., errors="coerce")` gives `NaT` (not a time) where the format does not fit, and `.fillna()` fills those gaps from the next attempt.
+
+### Exercise 4: Write `clean_dates`
+
+Parse with the first format, then fill the gaps with the other two.
+
+```{pyodide}
+#| exercise: p2_dates
+#| setup: true
+import pandas as pd
+import duckdb
+raw = pd.read_csv("data/survey-messy.csv")
+districts = pd.read_csv("data/district-info.csv")
+truth = pd.read_csv("data/household-survey.csv")
+
+def drop_duplicate_rows(df):
+    return df.drop_duplicates().reset_index(drop=True)
+```
+
+```{pyodide}
+#| exercise: p2_dates
+def clean_dates(df):
+    d = df["interview_date"]
+    parsed = pd.to_datetime(d, format="%Y-%m-%d", errors="coerce")
+    for fmt in [______, ______]:
+        parsed = parsed.fillna(pd.to_datetime(d, format=fmt, errors="coerce"))
+    return df.assign(interview_date=parsed)
+```
+
+::: {.hint exercise="p2_dates"}
+::: {.callout-note collapse="false"}
+## Hint
+The other two formats are `"%d/%m/%Y"` and `"%d %b %Y"`.
+:::
+:::
+
+::: {.solution exercise="p2_dates"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+def clean_dates(df):
+    d = df["interview_date"]
+    parsed = pd.to_datetime(d, format="%Y-%m-%d", errors="coerce")
+    for fmt in ["%d/%m/%Y", "%d %b %Y"]:
+        parsed = parsed.fillna(pd.to_datetime(d, format=fmt, errors="coerce"))
+    return df.assign(interview_date=parsed)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: p2_dates
+#| check: true
+if 'clean_dates' not in globals():
+    feedback = {"correct": False, "message": 'Define clean_dates(df).'}
+elif clean_dates(raw.drop_duplicates().reset_index(drop=True))['interview_date'].isna().sum() != 0:
+    feedback = {"correct": False, "message": 'Every date should be parsed. Check all three formats.'}
+elif clean_dates(raw.drop_duplicates().reset_index(drop=True))['interview_date'].dt.strftime('%Y-%m-%d').tolist() != truth['interview_date'].tolist():
+    feedback = {"correct": False, "message": 'Dates should match the true interview dates. Remember they are day first.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+## Chain the steps with `.pipe()`
+
+`.pipe(function)` passes a table through a function. It lets you chain your own functions like built-in methods:
+
+```{pyodide}
+def drop_duplicate_rows(df):
+    return df.drop_duplicates().reset_index(drop=True)
+
+def clean_text(df):
+    return df.assign(
+        district=df["district"].str.strip().str.title(),
+        main_crop=df["main_crop"].str.strip().str.lower(),
+        has_water=df["has_water"].str.strip().str.lower().str[0].map({"y": True, "n": False}),
+    )
+
+def clean_numbers(df):
+    income = (
+        df["monthly_income_ugx"]
+        .str.replace("UGX", "", regex=False)
+        .str.replace(",", "", regex=False)
+        .str.strip()
+    )
+    size = pd.to_numeric(df["household_size"].str.strip().str.lower().replace({"three": "3"}), errors="coerce")
+    return df.assign(
+        monthly_income_ugx=pd.to_numeric(income, errors="coerce"),
+        household_size=size.where(size > 0),
+    )
+
+def clean_dates(df):
+    d = df["interview_date"]
+    parsed = pd.to_datetime(d, format="%Y-%m-%d", errors="coerce")
+    for fmt in ["%d/%m/%Y", "%d %b %Y"]:
+        parsed = parsed.fillna(pd.to_datetime(d, format=fmt, errors="coerce"))
+    return df.assign(interview_date=parsed)
+
+clean = (
+    raw
+    .pipe(drop_duplicate_rows)
+    .pipe(clean_text)
+    .pipe(clean_numbers)
+    .pipe(clean_dates)
+)
+clean.info()
+clean.head()
+```
+
+That cell contains reference copies of your four functions, so it runs even if you skipped a step. The table `clean` is what you join and summarise next.
+
+## Step 5: Join the district table
+
+Write `add_district_info(df, districts)` that adds `region` and `distance_to_market_km` to every household. It must **keep all 40 rows** and use `validate="many_to_one"` to guard against a duplicated district in the lookup.
+
+### Exercise 5: Write `add_district_info`
+
+A left join on `district`, validated.
+
+```{pyodide}
+#| exercise: p2_join
+#| setup: true
+import pandas as pd
+import duckdb
+raw = pd.read_csv("data/survey-messy.csv")
+districts = pd.read_csv("data/district-info.csv")
+truth = pd.read_csv("data/household-survey.csv")
+
+def drop_duplicate_rows(df):
+    return df.drop_duplicates().reset_index(drop=True)
+def clean_text(df):
+    return df.assign(
+        district=df["district"].str.strip().str.title(),
+        main_crop=df["main_crop"].str.strip().str.lower(),
+        has_water=df["has_water"].str.strip().str.lower().str[0].map({"y": True, "n": False}),
+    )
+def clean_numbers(df):
+    income = (
+        df["monthly_income_ugx"]
+        .str.replace("UGX", "", regex=False)
+        .str.replace(",", "", regex=False)
+        .str.strip()
+    )
+    size = pd.to_numeric(df["household_size"].str.strip().str.lower().replace({"three": "3"}), errors="coerce")
+    return df.assign(
+        monthly_income_ugx=pd.to_numeric(income, errors="coerce"),
+        household_size=size.where(size > 0),
+    )
+def clean_dates(df):
+    d = df["interview_date"]
+    parsed = pd.to_datetime(d, format="%Y-%m-%d", errors="coerce")
+    for fmt in ["%d/%m/%Y", "%d %b %Y"]:
+        parsed = parsed.fillna(pd.to_datetime(d, format=fmt, errors="coerce"))
+    return df.assign(interview_date=parsed)
+clean = (
+    raw
+    .pipe(drop_duplicate_rows)
+    .pipe(clean_text)
+    .pipe(clean_numbers)
+    .pipe(clean_dates)
+)
+```
+
+```{pyodide}
+#| exercise: p2_join
+def add_district_info(df, districts):
+    return df.merge(districts, on=______, how=______, validate=______)
+```
+
+::: {.hint exercise="p2_join"}
+::: {.callout-note collapse="false"}
+## Hint
+Join on `"district"`, `how="left"`, `validate="many_to_one"`.
+:::
+:::
+
+::: {.solution exercise="p2_join"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+def add_district_info(df, districts):
+    return df.merge(districts, on="district", how="left", validate="many_to_one")
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: p2_join
+#| check: true
+if 'add_district_info' not in globals():
+    feedback = {"correct": False, "message": 'Define add_district_info(df, districts).'}
+elif len(add_district_info(clean, districts)) != 40:
+    feedback = {"correct": False, "message": 'All 40 households must be kept: use a left join.'}
+elif add_district_info(clean, districts)['region'].isna().sum() != 11:
+    feedback = {"correct": False, "message": 'The 11 Hoima households have no region, because Hoima is not in the district table.'}
+elif 'distance_to_market_km' not in add_district_info(clean, districts).columns:
+    feedback = {"correct": False, "message": 'Add the distance column too.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. And you know that Hoima is the unmatched district.'}
+feedback
+```
+
+Notice the **11 households with no region**. A good analyst does not hide that. Report it in the summary, and tell the district office that Hoima is missing from their lookup table.
+
+## Step 6: Summarise by district
+
+Write `summarise(df)` that returns one row per district with these columns, in this order:
+
+| Column | Meaning |
+|---|---|
+| `district` | the district name |
+| `region` | the region (`NaN` for Hoima) |
+| `n` | number of households |
+| `median_income` | median monthly income, ignoring missing values |
+| `water_share` | share of households with water access (a number from 0 to 1) |
+
+Use `groupby("district")`, named aggregation and `reset_index()`. Remember that the mean of a column of `True` and `False` is the share of `True`.
+
+### Exercise 6: Write `summarise`
+
+Named aggregation with four outputs.
+
+```{pyodide}
+#| exercise: p2_summary
+#| setup: true
+import pandas as pd
+import duckdb
+raw = pd.read_csv("data/survey-messy.csv")
+districts = pd.read_csv("data/district-info.csv")
+truth = pd.read_csv("data/household-survey.csv")
+
+def drop_duplicate_rows(df):
+    return df.drop_duplicates().reset_index(drop=True)
+def clean_text(df):
+    return df.assign(
+        district=df["district"].str.strip().str.title(),
+        main_crop=df["main_crop"].str.strip().str.lower(),
+        has_water=df["has_water"].str.strip().str.lower().str[0].map({"y": True, "n": False}),
+    )
+def clean_numbers(df):
+    income = (
+        df["monthly_income_ugx"]
+        .str.replace("UGX", "", regex=False)
+        .str.replace(",", "", regex=False)
+        .str.strip()
+    )
+    size = pd.to_numeric(df["household_size"].str.strip().str.lower().replace({"three": "3"}), errors="coerce")
+    return df.assign(
+        monthly_income_ugx=pd.to_numeric(income, errors="coerce"),
+        household_size=size.where(size > 0),
+    )
+def clean_dates(df):
+    d = df["interview_date"]
+    parsed = pd.to_datetime(d, format="%Y-%m-%d", errors="coerce")
+    for fmt in ["%d/%m/%Y", "%d %b %Y"]:
+        parsed = parsed.fillna(pd.to_datetime(d, format=fmt, errors="coerce"))
+    return df.assign(interview_date=parsed)
+def add_district_info(df, districts):
+    return df.merge(districts, on="district", how="left", validate="many_to_one")
+clean = (
+    raw
+    .pipe(drop_duplicate_rows)
+    .pipe(clean_text)
+    .pipe(clean_numbers)
+    .pipe(clean_dates)
+)
+joined = add_district_info(clean, districts)
+```
+
+```{pyodide}
+#| exercise: p2_summary
+def summarise(df):
+    return (
+        df.groupby("district")
+        .agg(
+            region=("region", "first"),
+            n=("household_id", ______),
+            median_income=("monthly_income_ugx", ______),
+            water_share=("has_water", ______),
+        )
+        .reset_index()
+    )
+```
+
+::: {.hint exercise="p2_summary"}
+::: {.callout-note collapse="false"}
+## Hint
+Use the functions `"size"`, `"median"` and `"mean"`.
+:::
+:::
+
+::: {.solution exercise="p2_summary"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+def summarise(df):
+    return (
+        df.groupby("district")
+        .agg(
+            region=("region", "first"),
+            n=("household_id", "size"),
+            median_income=("monthly_income_ugx", "median"),
+            water_share=("has_water", "mean"),
+        )
+        .reset_index()
+    )
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: p2_summary
+#| check: true
+if 'summarise' not in globals():
+    feedback = {"correct": False, "message": 'Define summarise(df).'}
+elif list(summarise(joined).columns) != ['district', 'region', 'n', 'median_income', 'water_share']:
+    feedback = {"correct": False, "message": 'The columns should be district, region, n, median_income, water_share.'}
+elif summarise(joined).set_index('district')['n'].to_dict() != {'Arua': 10, 'Gulu': 11, 'Hoima': 11, 'Mbale': 8}:
+    feedback = {"correct": False, "message": 'n should be Arua 10, Gulu 11, Hoima 11, Mbale 8.'}
+elif (summarise(joined).set_index('district')['median_income'] - truth.groupby('district')['monthly_income_ugx'].median()).abs().max() > 1e-6:
+    feedback = {"correct": False, "message": 'median_income does not match the true medians. Are your cleaning steps correct?'}
+elif (summarise(joined).set_index('district')['water_share'] - truth.assign(w=truth['has_water'] == 'yes').groupby('district')['w'].mean()).abs().max() > 1e-9:
+    feedback = {"correct": False, "message": 'water_share should be the share of households with water.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. These numbers match the original, undamaged survey.'}
+feedback
+```
+
+## Step 7: Prove it in SQL
+
+A number you can only get one way is a number you have not checked. Reproduce the **median income by district** in SQL with DuckDB, using the cleaned table `clean`. Save the result as `sql_income` with the columns `district` and `median_income`, sorted by district.
+
+### Exercise 7: Reproduce the medians in SQL
+
+Use `MEDIAN()` and `GROUP BY`. DuckDB finds the DataFrame `clean` by name.
+
+```{pyodide}
+#| exercise: p2_sql
+#| setup: true
+import pandas as pd
+import duckdb
+raw = pd.read_csv("data/survey-messy.csv")
+districts = pd.read_csv("data/district-info.csv")
+truth = pd.read_csv("data/household-survey.csv")
+
+def drop_duplicate_rows(df):
+    return df.drop_duplicates().reset_index(drop=True)
+def clean_text(df):
+    return df.assign(
+        district=df["district"].str.strip().str.title(),
+        main_crop=df["main_crop"].str.strip().str.lower(),
+        has_water=df["has_water"].str.strip().str.lower().str[0].map({"y": True, "n": False}),
+    )
+def clean_numbers(df):
+    income = (
+        df["monthly_income_ugx"]
+        .str.replace("UGX", "", regex=False)
+        .str.replace(",", "", regex=False)
+        .str.strip()
+    )
+    size = pd.to_numeric(df["household_size"].str.strip().str.lower().replace({"three": "3"}), errors="coerce")
+    return df.assign(
+        monthly_income_ugx=pd.to_numeric(income, errors="coerce"),
+        household_size=size.where(size > 0),
+    )
+def clean_dates(df):
+    d = df["interview_date"]
+    parsed = pd.to_datetime(d, format="%Y-%m-%d", errors="coerce")
+    for fmt in ["%d/%m/%Y", "%d %b %Y"]:
+        parsed = parsed.fillna(pd.to_datetime(d, format=fmt, errors="coerce"))
+    return df.assign(interview_date=parsed)
+clean = (
+    raw
+    .pipe(drop_duplicate_rows)
+    .pipe(clean_text)
+    .pipe(clean_numbers)
+    .pipe(clean_dates)
+)
+```
+
+```{pyodide}
+#| exercise: p2_sql
+sql_income = duckdb.sql("""
+    SELECT district, ______(monthly_income_ugx) AS median_income
+    FROM clean
+    GROUP BY ______
+    ORDER BY district
+""").df()
+sql_income
+```
+
+::: {.hint exercise="p2_sql"}
+::: {.callout-note collapse="false"}
+## Hint
+The aggregate is `MEDIAN`. Group by `district`.
+:::
+:::
+
+::: {.solution exercise="p2_sql"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+sql_income = duckdb.sql("""
+    SELECT district, MEDIAN(monthly_income_ugx) AS median_income
+    FROM clean
+    GROUP BY district
+    ORDER BY district
+""").df()
+sql_income
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: p2_sql
+#| check: true
+if 'sql_income' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as sql_income.'}
+elif list(sql_income.columns) != ['district', 'median_income']:
+    feedback = {"correct": False, "message": 'The columns should be district and median_income.'}
+elif (sql_income.set_index('district')['median_income'] - truth.groupby('district')['monthly_income_ugx'].median()).abs().max() > 1e-6:
+    feedback = {"correct": False, "message": 'The medians do not match the pandas result.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. pandas and SQL agree, so you can trust the number.'}
+feedback
+```
+
+## Put it together
+
+```{pyodide}
+def add_district_info(df, districts):
+    return df.merge(districts, on="district", how="left", validate="many_to_one")
+
+def summarise(df):
+    return (
+        df.groupby("district")
+        .agg(
+            region=("region", "first"),
+            n=("household_id", "size"),
+            median_income=("monthly_income_ugx", "median"),
+            water_share=("has_water", "mean"),
+        )
+        .reset_index()
+    )
+
+summary = clean.pipe(add_district_info, districts).pipe(summarise)
+summary.round(2)
+```
+
+Your table should show four districts. Hoima has no region. That row is the one to explain to the office.
+
+## Stretch: your turn
+
+No checker here. Choose one or more:
+
+1. Add the `distance_to_market_km` and `household_size` to the summary (mean per district).
+2. Add a column `income_per_person` (income divided by household size) and report its median per district. How many households does the missing size cost you?
+3. Write `check_cleaning(df)` with `assert` statements that fail loudly if a cleaned table still has unknown districts, negative sizes or missing dates. Run it on `clean`.
+4. Save the summary to a file with `summary.to_csv("district-summary.csv", index=False)`, and write a short paragraph, in a comment or in plain text, for the district office. State clearly what was left out and why.
+
+```{pyodide}
+# Your code here
+
+```
+
+## Reflect
+
+- Which problem would you have missed if you had not looked at `value_counts()` first?
+- Three of the incomes could not be recovered. The summary uses the **median**, which ignores them. Would the answer change much if you filled them with a guess? Why is leaving them missing the safer choice?
+- If the district office sends next month's export with new problems, which of your functions would you have to change? That is the value of one function per problem.
+
+## Common mistakes in cleaning projects
+
+- **Cleaning without a plan.** List every problem first, then fix them one at a time.
+- **Fixing the raw file by hand.** Do it in code, so the next export takes seconds.
+- **Not checking after each step.** Re-run `value_counts()`, `isna().sum()` or `dtypes` after every change.
+- **Letting `NaN` silently disappear.** Count what you excluded and report it.
+- **Guessing values that were never recorded.** Missing is honest.
+
+## Summary
+
+- You listed the problems, then wrote one function per problem and chained them with `.pipe()`.
+- You parsed numbers, text and dates in several formats, and joined a lookup table with `validate=`.
+- You found an unmatched district and reported it instead of hiding it.
+- You checked the same answer in pandas and SQL.
+
+**Next level:** Day 14 starts Level 3 with visualisation, then statistics and machine learning.
+
+## Further reading
+
+- [Data Cleaning with Python and pandas: a practical guide](https://realpython.com/python-data-cleaning-numpy-pandas/).
+- [pandas user guide: method chaining with `pipe`](https://pandas.pydata.org/docs/user_guide/basics.html#tablewise-function-application).

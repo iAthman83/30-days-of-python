@@ -1,0 +1,646 @@
+---
+title: "Day 28: Project 4, a sales forecast for stock planning"
+subtitle: "Build, test and explain a forecast that a shop manager can use to order stock"
+engine: markdown
+pyodide:
+  packages:
+    - numpy
+    - pandas
+    - matplotlib
+  resources:
+    - ../data/sales-daily.csv
+---
+
+::: {.lesson-meta}
+**Level:** Advanced and professional · **Time:** about 4 hours · **Needs:** [Days 23 and 26](day-23-time-series.qmd) · **Packages:** numpy, pandas, matplotlib · **Data:** `data/sales-daily.csv`
+:::
+
+## Objectives
+
+By the end of today you will be able to:
+
+1. Turn a business question into a forecasting task with a clear test.
+2. Build forecasts from small, testable functions.
+3. Score forecasts honestly against baselines, with a time-ordered split.
+4. Translate a forecast into an action: an order plan with a safety margin.
+5. Report the limits of a forecast in plain words.
+
+## The brief
+
+A small retail chain has 12 shops. Every week, the buying manager orders stock for the **next 13 weeks**. Too little stock loses sales, and too much ties up money and spoils. You have 2 years of daily sales (`sales-daily.csv`), and you must give the manager:
+
+1. a **forecast** of units sold for the next quarter,
+2. an honest statement of **how wrong it will probably be**,
+3. a **weekly order plan** with a safety margin.
+
+You will pretend the last 90 days have not happened yet, forecast them, and compare your forecast with what really happened. That is the same test you will rely on for any future forecast.
+
+::: {.callout-tip}
+## The rules of this project
+1. **Split by time.** The test period comes after the training period.
+2. **Beat the baselines.** A forecast must do better than "repeat last year" or it adds nothing.
+3. **Test your functions** with the graded checkers, and write the answer in plain words.
+:::
+
+## Reference copies
+
+This cell holds reference versions of every function in the project, so later cells run even if you skipped a step. You will write your own versions in the exercises.
+
+```{pyodide}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+sales = pd.read_csv("data/sales-daily.csv", parse_dates=["date"])
+
+def daily_total(df, shop=None):
+    if shop is not None:
+        df = df[df["shop"] == shop]
+    return df.groupby("date")["units_sold"].sum()
+
+def time_split(series, n_test):
+    return series.iloc[:-n_test], series.iloc[-n_test:]
+
+def seasonal_naive(series, n_test, season=364):
+    return series.shift(season).iloc[-n_test:]
+
+def mae(actual, forecast):
+    return (actual - forecast).abs().mean()
+
+def mape(actual, forecast):
+    return ((actual - forecast).abs() / actual).mean()
+
+def growth_adjusted(series, n_test, window=90, season=364):
+    train = series.iloc[:-n_test]
+    recent = train.iloc[-window:]
+    year_before = series.shift(season).loc[recent.index]
+    growth = recent.sum() / year_before.sum()
+    return seasonal_naive(series, n_test, season) * growth
+
+def weekly_orders(forecast, safety=0.10):
+    weekly = forecast.resample("W").sum()
+    return np.ceil(weekly * (1 + safety)).astype(int)
+```
+
+## Step 1: One series to forecast
+
+Write `daily_total(df, shop=None)`. It returns a Series of **total units sold per date**, indexed by date. If `shop` is given (like `"S03"`), use only that shop's rows.
+
+### Exercise 1: Write `daily_total`
+
+Filter to one shop if asked, then group by date and sum `units_sold`.
+
+```{pyodide}
+#| exercise: p4_daily
+#| setup: true
+import numpy as np
+import pandas as pd
+sales = pd.read_csv("data/sales-daily.csv", parse_dates=["date"])
+```
+
+```{pyodide}
+#| exercise: p4_daily
+def daily_total(df, shop=None):
+    if shop is not None:
+        df = df[df["shop"] == ______]
+    return df.groupby(______)["units_sold"].sum()
+```
+
+::: {.hint exercise="p4_daily"}
+::: {.callout-note collapse="false"}
+## Hint
+Compare with the variable `shop`, and group by `"date"`.
+:::
+:::
+
+::: {.solution exercise="p4_daily"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+def daily_total(df, shop=None):
+    if shop is not None:
+        df = df[df["shop"] == shop]
+    return df.groupby("date")["units_sold"].sum()
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: p4_daily
+#| check: true
+if 'daily_total' not in globals():
+    feedback = {"correct": False, "message": 'Define daily_total(df, shop=None).'}
+elif len(daily_total(sales)) != 731:
+    feedback = {"correct": False, "message": 'All shops together should give 731 daily values.'}
+elif int(daily_total(sales).sum()) != int(sales['units_sold'].sum()):
+    feedback = {"correct": False, "message": 'The total should match all units sold.'}
+elif int(daily_total(sales, 'S03').sum()) != int(sales.loc[sales['shop'] == 'S03', 'units_sold'].sum()):
+    feedback = {"correct": False, "message": "With shop='S03' only that shop's units should be counted."}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+## Step 2: Split by time
+
+Write `time_split(series, n_test)`. It returns `(train, test)`: everything **except** the last `n_test` days, and the last `n_test` days. No shuffling.
+
+### Exercise 2: Write `time_split`
+
+Use `.iloc` slices from the front and the back.
+
+```{pyodide}
+#| exercise: p4_split
+#| setup: true
+import numpy as np
+import pandas as pd
+sales = pd.read_csv("data/sales-daily.csv", parse_dates=["date"])
+def daily_total(df, shop=None):
+    if shop is not None:
+        df = df[df["shop"] == shop]
+    return df.groupby("date")["units_sold"].sum()
+daily = daily_total(sales)
+```
+
+```{pyodide}
+#| exercise: p4_split
+def time_split(series, n_test):
+    return series.iloc[:______], series.iloc[______:]
+```
+
+::: {.hint exercise="p4_split"}
+::: {.callout-note collapse="false"}
+## Hint
+Training is `series.iloc[:-n_test]`. Test is `series.iloc[-n_test:]`.
+:::
+:::
+
+::: {.solution exercise="p4_split"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+def time_split(series, n_test):
+    return series.iloc[:-n_test], series.iloc[-n_test:]
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: p4_split
+#| check: true
+if 'time_split' not in globals():
+    feedback = {"correct": False, "message": 'Define time_split(series, n_test).'}
+elif (len(time_split(daily, 90)[0]), len(time_split(daily, 90)[1])) != (641, 90):
+    feedback = {"correct": False, "message": 'With 731 days and n_test=90 you should get 641 training days and 90 test days.'}
+elif time_split(daily, 90)[0].index.max() >= time_split(daily, 90)[1].index.min():
+    feedback = {"correct": False, "message": 'Every training date should come before every test date.'}
+elif str(time_split(daily, 90)[1].index.min().date()) != '2025-10-03':
+    feedback = {"correct": False, "message": 'The test period should start on 2025-10-03.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. The test period begins on 3 October 2025.'}
+feedback
+```
+
+## Step 3: The seasonal baseline
+
+Write `seasonal_naive(series, n_test, season=364)`. It forecasts each of the last `n_test` days with the value from `season` days earlier. Use `shift`. (364 days is 52 whole weeks, so the weekday matches.)
+
+### Exercise 3: Write `seasonal_naive`
+
+Shift the series by `season`, then keep the last `n_test` values.
+
+```{pyodide}
+#| exercise: p4_naive
+#| setup: true
+import numpy as np
+import pandas as pd
+sales = pd.read_csv("data/sales-daily.csv", parse_dates=["date"])
+def daily_total(df, shop=None):
+    if shop is not None:
+        df = df[df["shop"] == shop]
+    return df.groupby("date")["units_sold"].sum()
+daily = daily_total(sales)
+```
+
+```{pyodide}
+#| exercise: p4_naive
+def seasonal_naive(series, n_test, season=364):
+    return series.______(season).iloc[-______:]
+```
+
+::: {.hint exercise="p4_naive"}
+::: {.callout-note collapse="false"}
+## Hint
+The method is `shift`, and you keep `n_test` values.
+:::
+:::
+
+::: {.solution exercise="p4_naive"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+def seasonal_naive(series, n_test, season=364):
+    return series.shift(season).iloc[-n_test:]
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: p4_naive
+#| check: true
+if 'seasonal_naive' not in globals():
+    feedback = {"correct": False, "message": 'Define seasonal_naive(series, n_test, season=364).'}
+elif len(seasonal_naive(daily, 90)) != 90:
+    feedback = {"correct": False, "message": 'The forecast should have 90 values.'}
+elif seasonal_naive(daily, 90).isna().any():
+    feedback = {"correct": False, "message": 'The forecast should have no missing values.'}
+elif seasonal_naive(daily, 90).index.tolist() != daily.index[-90:].tolist():
+    feedback = {"correct": False, "message": 'The forecast should be indexed by the test dates.'}
+elif seasonal_naive(daily, 90).iloc[0] != daily.loc[pd.Timestamp('2025-10-03') - pd.Timedelta(days=364)]:
+    feedback = {"correct": False, "message": 'Each forecast value is the value 364 days before that date.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+## Step 4: Score a forecast
+
+Write two scoring functions, each taking `actual` and `forecast` (Series with the same dates):
+
+- `mae(actual, forecast)`: the mean absolute error, in units per day.
+- `mape(actual, forecast)`: the mean absolute **percentage** error, as a fraction (0.08 means 8%). It divides each miss by the actual value.
+
+MAE is easy to explain ("we are off by 82 units a day"). MAPE lets you compare series of different sizes. Report both.
+
+### Exercise 4: Write `mae` and `mape`
+
+Both start from the absolute error `(actual - forecast).abs()`.
+
+```{pyodide}
+#| exercise: p4_score
+#| setup: true
+import numpy as np
+import pandas as pd
+sales = pd.read_csv("data/sales-daily.csv", parse_dates=["date"])
+def daily_total(df, shop=None):
+    if shop is not None:
+        df = df[df["shop"] == shop]
+    return df.groupby("date")["units_sold"].sum()
+def time_split(series, n_test):
+    return series.iloc[:-n_test], series.iloc[-n_test:]
+def seasonal_naive(series, n_test, season=364):
+    return series.shift(season).iloc[-n_test:]
+daily = daily_total(sales)
+train, test = time_split(daily, 90)
+```
+
+```{pyodide}
+#| exercise: p4_score
+def mae(actual, forecast):
+    return (actual - forecast).abs().______()
+
+def mape(actual, forecast):
+    return ((actual - forecast).abs() / ______).mean()
+```
+
+::: {.hint exercise="p4_score"}
+::: {.callout-note collapse="false"}
+## Hint
+MAE is the mean of the absolute errors. MAPE divides each error by `actual`.
+:::
+:::
+
+::: {.solution exercise="p4_score"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+def mae(actual, forecast):
+    return (actual - forecast).abs().mean()
+
+def mape(actual, forecast):
+    return ((actual - forecast).abs() / actual).mean()
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: p4_score
+#| check: true
+if 'mae' not in globals() or 'mape' not in globals():
+    feedback = {"correct": False, "message": 'Define mae and mape.'}
+elif mae(pd.Series([10, 20]), pd.Series([12, 17])) != 2.5:
+    feedback = {"correct": False, "message": 'mae of misses 2 and 3 should be 2.5.'}
+elif abs(mape(pd.Series([10, 20]), pd.Series([12, 17])) - 0.175) > 1e-9:
+    feedback = {"correct": False, "message": 'mape of 2/10 and 3/20 should be 0.175.'}
+elif abs(mae(test, seasonal_naive(daily, 90)) - 82.1) > 0.1:
+    feedback = {"correct": False, "message": 'The seasonal naive MAE on the test period should be about 82.1.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. The baseline is off by about 82 units a day (about 8%).'}
+feedback
+```
+
+Run this to see the baselines side by side. A forecast must beat them to be worth anything:
+
+```{pyodide}
+daily = daily_total(sales)
+train, test = time_split(daily, 90)
+
+baselines = {
+    "repeat last day": pd.Series(train.iloc[-1], index=test.index),
+    "mean of last 7 days": pd.Series(train.iloc[-7:].mean(), index=test.index),
+    "same day last year": seasonal_naive(daily, 90),
+}
+pd.DataFrame({
+    "MAE": {k: mae(test, f) for k, f in baselines.items()},
+    "MAPE": {k: mape(test, f) for k, f in baselines.items()},
+}).round(3)
+```
+
+The "same day last year" baseline is roughly **twice as accurate** as the simple repeats, with an error of about 8%.
+
+## Step 5: Account for growth
+
+Sales rose about 2% a year, and the last few months of training may have been running higher than the year before. Improve the baseline by multiplying it by a **growth factor**:
+
+> growth = (sales in the last 90 training days) ÷ (sales in the same 90 days one year earlier)
+
+Write `growth_adjusted(series, n_test, window=90, season=364)`, which returns the seasonal naive forecast multiplied by that growth factor. Be careful: use **only training data** to work out the growth (the last `window` days **before** the test period), or you leak the future.
+
+### Exercise 5: Write `growth_adjusted`
+
+Take the last `window` training days, divide their total by the total of the same days a year earlier, and scale the baseline.
+
+```{pyodide}
+#| exercise: p4_growth
+#| setup: true
+import numpy as np
+import pandas as pd
+sales = pd.read_csv("data/sales-daily.csv", parse_dates=["date"])
+def daily_total(df, shop=None):
+    if shop is not None:
+        df = df[df["shop"] == shop]
+    return df.groupby("date")["units_sold"].sum()
+def time_split(series, n_test):
+    return series.iloc[:-n_test], series.iloc[-n_test:]
+def seasonal_naive(series, n_test, season=364):
+    return series.shift(season).iloc[-n_test:]
+def mae(actual, forecast):
+    return (actual - forecast).abs().mean()
+
+def mape(actual, forecast):
+    return ((actual - forecast).abs() / actual).mean()
+daily = daily_total(sales)
+train, test = time_split(daily, 90)
+```
+
+```{pyodide}
+#| exercise: p4_growth
+def growth_adjusted(series, n_test, window=90, season=364):
+    train = series.iloc[:-n_test]
+    recent = train.iloc[-window:]
+    year_before = series.shift(season).loc[recent.index]
+    growth = recent.sum() / ______.sum()
+    return seasonal_naive(series, n_test, season) * ______
+```
+
+::: {.hint exercise="p4_growth"}
+::: {.callout-note collapse="false"}
+## Hint
+Divide by `year_before.sum()`, and multiply the forecast by `growth`.
+:::
+:::
+
+::: {.solution exercise="p4_growth"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+def growth_adjusted(series, n_test, window=90, season=364):
+    train = series.iloc[:-n_test]
+    recent = train.iloc[-window:]
+    year_before = series.shift(season).loc[recent.index]
+    growth = recent.sum() / year_before.sum()
+    return seasonal_naive(series, n_test, season) * growth
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: p4_growth
+#| check: true
+if 'growth_adjusted' not in globals():
+    feedback = {"correct": False, "message": 'Define growth_adjusted(series, n_test, ...).'}
+elif len(growth_adjusted(daily, 90)) != 90:
+    feedback = {"correct": False, "message": 'The forecast should have 90 values.'}
+elif abs(growth_adjusted(daily, 90).iloc[0] / seasonal_naive(daily, 90).iloc[0] - 1.0388) > 0.001:
+    feedback = {"correct": False, "message": 'The growth factor should be about 1.0388 (3.9% more than a year earlier).'}
+elif abs(mae(test, growth_adjusted(daily, 90)) - 79.03) > 0.2:
+    feedback = {"correct": False, "message": 'The adjusted forecast should have an MAE of about 79.0.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. A small, honest gain: 82.1 down to 79.0.'}
+feedback
+```
+
+The gain is real but small, about 4%, which is typical: the seasonal pattern does most of the work, and extra cleverness adds little. **A simple, explainable forecast that is nearly as good is usually the better product.**
+
+## Step 6: From forecast to action
+
+The manager does not order by the day. Write `weekly_orders(forecast, safety=0.10)`:
+
+1. add the forecast up by **week** (`resample("W")`, weeks ending Sunday),
+2. add a **safety margin** (10% by default), because a forecast is never exact,
+3. round **up** to whole units (`np.ceil`) and return whole numbers.
+
+### Exercise 6: Write `weekly_orders`
+
+Resample to weeks, scale by `1 + safety`, round up, and convert to integers.
+
+```{pyodide}
+#| exercise: p4_orders
+#| setup: true
+import numpy as np
+import pandas as pd
+sales = pd.read_csv("data/sales-daily.csv", parse_dates=["date"])
+def daily_total(df, shop=None):
+    if shop is not None:
+        df = df[df["shop"] == shop]
+    return df.groupby("date")["units_sold"].sum()
+def time_split(series, n_test):
+    return series.iloc[:-n_test], series.iloc[-n_test:]
+def seasonal_naive(series, n_test, season=364):
+    return series.shift(season).iloc[-n_test:]
+def mae(actual, forecast):
+    return (actual - forecast).abs().mean()
+
+def mape(actual, forecast):
+    return ((actual - forecast).abs() / actual).mean()
+def growth_adjusted(series, n_test, window=90, season=364):
+    train = series.iloc[:-n_test]
+    recent = train.iloc[-window:]
+    year_before = series.shift(season).loc[recent.index]
+    growth = recent.sum() / year_before.sum()
+    return seasonal_naive(series, n_test, season) * growth
+daily = daily_total(sales)
+train, test = time_split(daily, 90)
+fc = growth_adjusted(daily, 90)
+```
+
+```{pyodide}
+#| exercise: p4_orders
+def weekly_orders(forecast, safety=0.10):
+    weekly = forecast.resample(______).sum()
+    return np.ceil(weekly * (1 + ______)).astype(int)
+```
+
+::: {.hint exercise="p4_orders"}
+::: {.callout-note collapse="false"}
+## Hint
+The weekly code is `"W"`, and the margin is the argument `safety`.
+:::
+:::
+
+::: {.solution exercise="p4_orders"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+def weekly_orders(forecast, safety=0.10):
+    weekly = forecast.resample("W").sum()
+    return np.ceil(weekly * (1 + safety)).astype(int)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: p4_orders
+#| check: true
+if 'weekly_orders' not in globals():
+    feedback = {"correct": False, "message": 'Define weekly_orders(forecast, safety=0.10).'}
+elif len(weekly_orders(fc)) != 14:
+    feedback = {"correct": False, "message": '90 days starting on a Friday span 14 calendar weeks (the first and last are part weeks).'}
+elif weekly_orders(fc).iloc[:3].tolist() != [3726, 8696, 8382]:
+    feedback = {"correct": False, "message": 'The first three weekly orders should be 3726, 8696 and 8382.'}
+elif weekly_orders(fc, safety=0).iloc[1] >= weekly_orders(fc, safety=0.2).iloc[1]:
+    feedback = {"correct": False, "message": 'A bigger safety margin should give a bigger order.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+## Put it together
+
+```{pyodide}
+fc = growth_adjusted(daily, 90)
+plan = weekly_orders(fc, safety=0.10)
+
+print(f"Forecast error on the test period: MAE {mae(test, fc):.0f} units/day, MAPE {mape(test, fc):.1%}")
+print(f"Order plan for the next {len(plan)} weeks (first and last are part weeks):")
+print(plan.tolist())
+```
+
+### How did the plan do?
+
+Compare the order plan with what **really** sold. For each week: did the order cover demand?
+
+```{pyodide}
+actual_weekly = test.resample("W").sum()
+check_plan = pd.DataFrame({"ordered": plan, "sold": actual_weekly})
+check_plan["covered"] = check_plan["ordered"] >= check_plan["sold"]
+print(check_plan.tail(6))
+print("weeks fully covered:", int(check_plan["covered"].sum()), "of", len(check_plan))
+```
+
+With a 10% margin, the plan covers demand in every one of the 14 weeks of this test, at the price of ordering roughly 6% to 24% more than was sold. Over-ordering is the price of safety. (The forecast on its own, with no margin, falls short in about 6 of the 14 weeks.)
+
+### Draw it
+
+```{pyodide}
+fig, ax = plt.subplots(figsize=(8, 3.4))
+ax.plot(test.index, test.values, label="actual", linewidth=1)
+ax.plot(fc.index, fc.values, label="forecast", linewidth=1)
+ax.set_ylabel("Units per day")
+ax.set_title("Forecast against what really happened")
+ax.legend()
+plt.show()
+```
+
+## Stretch: your turn
+
+No checker here. Choose any:
+
+1. **A bigger safety margin.** Try 5%, 10% and 20%. How many weeks are covered at each? What does extra stock cost, compared with missed sales? Write a rule for choosing.
+2. **One shop.** Run the whole pipeline for shop `S03` (`daily_total(sales, "S03")`). Is the MAPE higher or lower than for the chain? Why would smaller series be harder to forecast?
+3. **A longer horizon.** Forecast 180 days instead of 90 (`n_test=180`). What happens to the error? (Hint: the growth window must still lie inside the training data.)
+4. **A different test period.** Test on the 90 days ending 30 June 2025 instead. Is the baseline still twice as good? One test period is one story.
+5. **Forecast intervals.** Look at the daily errors `test - fc`. Find the 10th and 90th percentiles, and use them to give a **range** (for example, "next Tuesday: about 1,200 units, probably between 1,100 and 1,300").
+
+```{pyodide}
+# Your code here
+
+```
+
+## On your own computer: test your functions
+
+Save the functions in a file `forecast.py`, and write tests in `test_forecast.py`, as on Day 26:
+
+```python
+# test_forecast.py
+import pandas as pd
+from forecast import mae, mape, time_split
+
+def test_mae():
+    assert mae(pd.Series([10, 20]), pd.Series([12, 17])) == 2.5
+
+def test_time_split_keeps_order():
+    s = pd.Series(range(10), index=pd.date_range("2025-01-01", periods=10))
+    train, test = time_split(s, 3)
+    assert train.index.max() < test.index.min()
+    assert len(test) == 3
+```
+
+Run them with `uv run pytest -v`. Expected output (static, not run here):
+
+```text
+test_forecast.py::test_mae PASSED
+test_forecast.py::test_time_split_keeps_order PASSED
+============ 2 passed in 0.5s ============
+```
+
+## Write the recommendation
+
+In **five or six sentences**, write the note you would send the buying manager. Include:
+
+- the **forecast and the method** in plain words ("we expect each week to look like the same week last year, plus about 4% growth"),
+- **how accurate** it was when tested (about 8% off on a typical day, and about 3% off for whole weeks),
+- the **order plan** and the safety margin, and what each choice costs,
+- **what could break it**: a new competitor, a price change, a shop opening or closing, weather, or a one-off event, since the method only repeats the past,
+- the **next step**: re-score every month against what actually sold, and re-run when the error grows.
+
+## Reflect
+
+- Why did the baseline do so well? What does that say about the value of understanding your data over choosing a clever model?
+- What would go wrong if you had worked out the growth factor from the test period?
+- The promotion column (`promo`) is in the data. Why might it be tricky to use in a forecast? (Think: will you know the future promotions?)
+- Whose decision is it to choose the safety margin: yours, or the manager's? Why?
+
+## Common mistakes in forecasting projects
+
+- **Testing on shuffled data.** Always keep time order.
+- **Leaking the future** into growth rates, scaling or filling.
+- **Skipping the baseline.** "Same as last year" is hard to beat.
+- **Reporting only one number.** Give a range, and say how often you were wrong.
+- **Forecasting what you will not know.** A feature that needs future knowledge is useless.
+- **Forgetting the action.** A forecast nobody orders from has no value.
+
+## Summary
+
+- You framed a forecast around an action (a weekly order) and tested it on a held-out, later period.
+- You built the pipeline from small functions: load, split, baseline, score, adjust, plan.
+- A seasonal baseline was twice as good as simple repeats, and growth adjustment gained a little more.
+- You turned the forecast into a weekly order with a safety margin, and checked it against what happened.
+- You wrote down the risks and a monitoring step.
+
+**Next:** the capstone. On Days 29 and 30 you choose a dataset and carry a question from raw data to a written conclusion, using everything from the last four weeks.
+
+## Further reading
+
+- [Forecasting: Principles and Practice (Python edition)](https://otexts.com/fpppy/), free online.
+- [pandas: time series and resampling](https://pandas.pydata.org/docs/user_guide/timeseries.html).

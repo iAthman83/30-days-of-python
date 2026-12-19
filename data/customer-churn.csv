@@ -1,0 +1,1813 @@
+customer_id,region,contract,payment_method,tenure_months,monthly_charge,support_calls,usage_gb,cancellation_reason,churned
+C00001,East,one-year,bank transfer,43,53.67,2,49.1,,0
+C00002,East,two-year,mobile money,35,32.22,1,78.9,,0
+C00003,Central,one-year,card,53,54.73,0,19.3,,0
+C00004,West,month-to-month,bank transfer,20,63.84,2,44.0,,0
+C00005,Central,month-to-month,mobile money,8,58.73,1,,price,1
+C00006,North,two-year,cash,58,19.3,2,116.5,,0
+C00007,East,month-to-month,bank transfer,13,47.97,1,73.5,,0
+C00008,North,two-year,card,62,63.14,2,68.4,,0
+C00009,North,one-year,card,13,59.49,1,58.7,,0
+C00010,North,month-to-month,bank transfer,14,74.84,2,110.2,,0
+C00011,Central,month-to-month,card,3,30.87,1,45.0,service,1
+C00012,Central,month-to-month,bank transfer,9,63.4,2,66.0,,0
+C00013,East,month-to-month,mobile money,35,42.28,2,50.6,service,1
+C00014,East,month-to-month,mobile money,11,57.49,1,55.8,,0
+C00015,East,month-to-month,mobile money,14,61.28,1,61.4,service,1
+C00016,East,one-year,mobile money,46,66.33,1,22.6,,0
+C00017,North,two-year,card,24,43.6,1,90.7,,0
+C00018,East,one-year,mobile money,16,57.3,2,129.9,,0
+C00019,East,one-year,card,24,32.96,2,135.6,competitor,1
+C00020,North,two-year,mobile money,49,28.59,0,146.6,,0
+C00021,East,month-to-month,mobile money,30,63.96,4,17.2,service,1
+C00022,Central,month-to-month,card,13,52.99,0,57.2,,0
+C00023,North,one-year,cash,43,24.84,2,60.0,,0
+C00024,East,month-to-month,mobile money,25,38.67,1,90.8,,0
+C00025,East,month-to-month,mobile money,28,54.31,1,58.2,,0
+C00026,North,month-to-month,mobile money,18,81.94,4,68.8,,0
+C00027,North,month-to-month,,2,72.76,0,38.7,service,1
+C00028,Central,two-year,card,22,68.32,1,113.6,,0
+C00029,North,one-year,bank transfer,21,21.84,0,36.6,,0
+C00030,West,month-to-month,cash,13,52.21,1,69.7,,0
+C00031,East,month-to-month,mobile money,21,62.54,4,173.9,price,1
+C00032,North,month-to-month,bank transfer,34,61.04,5,74.9,moved,1
+C00033,West,month-to-month,cash,6,61.44,0,57.2,,0
+C00034,East,month-to-month,cash,12,49.76,2,116.7,moved,1
+C00035,Central,one-year,bank transfer,10,85.58,1,102.3,,0
+C00036,North,month-to-month,mobile money,21,80.52,1,63.1,,0
+C00037,North,month-to-month,card,29,52.26,2,67.5,,0
+C00038,Central,month-to-month,card,34,36.32,3,84.0,,0
+C00039,Central,two-year,bank transfer,47,90.9,1,140.7,,0
+C00040,Central,month-to-month,mobile money,11,44.01,1,54.1,,0
+C00041,East,month-to-month,mobile money,8,75.48,4,88.7,service,1
+C00042,North,two-year,card,70,88.3,0,47.6,,0
+C00043,Central,month-to-month,bank transfer,2,36.97,2,17.5,,0
+C00044,North,two-year,mobile money,45,59.18,0,25.3,,0
+C00045,West,one-year,mobile money,48,47.69,3,83.3,,0
+C00046,East,one-year,cash,41,63.21,3,38.8,,0
+C00047,East,month-to-month,card,30,59.71,2,60.5,,0
+C00048,West,month-to-month,mobile money,29,88.96,1,107.8,competitor,1
+C00049,East,month-to-month,mobile money,10,64.57,3,39.4,,0
+C00050,Central,two-year,card,60,53.79,2,61.9,,0
+C00051,Central,month-to-month,cash,1,74.21,3,58.7,,0
+C00052,Central,one-year,bank transfer,44,49.05,1,32.2,,0
+C00053,North,month-to-month,mobile money,21,47.37,2,66.7,,0
+C00054,Central,month-to-month,cash,25,94.23,2,88.7,,0
+C00055,North,month-to-month,bank transfer,4,39.17,3,26.6,price,1
+C00056,West,month-to-month,mobile money,35,45.15,1,52.7,,0
+C00057,East,two-year,bank transfer,42,54.74,2,79.0,,0
+C00058,West,month-to-month,mobile money,10,34.92,3,88.6,,0
+C00059,Central,two-year,mobile money,50,15.99,1,,,0
+C00060,Central,one-year,card,38,72.94,1,175.6,,0
+C00061,West,one-year,card,57,39.82,0,95.8,,0
+C00062,West,one-year,cash,9,44.2,1,100.1,,0
+C00063,West,one-year,mobile money,38,47.24,3,54.4,,0
+C00064,East,month-to-month,card,3,36.28,1,,,0
+C00065,West,month-to-month,mobile money,18,34.61,0,101.7,,0
+C00066,Central,month-to-month,mobile money,16,56.84,2,70.0,,0
+C00067,West,month-to-month,mobile money,23,97.1,1,55.4,,0
+C00068,West,month-to-month,mobile money,26,67.2,2,119.4,,0
+C00069,North,two-year,cash,21,67.38,3,51.9,,0
+C00070,East,month-to-month,card,28,26.84,3,42.8,,0
+C00071,East,one-year,card,51,53.51,1,,,0
+C00072,North,month-to-month,mobile money,1,32.64,2,86.3,,0
+C00073,Central,two-year,card,23,67.84,1,63.1,,0
+C00074,Central,one-year,mobile money,55,49.84,2,47.6,,0
+C00075,West,month-to-month,mobile money,14,54.63,0,82.6,,0
+C00076,North,two-year,mobile money,61,52.35,1,53.6,,0
+C00077,Central,two-year,mobile money,49,43.44,2,,,0
+C00078,Central,two-year,card,69,26.56,1,56.7,,0
+C00079,Central,one-year,card,17,64.37,4,26.4,competitor,1
+C00080,Central,month-to-month,bank transfer,30,29.05,2,42.1,,0
+C00081,East,month-to-month,card,22,32.69,4,34.1,,0
+C00082,North,two-year,bank transfer,18,48.58,4,93.7,,0
+C00083,Central,one-year,card,54,41.23,0,86.8,,0
+C00084,Central,month-to-month,cash,26,58.65,1,23.8,,0
+C00085,East,two-year,mobile money,37,72.13,2,38.6,,0
+C00086,West,one-year,mobile money,17,58.42,2,63.3,,0
+C00087,North,one-year,mobile money,15,57.49,2,148.3,,0
+C00088,Central,month-to-month,card,17,54.36,3,70.1,price,1
+C00089,North,month-to-month,bank transfer,35,69.38,1,58.3,,0
+C00090,Central,month-to-month,mobile money,30,20.71,1,101.1,,0
+C00091,East,month-to-month,card,26,60.55,4,69.2,,0
+C00092,North,two-year,card,27,37.15,1,55.5,,0
+C00093,East,month-to-month,mobile money,8,31.75,1,24.2,,0
+C00094,North,month-to-month,card,29,54.02,2,100.8,,0
+C00095,East,month-to-month,cash,16,46.97,4,128.6,,0
+C00096,Central,one-year,bank transfer,11,64.44,2,68.7,,0
+C00097,East,month-to-month,bank transfer,8,73.75,4,79.7,price,1
+C00098,West,month-to-month,card,17,15.0,3,41.3,,0
+C00099,North,month-to-month,mobile money,28,52.64,4,,moved,1
+C00100,North,month-to-month,bank transfer,32,89.19,1,59.4,,0
+C00101,Central,two-year,card,18,69.55,0,48.4,,0
+C00102,West,one-year,card,56,79.97,2,133.2,competitor,1
+C00103,North,month-to-month,card,10,55.77,1,,,0
+C00104,East,month-to-month,mobile money,27,28.1,4,109.8,moved,1
+C00105,North,two-year,bank transfer,56,33.69,2,84.3,,0
+C00106,East,month-to-month,bank transfer,23,66.75,2,33.9,,0
+C00107,East,one-year,card,46,71.2,1,22.2,,0
+C00108,North,one-year,,22,40.77,1,42.2,,0
+C00109,West,month-to-month,bank transfer,3,49.11,1,86.9,service,1
+C00110,West,month-to-month,bank transfer,19,58.65,3,57.1,,0
+C00111,West,one-year,cash,34,22.44,2,59.4,,0
+C00112,Central,two-year,mobile money,27,47.64,1,,,0
+C00113,Central,month-to-month,cash,22,83.07,2,52.2,,0
+C00114,East,two-year,mobile money,46,93.28,2,50.5,,0
+C00115,West,month-to-month,card,30,51.99,2,53.5,,0
+C00116,East,one-year,bank transfer,6,86.91,0,59.1,competitor,1
+C00117,North,two-year,mobile money,12,44.49,3,33.3,,0
+C00118,Central,month-to-month,card,35,39.36,2,85.5,,0
+C00119,North,month-to-month,bank transfer,9,15.0,3,61.9,,0
+C00120,West,two-year,card,66,71.17,2,69.8,,0
+C00121,Central,month-to-month,bank transfer,1,47.21,3,,price,1
+C00122,Central,one-year,bank transfer,18,96.06,1,102.1,,0
+C00123,East,one-year,card,14,59.91,2,24.5,,0
+C00124,Central,month-to-month,bank transfer,34,57.34,3,52.1,,0
+C00125,Central,one-year,card,38,21.44,0,104.6,moved,1
+C00126,North,month-to-month,bank transfer,19,80.95,2,75.1,moved,1
+C00127,East,month-to-month,mobile money,5,47.42,2,73.1,,0
+C00128,West,month-to-month,mobile money,5,51.05,3,36.4,,0
+C00129,East,month-to-month,bank transfer,31,15.0,3,31.8,,0
+C00130,North,month-to-month,card,29,70.63,4,70.9,,0
+C00131,Central,two-year,cash,34,71.76,4,67.0,,0
+C00132,North,one-year,bank transfer,24,43.06,1,5.3,,0
+C00133,East,month-to-month,bank transfer,20,55.64,2,117.1,,0
+C00134,West,month-to-month,card,25,61.03,3,45.0,,0
+C00135,North,two-year,mobile money,33,71.3,0,54.6,,0
+C00136,North,month-to-month,mobile money,29,55.85,2,50.7,moved,1
+C00137,West,two-year,mobile money,21,84.98,0,49.6,,0
+C00138,North,month-to-month,bank transfer,19,49.61,1,59.3,price,1
+C00139,West,month-to-month,bank transfer,13,43.06,3,67.9,,0
+C00140,Central,two-year,mobile money,49,45.58,2,131.3,,0
+C00141,West,one-year,cash,24,15.0,0,64.2,,0
+C00142,East,one-year,bank transfer,40,39.46,1,82.6,,0
+C00143,Central,month-to-month,mobile money,30,72.11,0,,,0
+C00144,West,two-year,mobile money,29,58.76,3,64.6,,0
+C00145,West,month-to-month,card,18,39.26,3,51.1,,0
+C00146,West,two-year,card,36,60.3,1,122.6,,0
+C00147,East,month-to-month,mobile money,4,17.67,1,51.6,,0
+C00148,West,month-to-month,mobile money,10,48.88,2,59.8,,0
+C00149,West,month-to-month,card,16,63.46,5,,competitor,1
+C00150,Central,two-year,mobile money,29,66.58,1,71.8,,0
+C00151,Central,month-to-month,mobile money,12,40.07,2,126.8,,0
+C00152,North,two-year,card,48,70.45,0,142.3,,0
+C00153,East,one-year,bank transfer,37,87.67,2,92.8,,0
+C00154,North,one-year,mobile money,15,46.34,2,57.1,,0
+C00155,Central,one-year,cash,51,67.36,1,139.9,service,1
+C00156,Central,two-year,mobile money,36,25.99,2,43.1,,0
+C00157,Central,month-to-month,card,29,18.71,1,69.5,,0
+C00158,East,month-to-month,card,12,65.06,0,143.8,,0
+C00159,Central,month-to-month,cash,18,54.81,2,76.0,,0
+C00160,North,month-to-month,mobile money,1,57.64,1,30.8,price,1
+C00161,Central,month-to-month,bank transfer,20,43.55,2,72.1,,0
+C00162,West,two-year,bank transfer,50,48.76,3,,,0
+C00163,East,two-year,mobile money,23,68.65,1,103.2,,0
+C00164,West,month-to-month,mobile money,12,84.98,0,31.2,price,1
+C00165,East,one-year,card,12,50.16,1,135.8,,0
+C00166,West,month-to-month,bank transfer,4,24.34,2,37.1,,0
+C00167,West,one-year,cash,44,77.0,1,100.8,,0
+C00168,Central,one-year,bank transfer,11,64.91,1,35.8,,0
+C00169,West,month-to-month,card,22,66.34,4,43.4,,0
+C00170,East,two-year,card,60,57.35,2,78.0,,0
+C00171,West,month-to-month,,30,95.9,4,45.7,,0
+C00172,Central,one-year,mobile money,41,55.43,2,61.4,,0
+C00173,West,one-year,bank transfer,42,63.33,4,112.8,,0
+C00174,Central,month-to-month,mobile money,10,20.71,1,60.0,service,1
+C00175,West,month-to-month,,24,43.65,3,37.0,,0
+C00176,West,month-to-month,mobile money,13,41.71,2,108.9,,0
+C00177,West,one-year,bank transfer,12,53.54,0,60.7,,0
+C00178,West,two-year,cash,51,60.35,5,23.3,,0
+C00179,North,one-year,mobile money,53,40.58,2,77.1,,0
+C00180,West,month-to-month,bank transfer,17,85.25,1,71.7,,0
+C00181,West,two-year,cash,33,34.89,2,41.8,,0
+C00182,East,two-year,card,64,45.97,1,71.4,,0
+C00183,North,two-year,bank transfer,29,58.37,0,67.0,,0
+C00184,North,month-to-month,bank transfer,15,31.55,0,63.0,competitor,1
+C00185,West,two-year,card,35,64.35,2,58.9,,0
+C00186,West,month-to-month,card,20,65.48,0,25.5,,0
+C00187,North,month-to-month,card,17,48.81,2,84.0,,0
+C00188,North,month-to-month,card,32,88.46,1,71.8,,0
+C00189,Central,month-to-month,card,35,55.55,4,36.9,competitor,1
+C00190,East,month-to-month,bank transfer,10,59.14,0,80.7,,0
+C00191,Central,month-to-month,bank transfer,9,36.78,0,131.9,,0
+C00192,East,one-year,bank transfer,7,23.92,1,35.0,,0
+C00193,Central,month-to-month,mobile money,3,42.71,1,81.5,,0
+C00194,Central,one-year,card,39,48.29,0,16.9,,0
+C00195,East,month-to-month,card,24,45.88,1,63.8,price,1
+C00196,West,one-year,card,28,67.92,0,125.7,,0
+C00197,East,month-to-month,cash,10,15.0,3,35.8,,0
+C00198,East,month-to-month,card,34,33.65,3,34.1,,0
+C00199,East,two-year,mobile money,19,21.19,0,79.9,,0
+C00200,East,month-to-month,bank transfer,18,78.24,3,75.5,price,1
+C00201,West,two-year,card,25,43.9,0,48.9,,0
+C00202,North,one-year,mobile money,55,44.81,0,88.5,,0
+C00203,West,one-year,bank transfer,26,34.24,0,43.6,,0
+C00204,East,month-to-month,bank transfer,27,70.28,1,87.9,,0
+C00205,East,one-year,mobile money,22,46.67,1,130.8,,0
+C00206,West,month-to-month,card,29,58.08,0,35.1,,0
+C00207,West,two-year,bank transfer,20,17.44,0,114.7,,0
+C00208,North,two-year,card,62,75.18,0,123.5,,0
+C00209,North,two-year,mobile money,26,61.2,0,54.6,,0
+C00210,East,month-to-month,,33,64.03,1,116.1,,0
+C00211,West,month-to-month,mobile money,16,76.37,3,56.1,,0
+C00212,Central,month-to-month,mobile money,4,50.62,1,91.2,,0
+C00213,North,month-to-month,bank transfer,30,51.09,4,153.7,,0
+C00214,East,one-year,bank transfer,57,67.04,1,83.2,,0
+C00215,Central,one-year,card,23,61.79,0,85.5,,0
+C00216,West,month-to-month,bank transfer,27,49.69,3,41.8,,0
+C00217,North,two-year,card,50,54.9,0,30.9,,0
+C00218,Central,one-year,cash,33,45.02,0,56.1,,0
+C00219,Central,month-to-month,mobile money,25,66.99,1,52.3,,0
+C00220,North,one-year,,27,70.94,1,,,0
+C00221,Central,two-year,card,53,54.21,0,17.8,,0
+C00222,East,month-to-month,card,22,87.98,1,90.2,competitor,1
+C00223,Central,one-year,card,25,26.39,0,40.7,,0
+C00224,Central,one-year,bank transfer,20,49.91,0,,,0
+C00225,West,one-year,card,27,84.97,1,143.9,,0
+C00226,Central,month-to-month,card,21,46.52,1,41.1,,0
+C00227,East,one-year,bank transfer,16,25.27,0,35.6,,0
+C00228,West,one-year,bank transfer,18,79.29,1,143.7,,0
+C00229,West,two-year,mobile money,66,63.97,2,31.9,,0
+C00230,West,two-year,mobile money,17,32.59,0,96.2,,0
+C00231,Central,month-to-month,card,35,68.11,2,97.9,,0
+C00232,North,one-year,bank transfer,35,35.69,0,43.5,,0
+C00233,East,two-year,cash,66,29.96,2,101.8,,0
+C00234,North,two-year,card,38,51.39,2,39.9,,0
+C00235,North,month-to-month,bank transfer,35,45.46,2,54.9,,0
+C00236,North,month-to-month,bank transfer,33,34.33,0,105.4,,0
+C00237,West,one-year,mobile money,31,47.54,1,101.6,,0
+C00238,Central,month-to-month,mobile money,3,36.02,3,70.1,,0
+C00239,North,one-year,bank transfer,36,55.22,2,,,0
+C00240,North,two-year,card,23,53.73,2,22.8,,0
+C00241,West,month-to-month,mobile money,11,67.59,3,64.5,service,1
+C00242,West,month-to-month,cash,17,45.94,4,76.4,,0
+C00243,East,month-to-month,bank transfer,17,30.12,3,47.5,,0
+C00244,North,one-year,bank transfer,53,30.34,2,35.0,,0
+C00245,East,month-to-month,card,26,49.71,1,132.4,,0
+C00246,Central,month-to-month,mobile money,11,81.86,1,77.1,service,1
+C00247,Central,month-to-month,card,28,69.46,1,75.4,,0
+C00248,Central,one-year,bank transfer,41,42.58,0,23.0,,0
+C00249,West,two-year,card,42,71.15,1,115.4,,0
+C00250,Central,month-to-month,bank transfer,29,33.22,0,74.7,,0
+C00251,West,month-to-month,bank transfer,10,72.44,4,53.9,,0
+C00252,Central,month-to-month,card,2,47.24,0,39.4,,0
+C00253,Central,month-to-month,mobile money,23,68.02,3,71.4,price,1
+C00254,West,month-to-month,card,11,65.39,0,59.2,,0
+C00255,East,month-to-month,card,10,49.15,2,88.5,,0
+C00256,Central,month-to-month,card,18,60.07,1,88.0,,0
+C00257,East,month-to-month,cash,31,34.9,0,108.9,,0
+C00258,Central,one-year,mobile money,11,52.82,0,59.8,,0
+C00259,East,one-year,card,15,73.71,2,129.3,,0
+C00260,North,month-to-month,card,10,120.0,4,,,0
+C00261,Central,month-to-month,card,34,66.85,2,66.7,,0
+C00262,North,one-year,bank transfer,11,55.75,1,45.7,,0
+C00263,West,month-to-month,card,2,35.88,2,46.6,price,1
+C00264,West,month-to-month,mobile money,9,73.28,1,57.2,,0
+C00265,East,month-to-month,bank transfer,5,24.26,1,134.5,,0
+C00266,West,month-to-month,bank transfer,11,39.67,4,18.2,,0
+C00267,West,two-year,card,22,60.63,0,39.5,,0
+C00268,North,month-to-month,cash,20,32.41,2,48.1,,0
+C00269,Central,month-to-month,bank transfer,6,81.97,4,67.3,service,1
+C00270,West,two-year,card,36,73.9,1,20.7,,0
+C00271,West,one-year,cash,25,43.91,1,101.0,,0
+C00272,West,month-to-month,mobile money,31,44.14,1,89.6,,0
+C00273,Central,month-to-month,bank transfer,11,30.36,0,51.9,,0
+C00274,East,two-year,bank transfer,53,28.88,0,43.6,,0
+C00275,West,month-to-month,mobile money,23,62.16,1,36.9,,0
+C00276,North,one-year,mobile money,34,65.43,0,124.9,,0
+C00277,East,month-to-month,mobile money,12,60.51,0,116.1,,0
+C00278,Central,one-year,cash,29,58.97,1,40.2,,0
+C00279,North,one-year,bank transfer,18,44.05,1,144.3,,0
+C00280,West,two-year,mobile money,31,60.68,0,96.5,,0
+C00281,West,one-year,cash,12,27.59,2,70.0,,0
+C00282,North,month-to-month,card,14,54.32,1,64.8,,0
+C00283,North,month-to-month,mobile money,20,80.79,2,72.3,service,1
+C00284,Central,month-to-month,mobile money,28,78.06,0,122.5,,0
+C00285,North,one-year,mobile money,26,45.8,0,23.4,,0
+C00286,Central,month-to-month,mobile money,32,48.14,2,102.1,,0
+C00287,North,month-to-month,bank transfer,7,79.06,2,87.4,service,1
+C00288,East,month-to-month,mobile money,17,86.46,1,69.2,,0
+C00289,West,one-year,bank transfer,46,27.14,0,44.6,,0
+C00290,Central,two-year,card,40,46.47,0,71.4,,0
+C00291,North,month-to-month,bank transfer,7,58.4,4,43.7,,0
+C00292,North,month-to-month,mobile money,5,76.19,2,,,0
+C00293,East,one-year,card,30,39.04,1,26.1,,0
+C00294,West,one-year,card,56,65.78,2,63.0,,0
+C00295,North,one-year,card,11,48.75,1,16.3,,0
+C00296,Central,two-year,card,28,97.1,2,63.7,,0
+C00297,West,two-year,card,59,61.95,1,31.9,,0
+C00298,West,two-year,card,54,51.75,1,56.0,,0
+C00299,North,one-year,card,38,48.13,1,,,0
+C00300,East,month-to-month,card,21,73.26,3,87.1,,0
+C00301,West,one-year,mobile money,7,66.46,2,45.0,,0
+C00302,East,month-to-month,mobile money,18,34.62,2,33.5,service,1
+C00303,East,one-year,bank transfer,12,58.11,1,53.3,,0
+C00304,West,one-year,cash,30,29.99,1,93.8,,0
+C00305,Central,one-year,card,7,40.53,1,95.8,,0
+C00306,East,month-to-month,mobile money,27,30.79,0,110.3,,0
+C00307,West,month-to-month,card,10,30.23,0,105.2,,0
+C00308,Central,month-to-month,bank transfer,26,41.78,1,94.7,,0
+C00309,East,month-to-month,card,25,36.48,1,31.9,,0
+C00310,Central,two-year,mobile money,46,63.73,2,159.1,,0
+C00311,Central,month-to-month,mobile money,12,68.59,1,82.5,,0
+C00312,East,month-to-month,mobile money,10,49.87,2,51.4,,0
+C00313,West,month-to-month,card,5,33.96,3,34.4,,0
+C00314,West,one-year,card,16,68.73,1,64.2,,0
+C00315,East,month-to-month,mobile money,14,17.61,2,31.2,,0
+C00316,North,two-year,mobile money,66,19.28,1,54.8,,0
+C00317,North,two-year,bank transfer,14,67.34,0,98.2,,0
+C00318,East,month-to-month,bank transfer,31,66.05,1,81.0,,0
+C00319,Central,month-to-month,bank transfer,26,71.81,2,101.8,,0
+C00320,North,one-year,cash,28,50.29,3,7.6,service,1
+C00321,North,two-year,card,52,31.39,2,84.6,,0
+C00322,East,month-to-month,bank transfer,13,44.99,2,120.7,,0
+C00323,Central,one-year,mobile money,51,64.44,0,69.8,,0
+C00324,North,two-year,card,48,40.34,3,77.6,,0
+C00325,Central,two-year,mobile money,34,41.5,1,50.1,,0
+C00326,East,month-to-month,mobile money,7,28.98,1,73.7,,0
+C00327,North,month-to-month,,13,33.16,0,92.8,,0
+C00328,East,two-year,card,27,69.43,1,41.3,,0
+C00329,Central,month-to-month,bank transfer,10,62.41,0,67.9,,0
+C00330,North,month-to-month,cash,9,33.2,4,70.4,price,1
+C00331,North,one-year,cash,28,34.67,0,50.5,,0
+C00332,North,month-to-month,cash,6,44.03,3,44.4,,0
+C00333,North,one-year,bank transfer,55,64.1,1,159.8,,0
+C00334,East,month-to-month,mobile money,14,33.07,0,67.3,,0
+C00335,Central,two-year,bank transfer,39,51.15,1,35.5,,0
+C00336,West,month-to-month,bank transfer,3,15.42,0,72.1,,0
+C00337,East,one-year,mobile money,7,31.47,0,81.0,,0
+C00338,East,month-to-month,mobile money,17,61.8,2,92.6,moved,1
+C00339,East,month-to-month,card,30,70.43,2,114.6,,0
+C00340,East,month-to-month,bank transfer,25,33.29,0,64.9,price,1
+C00341,East,month-to-month,card,29,40.21,1,117.5,,0
+C00342,Central,month-to-month,mobile money,23,68.62,1,,,0
+C00343,West,one-year,bank transfer,53,47.14,0,96.1,,0
+C00344,East,month-to-month,cash,35,44.41,2,60.5,,0
+C00345,Central,month-to-month,card,14,63.58,0,145.2,moved,1
+C00346,East,two-year,mobile money,36,57.74,1,52.0,,0
+C00347,Central,two-year,cash,13,74.3,0,57.8,,0
+C00348,East,two-year,mobile money,30,68.56,0,59.9,,0
+C00349,North,month-to-month,mobile money,7,43.8,1,73.2,price,1
+C00350,Central,month-to-month,cash,32,52.06,1,113.3,,0
+C00351,East,month-to-month,bank transfer,28,53.12,2,,,0
+C00352,North,month-to-month,card,16,29.7,0,53.8,,0
+C00353,Central,month-to-month,mobile money,15,36.62,2,106.4,,0
+C00354,East,month-to-month,mobile money,28,71.78,3,47.9,competitor,1
+C00355,West,month-to-month,card,6,25.53,2,,,0
+C00356,Central,month-to-month,card,10,72.2,2,75.0,,0
+C00357,North,two-year,card,28,59.38,4,84.8,,0
+C00358,West,month-to-month,mobile money,19,51.71,1,57.1,,0
+C00359,East,month-to-month,card,14,63.95,1,47.0,service,1
+C00360,East,one-year,mobile money,53,62.83,3,41.8,,0
+C00361,East,month-to-month,bank transfer,32,76.07,3,58.1,,0
+C00362,East,month-to-month,mobile money,21,47.0,1,,,0
+C00363,East,month-to-month,,27,50.1,0,52.8,,0
+C00364,North,month-to-month,cash,18,49.79,1,61.6,competitor,1
+C00365,North,one-year,card,6,88.24,1,55.1,,0
+C00366,West,month-to-month,mobile money,28,71.32,3,77.7,,0
+C00367,North,month-to-month,bank transfer,13,37.55,1,175.9,,0
+C00368,Central,one-year,card,43,48.22,0,60.0,,0
+C00369,West,two-year,card,62,41.5,0,30.3,,0
+C00370,West,month-to-month,,30,54.5,1,91.6,,0
+C00371,North,month-to-month,mobile money,28,58.12,4,,,0
+C00372,North,month-to-month,,1,95.68,1,56.4,,0
+C00373,East,two-year,card,41,21.29,1,67.0,,0
+C00374,Central,two-year,card,53,72.84,2,,,0
+C00375,North,month-to-month,card,32,62.15,3,53.9,,0
+C00376,West,two-year,bank transfer,66,41.59,2,57.0,,0
+C00377,North,month-to-month,card,6,51.57,1,22.8,service,1
+C00378,East,month-to-month,card,10,45.33,1,45.4,service,1
+C00379,East,month-to-month,cash,33,55.19,5,106.9,price,1
+C00380,East,two-year,bank transfer,70,72.47,2,144.6,,0
+C00381,West,month-to-month,card,24,26.87,2,154.4,,0
+C00382,Central,month-to-month,mobile money,1,78.01,1,,price,1
+C00383,Central,one-year,card,7,47.55,2,35.7,moved,1
+C00384,North,month-to-month,mobile money,11,81.44,4,57.5,service,1
+C00385,West,month-to-month,mobile money,26,61.75,4,47.7,,0
+C00386,Central,month-to-month,bank transfer,21,76.58,2,53.1,,0
+C00387,West,two-year,card,33,64.54,0,74.6,,0
+C00388,East,one-year,card,30,73.92,0,33.7,,0
+C00389,West,two-year,cash,46,55.35,1,42.4,,0
+C00390,West,one-year,mobile money,33,39.33,0,83.4,,0
+C00391,North,one-year,cash,16,66.48,1,84.6,,0
+C00392,West,two-year,card,16,67.18,0,84.1,,0
+C00393,West,one-year,bank transfer,29,92.24,0,30.0,,0
+C00394,Central,one-year,mobile money,51,18.19,0,,,0
+C00395,Central,month-to-month,bank transfer,15,50.8,1,109.8,price,1
+C00396,Central,month-to-month,bank transfer,30,73.53,1,58.9,,0
+C00397,West,one-year,card,20,31.75,0,38.2,,0
+C00398,North,month-to-month,cash,5,50.27,2,53.1,,0
+C00399,North,two-year,card,42,92.59,0,113.0,,0
+C00400,Central,one-year,mobile money,29,79.95,0,107.1,,0
+C00401,West,month-to-month,mobile money,20,38.52,0,38.8,price,1
+C00402,Central,two-year,mobile money,40,80.13,2,43.9,,0
+C00403,East,month-to-month,mobile money,32,75.77,2,76.0,moved,1
+C00404,North,month-to-month,bank transfer,18,68.43,0,119.0,,0
+C00405,North,month-to-month,bank transfer,15,61.29,3,126.7,price,1
+C00406,East,two-year,card,57,58.72,0,14.1,,0
+C00407,Central,one-year,mobile money,45,38.73,4,60.6,,0
+C00408,Central,two-year,card,41,45.11,2,49.9,,0
+C00409,Central,month-to-month,card,16,67.65,1,71.6,,0
+C00410,West,two-year,card,33,56.98,1,150.3,,0
+C00411,Central,one-year,card,27,87.8,1,75.8,,0
+C00412,North,one-year,card,47,48.43,2,42.8,,0
+C00413,Central,two-year,card,29,15.0,1,140.3,,0
+C00414,Central,month-to-month,bank transfer,25,48.43,1,109.5,,0
+C00415,East,month-to-month,card,17,59.47,1,79.0,,0
+C00416,Central,one-year,,50,61.36,1,94.4,,0
+C00417,West,two-year,card,54,55.69,1,59.4,,0
+C00418,North,month-to-month,mobile money,12,39.65,0,75.9,,0
+C00419,East,one-year,bank transfer,9,81.43,1,33.0,,0
+C00420,Central,month-to-month,bank transfer,4,42.51,0,117.9,,0
+C00421,West,one-year,card,8,67.31,1,79.1,,0
+C00422,West,one-year,mobile money,44,49.32,0,47.4,,0
+C00423,North,month-to-month,card,13,32.91,2,128.7,price,1
+C00424,West,one-year,bank transfer,27,79.98,1,122.7,,0
+C00425,East,month-to-month,card,17,15.0,2,117.4,,0
+C00426,North,two-year,mobile money,64,39.17,0,73.2,,0
+C00427,West,month-to-month,bank transfer,6,62.32,3,92.1,,0
+C00428,Central,month-to-month,cash,28,48.1,1,38.8,,0
+C00429,East,one-year,mobile money,28,68.06,1,52.3,,0
+C00430,Central,month-to-month,mobile money,2,52.74,0,39.3,,0
+C00431,Central,one-year,card,51,46.39,0,97.4,,0
+C00432,North,month-to-month,card,32,93.49,1,52.3,,0
+C00433,East,one-year,mobile money,22,50.6,0,74.2,,0
+C00434,Central,one-year,mobile money,29,51.72,2,57.4,,0
+C00435,East,two-year,mobile money,19,35.07,3,74.8,,0
+C00436,East,month-to-month,cash,33,41.11,2,48.6,,0
+C00437,North,month-to-month,mobile money,8,66.28,1,47.5,,0
+C00438,North,one-year,bank transfer,16,64.75,1,36.8,,0
+C00439,East,one-year,mobile money,26,54.63,3,69.8,,0
+C00440,West,month-to-month,bank transfer,20,41.99,1,86.7,,0
+C00441,West,one-year,cash,13,66.97,0,29.2,,0
+C00442,Central,month-to-month,cash,29,23.94,0,107.3,,0
+C00443,East,month-to-month,mobile money,6,48.48,1,132.0,competitor,1
+C00444,West,two-year,card,54,50.09,0,43.4,,0
+C00445,North,month-to-month,bank transfer,9,39.41,2,57.6,price,1
+C00446,North,month-to-month,mobile money,24,57.41,1,39.3,,0
+C00447,North,one-year,mobile money,54,42.64,1,112.0,,0
+C00448,Central,one-year,mobile money,42,40.21,1,149.2,,0
+C00449,West,one-year,mobile money,22,87.14,1,75.5,,0
+C00450,East,two-year,mobile money,40,68.04,2,19.7,,0
+C00451,Central,month-to-month,mobile money,29,76.31,2,128.9,,0
+C00452,West,one-year,card,37,55.65,1,23.3,,0
+C00453,East,two-year,mobile money,15,72.1,1,82.1,,0
+C00454,East,one-year,bank transfer,38,68.81,2,77.3,,0
+C00455,Central,one-year,mobile money,45,76.6,0,61.1,,0
+C00456,Central,month-to-month,card,5,97.41,2,55.1,,0
+C00457,North,one-year,bank transfer,47,50.7,2,42.9,,0
+C00458,West,month-to-month,card,17,59.45,2,52.6,,0
+C00459,Central,one-year,bank transfer,34,53.87,2,103.6,,0
+C00460,Central,month-to-month,cash,10,15.0,4,81.0,price,1
+C00461,East,month-to-month,mobile money,4,29.67,2,54.6,,0
+C00462,Central,one-year,mobile money,9,55.17,1,40.9,,0
+C00463,East,month-to-month,mobile money,17,66.24,4,38.2,,0
+C00464,West,month-to-month,card,5,44.48,1,51.9,,0
+C00465,North,two-year,mobile money,57,75.3,0,90.1,,0
+C00466,Central,month-to-month,mobile money,1,77.98,3,84.9,price,1
+C00467,East,two-year,mobile money,27,47.44,1,,,0
+C00468,North,one-year,card,35,80.52,2,52.3,,0
+C00469,Central,month-to-month,bank transfer,15,86.43,1,47.8,,0
+C00470,North,one-year,mobile money,14,63.26,0,62.5,,0
+C00471,East,month-to-month,card,23,37.24,0,89.5,,0
+C00472,West,month-to-month,bank transfer,18,81.35,5,29.4,service,1
+C00473,West,two-year,bank transfer,63,51.98,0,34.7,,0
+C00474,West,one-year,card,8,48.14,1,69.9,,0
+C00475,East,one-year,card,34,57.04,2,31.1,,0
+C00476,Central,one-year,card,56,45.28,1,101.2,,0
+C00477,West,one-year,bank transfer,30,74.27,0,107.1,,0
+C00478,East,one-year,cash,41,68.96,4,52.3,service,1
+C00479,Central,month-to-month,mobile money,23,76.92,2,89.0,,0
+C00480,North,month-to-month,card,28,65.45,0,36.5,,0
+C00481,North,month-to-month,,22,40.7,0,33.2,,0
+C00482,East,month-to-month,mobile money,2,52.13,3,69.5,,0
+C00483,North,month-to-month,cash,35,70.76,2,127.9,price,1
+C00484,Central,two-year,mobile money,52,47.68,1,104.8,,0
+C00485,Central,month-to-month,mobile money,11,107.56,2,215.2,price,1
+C00486,West,month-to-month,mobile money,35,50.64,2,205.8,,0
+C00487,East,month-to-month,card,32,44.44,2,81.4,,0
+C00488,East,one-year,bank transfer,6,75.68,1,72.8,,0
+C00489,West,two-year,card,49,68.46,1,37.6,,0
+C00490,West,two-year,mobile money,20,54.5,0,70.9,,0
+C00491,Central,month-to-month,mobile money,9,50.86,2,,,0
+C00492,West,month-to-month,bank transfer,9,62.68,1,84.9,price,1
+C00493,Central,two-year,card,26,70.04,2,31.0,,0
+C00494,North,month-to-month,bank transfer,7,68.73,3,56.2,,0
+C00495,Central,one-year,card,58,49.57,1,23.1,,0
+C00496,West,month-to-month,bank transfer,12,62.77,3,107.4,price,1
+C00497,Central,two-year,mobile money,28,70.19,1,21.2,,0
+C00498,East,month-to-month,card,30,68.77,0,160.7,,0
+C00499,East,month-to-month,cash,21,15.0,2,114.3,,0
+C00500,Central,month-to-month,mobile money,1,38.98,2,51.7,,0
+C00501,West,month-to-month,bank transfer,9,41.03,1,74.4,,0
+C00502,Central,two-year,,20,50.85,3,160.4,,0
+C00503,East,two-year,mobile money,36,58.22,1,16.8,,0
+C00504,Central,month-to-month,mobile money,24,71.59,1,,,0
+C00505,West,one-year,bank transfer,25,66.12,1,135.6,,0
+C00506,North,month-to-month,bank transfer,1,52.71,2,89.6,,0
+C00507,Central,month-to-month,card,5,55.42,2,79.4,,0
+C00508,West,month-to-month,mobile money,3,86.66,0,60.7,,0
+C00509,East,month-to-month,mobile money,29,43.97,2,42.0,price,1
+C00510,North,month-to-month,cash,26,60.48,0,60.2,,0
+C00511,North,one-year,mobile money,24,83.18,0,65.0,,0
+C00512,East,one-year,card,45,61.23,2,85.8,,0
+C00513,Central,month-to-month,card,6,18.22,1,80.2,,0
+C00514,North,one-year,card,59,61.75,1,,,0
+C00515,Central,two-year,card,60,48.03,0,65.3,,0
+C00516,East,month-to-month,bank transfer,31,52.96,2,70.7,,0
+C00517,Central,month-to-month,bank transfer,11,73.92,2,69.1,price,1
+C00518,North,one-year,mobile money,59,63.45,1,50.3,,0
+C00519,West,month-to-month,bank transfer,1,50.25,1,49.6,,0
+C00520,East,one-year,cash,31,71.06,0,28.8,,0
+C00521,Central,month-to-month,bank transfer,20,62.84,1,33.1,,0
+C00522,Central,one-year,card,16,56.89,1,29.6,,0
+C00523,West,month-to-month,bank transfer,24,60.42,5,,service,1
+C00524,Central,month-to-month,bank transfer,23,59.56,2,22.9,price,1
+C00525,North,month-to-month,card,6,48.89,3,69.9,,0
+C00526,Central,one-year,bank transfer,25,46.74,0,,competitor,1
+C00527,East,month-to-month,bank transfer,7,55.45,1,37.7,service,1
+C00528,West,two-year,card,16,37.82,3,64.0,,0
+C00529,North,month-to-month,card,7,32.34,0,61.8,,0
+C00530,East,month-to-month,card,27,78.42,3,88.8,,0
+C00531,East,month-to-month,card,8,50.69,1,73.8,,0
+C00532,North,month-to-month,card,18,54.57,0,,moved,1
+C00533,North,month-to-month,card,28,52.57,0,57.5,,0
+C00534,North,one-year,bank transfer,44,55.42,0,90.5,,0
+C00535,North,one-year,card,24,55.41,2,65.1,price,1
+C00536,West,month-to-month,card,26,56.17,2,101.1,,0
+C00537,Central,month-to-month,mobile money,1,40.51,0,41.0,price,1
+C00538,Central,month-to-month,card,22,71.78,6,42.1,service,1
+C00539,Central,one-year,mobile money,20,42.54,2,30.9,,0
+C00540,West,month-to-month,bank transfer,7,73.63,2,98.8,,0
+C00541,Central,two-year,bank transfer,45,20.46,3,130.1,,0
+C00542,East,one-year,,52,35.89,1,50.2,,0
+C00543,Central,one-year,card,33,72.86,0,46.5,,0
+C00544,Central,one-year,card,54,52.33,1,32.8,,0
+C00545,East,one-year,bank transfer,34,42.92,1,106.2,,0
+C00546,East,month-to-month,cash,10,61.75,7,55.1,competitor,1
+C00547,East,month-to-month,bank transfer,18,36.18,1,72.2,,0
+C00548,North,month-to-month,bank transfer,16,56.38,2,67.4,service,1
+C00549,North,month-to-month,mobile money,24,15.13,1,26.1,service,1
+C00550,Central,month-to-month,card,5,46.86,1,21.1,,0
+C00551,Central,month-to-month,bank transfer,18,43.3,1,125.3,price,1
+C00552,North,one-year,mobile money,34,64.71,0,110.8,,0
+C00553,Central,month-to-month,cash,29,70.76,1,,service,1
+C00554,West,month-to-month,mobile money,23,39.62,0,58.2,,0
+C00555,North,month-to-month,mobile money,31,83.96,3,41.0,,0
+C00556,North,month-to-month,card,26,44.34,1,64.7,,0
+C00557,North,two-year,bank transfer,62,17.99,1,38.2,,0
+C00558,North,month-to-month,card,13,15.0,3,74.9,competitor,1
+C00559,Central,month-to-month,card,30,82.7,1,59.0,,0
+C00560,Central,month-to-month,card,14,53.42,2,51.0,,0
+C00561,North,month-to-month,bank transfer,9,43.35,1,74.0,,0
+C00562,West,month-to-month,card,8,41.54,1,,,0
+C00563,Central,month-to-month,card,18,35.34,1,37.0,,0
+C00564,West,month-to-month,,19,79.34,4,41.2,,0
+C00565,North,month-to-month,,9,53.49,2,61.1,,0
+C00566,North,one-year,bank transfer,17,87.22,2,54.5,,0
+C00567,North,month-to-month,card,8,51.42,2,92.3,,0
+C00568,Central,one-year,mobile money,55,15.0,1,71.6,,0
+C00569,Central,month-to-month,mobile money,2,70.2,1,75.4,,0
+C00570,East,month-to-month,,2,48.37,1,30.0,,0
+C00571,Central,two-year,card,27,50.73,0,57.0,,0
+C00572,North,month-to-month,bank transfer,32,83.21,2,29.5,,0
+C00573,East,two-year,bank transfer,41,50.26,3,47.3,,0
+C00574,West,two-year,mobile money,54,75.92,0,82.9,,0
+C00575,Central,one-year,bank transfer,18,54.91,0,45.4,,0
+C00576,North,month-to-month,cash,13,41.46,2,52.2,service,1
+C00577,North,one-year,bank transfer,30,64.13,2,70.5,,0
+C00578,Central,one-year,card,25,44.19,0,51.2,,0
+C00579,North,one-year,mobile money,13,77.11,1,106.9,,0
+C00580,East,month-to-month,card,29,72.28,0,48.5,competitor,1
+C00581,East,two-year,cash,18,56.13,0,56.9,,0
+C00582,East,two-year,cash,27,65.98,1,118.7,,0
+C00583,North,month-to-month,bank transfer,16,65.16,1,69.5,,0
+C00584,East,month-to-month,card,11,50.04,1,59.2,,0
+C00585,Central,month-to-month,card,27,71.11,1,145.7,,0
+C00586,North,two-year,bank transfer,12,50.91,1,74.0,,0
+C00587,Central,two-year,mobile money,22,66.09,1,118.9,,0
+C00588,North,two-year,card,52,37.89,2,86.7,,0
+C00589,West,one-year,mobile money,40,56.84,0,89.0,,0
+C00590,West,one-year,card,22,62.49,0,122.1,,0
+C00591,North,one-year,bank transfer,16,40.81,0,83.7,,0
+C00592,North,one-year,mobile money,6,47.54,1,53.9,,0
+C00593,North,two-year,bank transfer,52,45.44,2,61.8,,0
+C00594,West,one-year,mobile money,34,68.15,1,64.6,,0
+C00595,North,month-to-month,card,8,42.1,3,114.3,,0
+C00596,Central,month-to-month,bank transfer,30,62.95,2,104.0,service,1
+C00597,East,month-to-month,mobile money,24,82.52,0,,,0
+C00598,West,one-year,mobile money,29,61.5,2,67.6,,0
+C00599,West,one-year,cash,31,26.08,3,73.7,,0
+C00600,West,month-to-month,card,2,57.36,2,110.6,,0
+C00601,East,two-year,card,45,73.84,1,149.9,,0
+C00602,East,one-year,card,16,49.96,1,76.4,,0
+C00603,East,month-to-month,card,26,75.08,2,39.2,,0
+C00604,East,month-to-month,mobile money,25,66.25,0,32.6,,0
+C00605,West,month-to-month,card,5,62.71,0,38.5,,0
+C00606,East,month-to-month,mobile money,5,50.43,2,151.0,,0
+C00607,North,month-to-month,card,16,45.92,2,32.5,,0
+C00608,East,month-to-month,mobile money,19,50.54,2,53.4,,0
+C00609,North,two-year,bank transfer,65,56.29,0,69.8,,0
+C00610,Central,month-to-month,card,25,64.57,1,42.0,,0
+C00611,East,two-year,bank transfer,16,62.74,1,70.5,,0
+C00612,West,one-year,mobile money,18,49.76,1,9.0,,0
+C00613,West,two-year,card,63,56.36,0,83.3,,0
+C00614,East,month-to-month,bank transfer,18,62.17,3,77.2,,0
+C00615,Central,month-to-month,card,26,25.95,4,108.4,price,1
+C00616,East,one-year,cash,27,41.37,0,153.7,,0
+C00617,Central,month-to-month,bank transfer,9,40.83,1,20.0,,0
+C00618,East,month-to-month,bank transfer,23,51.54,0,157.5,,0
+C00619,West,one-year,bank transfer,59,50.26,1,108.0,,0
+C00620,East,one-year,mobile money,57,50.58,0,45.5,,0
+C00621,West,month-to-month,cash,31,39.52,0,116.4,competitor,1
+C00622,East,month-to-month,bank transfer,3,67.35,0,78.4,,0
+C00623,East,two-year,bank transfer,27,60.25,2,38.4,,0
+C00624,West,month-to-month,mobile money,5,25.68,2,52.4,,0
+C00625,Central,one-year,mobile money,50,55.5,1,30.6,,0
+C00626,West,month-to-month,mobile money,30,34.99,3,94.9,,0
+C00627,North,two-year,mobile money,67,85.91,2,58.5,,0
+C00628,West,month-to-month,cash,26,47.07,7,125.1,competitor,1
+C00629,East,month-to-month,card,11,48.19,1,59.5,,0
+C00630,West,month-to-month,bank transfer,30,56.79,1,57.3,,0
+C00631,North,one-year,card,21,51.68,3,38.0,,0
+C00632,West,two-year,cash,13,54.23,1,146.5,,0
+C00633,Central,month-to-month,card,13,83.14,1,57.4,,0
+C00634,Central,month-to-month,bank transfer,21,59.36,0,120.3,,0
+C00635,North,one-year,bank transfer,11,70.33,0,127.2,,0
+C00636,North,one-year,card,58,75.59,0,81.5,,0
+C00637,North,month-to-month,card,10,37.76,1,71.8,price,1
+C00638,West,one-year,bank transfer,40,85.71,2,56.0,,0
+C00639,West,month-to-month,card,8,67.7,2,67.5,moved,1
+C00640,Central,two-year,mobile money,45,72.54,2,87.5,,0
+C00641,Central,month-to-month,bank transfer,1,39.77,2,98.0,,0
+C00642,West,one-year,bank transfer,15,70.03,4,120.8,,0
+C00643,West,one-year,mobile money,13,62.76,2,100.8,,0
+C00644,Central,one-year,cash,22,45.65,1,69.7,,0
+C00645,Central,month-to-month,card,31,96.41,1,41.3,,0
+C00646,North,one-year,mobile money,53,65.53,1,45.0,,0
+C00647,Central,one-year,card,57,51.02,4,58.2,,0
+C00648,West,month-to-month,cash,8,58.82,2,95.2,,0
+C00649,West,month-to-month,cash,31,71.72,4,107.1,price,1
+C00650,Central,two-year,bank transfer,45,75.68,0,48.1,,0
+C00651,North,one-year,card,38,65.81,0,53.9,,0
+C00652,East,month-to-month,mobile money,4,77.25,4,20.5,price,1
+C00653,West,one-year,mobile money,14,81.8,1,20.1,,0
+C00654,East,month-to-month,mobile money,7,33.12,1,86.3,price,1
+C00655,Central,month-to-month,bank transfer,6,46.6,0,201.6,,0
+C00656,East,two-year,cash,36,38.44,2,42.2,,0
+C00657,West,month-to-month,bank transfer,19,57.1,2,41.3,,0
+C00658,Central,month-to-month,mobile money,26,81.33,2,36.3,moved,1
+C00659,East,month-to-month,card,19,67.11,0,66.8,,0
+C00660,North,month-to-month,cash,27,36.53,3,25.5,,0
+C00661,North,month-to-month,card,27,50.07,2,177.1,,0
+C00662,Central,month-to-month,card,16,73.87,1,60.8,,0
+C00663,East,month-to-month,bank transfer,30,45.79,3,116.5,,0
+C00664,West,month-to-month,card,4,53.62,1,37.2,price,1
+C00665,North,month-to-month,bank transfer,33,60.84,1,64.4,,0
+C00666,West,month-to-month,mobile money,17,22.57,3,111.1,,0
+C00667,East,one-year,,31,69.39,0,15.3,,0
+C00668,West,two-year,card,32,61.52,0,31.0,,0
+C00669,Central,month-to-month,mobile money,24,65.59,1,80.5,,0
+C00670,Central,one-year,mobile money,29,37.74,1,159.6,,0
+C00671,East,month-to-month,mobile money,10,41.54,3,69.6,service,1
+C00672,North,month-to-month,cash,23,44.62,0,38.9,service,1
+C00673,East,month-to-month,card,29,59.87,3,66.4,,0
+C00674,North,two-year,bank transfer,23,56.63,2,23.6,,0
+C00675,North,month-to-month,card,6,57.66,3,99.9,,0
+C00676,West,two-year,mobile money,64,87.61,0,71.3,,0
+C00677,Central,month-to-month,mobile money,28,78.86,3,68.1,competitor,1
+C00678,North,one-year,bank transfer,48,42.42,4,41.1,,0
+C00679,West,two-year,bank transfer,48,43.6,0,100.4,,0
+C00680,East,two-year,mobile money,18,86.24,1,,,0
+C00681,North,month-to-month,mobile money,6,49.65,1,92.4,,0
+C00682,North,month-to-month,mobile money,13,80.18,1,44.1,,0
+C00683,Central,month-to-month,card,29,84.14,1,28.8,,0
+C00684,Central,one-year,mobile money,48,45.6,0,43.2,,0
+C00685,West,month-to-month,mobile money,34,50.51,1,83.3,,0
+C00686,West,month-to-month,bank transfer,25,56.85,1,112.6,,0
+C00687,East,two-year,bank transfer,71,39.81,1,196.9,,0
+C00688,East,month-to-month,bank transfer,12,37.76,0,,,0
+C00689,Central,month-to-month,mobile money,11,48.14,3,65.1,,0
+C00690,East,two-year,cash,51,70.71,0,61.5,,0
+C00691,North,month-to-month,card,35,47.3,1,78.0,,0
+C00692,North,month-to-month,mobile money,10,51.65,1,47.9,,0
+C00693,Central,month-to-month,mobile money,7,46.99,3,46.4,,0
+C00694,East,month-to-month,bank transfer,27,30.79,3,76.3,,0
+C00695,East,month-to-month,card,22,82.08,1,,,0
+C00696,North,one-year,mobile money,47,15.0,2,17.4,,0
+C00697,North,two-year,mobile money,56,43.59,1,66.9,,0
+C00698,Central,one-year,card,34,65.42,1,,,0
+C00699,West,one-year,bank transfer,12,30.23,0,67.3,,0
+C00700,West,month-to-month,mobile money,33,66.25,2,133.6,,0
+C00701,West,one-year,card,31,77.9,0,161.8,,0
+C00702,North,one-year,mobile money,59,39.88,1,85.1,,0
+C00703,West,one-year,bank transfer,9,59.11,2,121.7,,0
+C00704,Central,two-year,card,50,35.37,1,105.8,,0
+C00705,North,one-year,mobile money,33,64.48,0,16.4,,0
+C00706,East,month-to-month,card,12,56.94,2,77.2,,0
+C00707,Central,one-year,mobile money,59,59.23,2,18.7,,0
+C00708,North,month-to-month,bank transfer,30,79.94,2,13.5,,0
+C00709,West,month-to-month,card,19,63.83,2,,,0
+C00710,Central,one-year,card,29,79.58,0,54.7,,0
+C00711,North,two-year,card,12,66.76,1,115.5,,0
+C00712,West,month-to-month,mobile money,35,33.76,2,57.2,,0
+C00713,East,month-to-month,mobile money,30,60.05,2,25.4,,0
+C00714,West,one-year,bank transfer,20,64.16,2,56.5,,0
+C00715,Central,month-to-month,mobile money,14,29.33,1,41.4,,0
+C00716,East,month-to-month,bank transfer,24,79.35,3,31.5,competitor,1
+C00717,East,month-to-month,mobile money,19,56.57,3,93.5,,0
+C00718,West,month-to-month,card,30,61.97,1,60.4,,0
+C00719,North,one-year,card,44,39.21,0,127.3,,0
+C00720,Central,one-year,bank transfer,38,56.65,1,73.2,,0
+C00721,North,month-to-month,mobile money,17,60.75,0,143.5,,0
+C00722,West,two-year,card,55,49.48,0,44.9,,0
+C00723,West,two-year,mobile money,45,56.8,0,47.1,,0
+C00724,Central,month-to-month,card,5,17.19,1,47.0,,0
+C00725,West,month-to-month,mobile money,2,79.86,3,65.7,price,1
+C00726,West,month-to-month,bank transfer,35,35.29,6,124.3,,0
+C00727,Central,two-year,mobile money,20,16.06,3,80.1,,0
+C00728,North,two-year,bank transfer,67,38.06,0,30.9,,0
+C00729,Central,month-to-month,bank transfer,4,40.31,0,74.0,,0
+C00730,West,month-to-month,mobile money,5,65.13,3,18.0,,0
+C00731,North,month-to-month,card,2,38.89,2,60.2,,0
+C00732,Central,month-to-month,card,9,60.45,1,46.5,,0
+C00733,Central,two-year,bank transfer,40,38.06,1,139.4,,0
+C00734,North,month-to-month,card,21,95.06,2,86.3,,0
+C00735,East,month-to-month,card,1,65.15,2,114.4,service,1
+C00736,North,month-to-month,card,27,90.54,2,66.2,,0
+C00737,North,month-to-month,card,33,37.07,0,103.4,,0
+C00738,North,one-year,mobile money,43,67.27,0,51.4,,0
+C00739,East,month-to-month,mobile money,20,38.11,0,80.2,,0
+C00740,North,month-to-month,bank transfer,34,65.73,2,,service,1
+C00741,Central,month-to-month,mobile money,12,67.52,5,73.3,,0
+C00742,East,two-year,card,60,26.61,2,67.5,,0
+C00743,North,one-year,cash,37,34.85,1,37.8,,0
+C00744,East,month-to-month,mobile money,35,34.31,1,86.8,,0
+C00745,North,two-year,bank transfer,41,28.24,1,62.8,,0
+C00746,West,month-to-month,cash,27,42.14,3,49.6,service,1
+C00747,Central,one-year,card,30,38.01,1,69.8,,0
+C00748,East,month-to-month,card,17,29.27,0,95.7,,0
+C00749,West,two-year,card,45,57.04,0,70.2,,0
+C00750,Central,month-to-month,mobile money,13,65.09,0,61.3,service,1
+C00751,North,month-to-month,card,34,31.6,2,107.1,,0
+C00752,North,one-year,card,40,45.24,1,29.4,,0
+C00753,Central,month-to-month,mobile money,5,55.4,1,91.5,,0
+C00754,Central,month-to-month,mobile money,4,51.08,5,52.3,,0
+C00755,Central,month-to-month,bank transfer,7,42.63,2,65.8,,0
+C00756,Central,month-to-month,card,23,69.83,2,68.5,competitor,1
+C00757,North,month-to-month,bank transfer,14,70.48,4,150.7,,0
+C00758,North,month-to-month,bank transfer,28,67.47,3,15.2,,0
+C00759,East,month-to-month,mobile money,21,51.48,4,97.3,price,1
+C00760,North,month-to-month,bank transfer,32,90.98,4,86.0,,0
+C00761,West,month-to-month,card,12,86.55,2,74.0,,0
+C00762,North,one-year,card,32,47.98,0,51.2,,0
+C00763,East,month-to-month,cash,2,53.05,3,67.8,,0
+C00764,West,month-to-month,card,33,76.6,4,145.1,competitor,1
+C00765,Central,month-to-month,cash,30,40.81,2,24.5,,0
+C00766,West,one-year,mobile money,54,62.37,1,130.7,,0
+C00767,East,month-to-month,bank transfer,9,56.03,3,112.3,,0
+C00768,East,month-to-month,card,33,42.54,3,94.2,,0
+C00769,East,one-year,mobile money,40,51.02,1,97.9,,0
+C00770,West,month-to-month,card,33,26.9,3,123.0,,0
+C00771,Central,two-year,card,25,45.41,2,15.9,,0
+C00772,East,two-year,card,26,19.26,0,60.1,,0
+C00773,West,month-to-month,bank transfer,21,96.22,1,82.3,,0
+C00774,Central,one-year,mobile money,25,82.28,2,39.4,,0
+C00775,East,month-to-month,mobile money,4,77.28,1,79.1,,0
+C00776,West,month-to-month,cash,25,60.6,2,164.0,,0
+C00777,North,month-to-month,card,2,73.13,2,66.0,,0
+C00778,North,one-year,mobile money,18,78.05,2,87.8,,0
+C00779,East,two-year,mobile money,54,73.44,1,32.1,,0
+C00780,North,month-to-month,mobile money,30,71.67,3,111.2,competitor,1
+C00781,Central,one-year,bank transfer,36,38.72,0,90.1,,0
+C00782,West,month-to-month,card,19,62.85,1,83.1,competitor,1
+C00783,East,month-to-month,card,5,45.5,3,,,0
+C00784,North,two-year,card,69,33.87,2,67.9,,0
+C00785,West,one-year,cash,49,34.57,1,23.6,service,1
+C00786,West,month-to-month,mobile money,13,62.81,3,140.9,,0
+C00787,East,two-year,cash,61,74.06,1,53.3,,0
+C00788,West,month-to-month,bank transfer,31,30.48,0,50.0,,0
+C00789,North,month-to-month,card,19,86.51,3,72.9,,0
+C00790,North,month-to-month,mobile money,32,81.53,1,89.5,competitor,1
+C00791,West,two-year,bank transfer,62,48.23,2,33.6,,0
+C00792,Central,month-to-month,mobile money,6,46.74,2,29.0,,0
+C00793,West,two-year,bank transfer,16,53.76,1,77.6,,0
+C00794,East,one-year,bank transfer,22,72.73,2,86.7,,0
+C00795,West,month-to-month,card,35,48.17,2,130.0,,0
+C00796,West,one-year,mobile money,7,35.14,2,78.7,,0
+C00797,West,month-to-month,card,10,61.23,1,97.9,,0
+C00798,West,one-year,mobile money,15,17.87,1,54.4,,0
+C00799,Central,one-year,cash,53,57.57,5,60.7,,0
+C00800,West,one-year,bank transfer,56,75.89,1,93.5,,0
+C00801,Central,two-year,card,42,60.53,3,87.9,,0
+C00802,East,month-to-month,bank transfer,21,69.07,3,106.7,,0
+C00803,East,two-year,bank transfer,39,63.9,2,24.8,,0
+C00804,West,month-to-month,card,10,68.12,1,46.2,,0
+C00805,Central,one-year,card,44,57.62,3,94.6,,0
+C00806,East,two-year,cash,44,40.08,0,69.1,,0
+C00807,Central,two-year,mobile money,23,50.96,2,24.7,,0
+C00808,North,month-to-month,bank transfer,4,53.68,4,17.0,service,1
+C00809,East,month-to-month,card,6,77.66,1,9.7,,0
+C00810,West,two-year,bank transfer,31,84.27,1,38.1,,0
+C00811,Central,two-year,mobile money,20,62.57,0,41.0,,0
+C00812,North,month-to-month,card,28,41.45,1,54.4,,0
+C00813,Central,two-year,cash,54,41.87,1,96.4,,0
+C00814,East,month-to-month,card,1,51.62,1,93.1,,0
+C00815,North,month-to-month,card,32,80.0,1,34.3,service,1
+C00816,Central,one-year,mobile money,29,61.02,2,50.7,,0
+C00817,East,month-to-month,,23,54.0,1,63.0,,0
+C00818,Central,month-to-month,mobile money,22,41.23,2,62.4,,0
+C00819,East,month-to-month,card,28,70.88,1,109.4,,0
+C00820,Central,month-to-month,card,2,60.21,0,101.3,,0
+C00821,Central,month-to-month,mobile money,13,54.09,2,127.5,,0
+C00822,West,month-to-month,card,11,56.86,4,81.0,,0
+C00823,Central,one-year,card,53,85.36,1,200.8,,0
+C00824,Central,one-year,bank transfer,22,52.11,0,61.1,,0
+C00825,North,one-year,mobile money,23,85.39,1,,,0
+C00826,Central,two-year,bank transfer,20,77.36,1,92.0,,0
+C00827,West,month-to-month,mobile money,17,55.94,5,95.8,competitor,1
+C00828,East,month-to-month,card,30,70.91,0,114.2,,0
+C00829,North,month-to-month,mobile money,34,52.77,2,120.4,,0
+C00830,West,month-to-month,bank transfer,6,40.09,0,38.8,,0
+C00831,East,one-year,mobile money,20,50.18,0,45.6,,0
+C00832,North,month-to-month,card,27,38.67,2,94.0,,0
+C00833,East,month-to-month,bank transfer,15,64.21,4,43.5,price,1
+C00834,West,one-year,card,53,55.27,0,92.5,,0
+C00835,North,month-to-month,card,11,65.22,1,33.0,price,1
+C00836,East,month-to-month,bank transfer,6,69.88,2,132.1,,0
+C00837,East,one-year,bank transfer,31,15.0,0,104.8,,0
+C00838,Central,one-year,bank transfer,11,60.61,1,70.2,,0
+C00839,West,month-to-month,card,1,22.57,1,52.5,,0
+C00840,North,one-year,card,40,58.0,0,72.3,,0
+C00841,East,month-to-month,cash,5,39.21,0,28.2,price,1
+C00842,North,month-to-month,card,31,56.88,3,44.9,price,1
+C00843,North,one-year,bank transfer,34,79.58,2,109.7,,0
+C00844,West,month-to-month,mobile money,14,24.26,0,59.2,,0
+C00845,East,month-to-month,mobile money,14,58.43,2,115.5,,0
+C00846,West,one-year,bank transfer,24,53.59,2,77.9,,0
+C00847,West,one-year,card,13,20.94,0,33.7,,0
+C00848,West,month-to-month,card,32,66.66,2,18.7,,0
+C00849,Central,one-year,cash,52,55.62,4,69.7,,0
+C00850,West,month-to-month,bank transfer,35,45.84,2,45.9,service,1
+C00851,East,two-year,card,16,42.01,3,54.2,,0
+C00852,North,month-to-month,cash,18,112.83,0,178.2,price,1
+C00853,Central,month-to-month,mobile money,29,47.91,1,71.2,,0
+C00854,West,month-to-month,mobile money,8,22.59,1,46.2,,0
+C00855,West,two-year,card,25,38.24,0,58.2,,0
+C00856,East,month-to-month,bank transfer,20,48.4,3,79.1,,0
+C00857,North,one-year,mobile money,8,48.08,0,39.3,,0
+C00858,North,two-year,card,70,53.58,1,32.8,,0
+C00859,West,two-year,cash,63,36.15,1,,,0
+C00860,Central,month-to-month,bank transfer,17,64.75,1,124.5,,0
+C00861,West,month-to-month,bank transfer,32,46.29,3,78.6,,0
+C00862,West,one-year,mobile money,18,30.51,0,129.7,,0
+C00863,Central,one-year,card,54,40.32,0,48.5,,0
+C00864,West,month-to-month,mobile money,9,48.08,4,43.6,,0
+C00865,North,month-to-month,mobile money,15,70.28,1,48.5,price,1
+C00866,East,month-to-month,card,11,63.72,2,34.9,,0
+C00867,North,month-to-month,card,7,48.92,1,38.7,,0
+C00868,North,one-year,card,15,55.35,1,72.8,,0
+C00869,Central,month-to-month,bank transfer,20,58.87,1,72.8,,0
+C00870,North,month-to-month,mobile money,9,91.7,2,62.0,,0
+C00871,Central,month-to-month,card,35,43.88,0,56.3,,0
+C00872,Central,month-to-month,bank transfer,34,63.41,1,108.7,,0
+C00873,West,month-to-month,card,12,68.07,2,105.4,,0
+C00874,East,two-year,mobile money,58,37.85,1,91.4,,0
+C00875,West,month-to-month,card,27,58.41,0,122.7,,0
+C00876,East,month-to-month,card,26,57.94,4,85.5,price,1
+C00877,North,one-year,mobile money,28,46.54,3,68.0,,0
+C00878,East,month-to-month,bank transfer,28,65.22,2,88.0,service,1
+C00879,North,month-to-month,cash,5,73.51,3,106.4,,0
+C00880,East,two-year,bank transfer,64,75.34,2,166.0,,0
+C00881,West,two-year,mobile money,60,51.55,1,62.8,,0
+C00882,West,one-year,bank transfer,6,58.42,1,67.3,,0
+C00883,North,month-to-month,bank transfer,3,97.31,1,34.3,,0
+C00884,East,month-to-month,bank transfer,8,35.13,1,48.0,,0
+C00885,West,month-to-month,mobile money,6,58.99,1,32.4,,0
+C00886,Central,month-to-month,card,24,71.02,4,56.5,price,1
+C00887,North,month-to-month,mobile money,15,57.7,2,59.5,,0
+C00888,North,month-to-month,mobile money,25,66.81,1,106.5,,0
+C00889,North,one-year,mobile money,31,58.11,0,65.1,,0
+C00890,North,month-to-month,card,26,68.57,1,52.7,,0
+C00891,North,month-to-month,mobile money,21,78.09,2,44.7,,0
+C00892,Central,two-year,bank transfer,47,51.01,2,34.6,,0
+C00893,East,month-to-month,mobile money,14,58.56,3,130.4,price,1
+C00894,North,month-to-month,bank transfer,34,54.01,2,104.1,,0
+C00895,East,month-to-month,mobile money,23,47.73,1,35.5,,0
+C00896,East,one-year,mobile money,53,54.65,0,66.3,,0
+C00897,Central,one-year,bank transfer,57,34.63,0,40.1,,0
+C00898,West,month-to-month,cash,21,68.4,3,76.8,,0
+C00899,Central,one-year,bank transfer,44,85.64,1,93.0,,0
+C00900,North,month-to-month,card,24,85.68,1,58.2,,0
+C00901,North,month-to-month,mobile money,16,77.97,1,,,0
+C00902,West,one-year,,28,37.65,1,38.6,,0
+C00903,North,two-year,mobile money,59,82.36,0,41.5,,0
+C00904,East,two-year,bank transfer,20,42.12,1,164.0,,0
+C00905,West,one-year,cash,18,54.04,0,129.0,,0
+C00906,Central,month-to-month,card,23,88.23,3,88.1,,0
+C00907,Central,month-to-month,card,25,35.71,0,43.7,,0
+C00908,West,two-year,cash,61,70.14,1,46.9,,0
+C00909,East,month-to-month,bank transfer,15,60.06,2,44.3,,0
+C00910,West,month-to-month,card,11,52.26,1,96.7,,0
+C00911,West,one-year,mobile money,13,39.23,0,22.9,,0
+C00912,West,two-year,bank transfer,27,62.61,1,102.3,,0
+C00913,East,one-year,bank transfer,58,46.65,1,30.8,,0
+C00914,Central,month-to-month,card,4,73.81,2,110.3,service,1
+C00915,Central,month-to-month,card,3,77.04,4,88.0,,0
+C00916,East,month-to-month,cash,19,30.17,2,68.8,,0
+C00917,West,two-year,mobile money,32,45.91,0,69.3,,0
+C00918,North,two-year,cash,66,49.26,3,55.3,,0
+C00919,North,month-to-month,bank transfer,31,33.73,2,187.9,,0
+C00920,West,two-year,card,24,34.88,0,55.6,,0
+C00921,Central,month-to-month,card,14,56.6,1,66.6,,0
+C00922,East,month-to-month,bank transfer,27,51.26,2,73.6,,0
+C00923,North,month-to-month,mobile money,16,25.27,3,54.0,price,1
+C00924,North,month-to-month,cash,3,45.31,1,124.3,,0
+C00925,North,month-to-month,bank transfer,24,64.34,2,42.1,,0
+C00926,West,month-to-month,card,14,33.29,0,45.1,,0
+C00927,West,one-year,card,14,38.38,1,25.3,,0
+C00928,West,month-to-month,,7,83.58,2,80.4,service,1
+C00929,East,two-year,mobile money,18,78.71,1,54.6,,0
+C00930,Central,two-year,bank transfer,39,25.82,0,72.0,,0
+C00931,East,month-to-month,cash,9,30.68,0,98.9,,0
+C00932,Central,month-to-month,mobile money,3,61.79,3,45.7,price,1
+C00933,North,two-year,bank transfer,15,33.55,1,41.7,,0
+C00934,North,month-to-month,mobile money,12,50.45,3,,,0
+C00935,West,month-to-month,mobile money,22,46.88,3,143.1,,0
+C00936,East,month-to-month,mobile money,30,65.08,0,29.3,,0
+C00937,East,two-year,card,19,15.0,0,110.9,,0
+C00938,West,one-year,mobile money,59,15.35,0,90.2,,0
+C00939,North,month-to-month,card,33,32.93,2,115.0,,0
+C00940,North,month-to-month,card,25,73.25,2,77.5,,0
+C00941,Central,month-to-month,bank transfer,33,52.22,1,65.9,,0
+C00942,Central,month-to-month,mobile money,35,24.25,2,33.1,,0
+C00943,West,two-year,card,13,63.87,0,63.6,,0
+C00944,West,two-year,mobile money,68,67.74,1,63.4,,0
+C00945,West,month-to-month,bank transfer,1,50.57,1,35.9,,0
+C00946,East,month-to-month,mobile money,24,49.05,1,114.6,,0
+C00947,North,month-to-month,mobile money,13,62.88,1,127.8,,0
+C00948,Central,two-year,mobile money,70,76.77,0,29.1,,0
+C00949,Central,one-year,mobile money,53,57.74,0,97.0,,0
+C00950,East,one-year,card,50,64.6,2,90.3,,0
+C00951,West,one-year,card,39,54.13,0,111.0,,0
+C00952,North,month-to-month,bank transfer,25,48.14,1,64.2,,0
+C00953,West,two-year,bank transfer,30,38.51,3,66.8,,0
+C00954,Central,month-to-month,bank transfer,3,59.61,2,128.7,,0
+C00955,Central,one-year,bank transfer,54,49.6,3,40.6,,0
+C00956,Central,month-to-month,card,3,50.61,2,102.6,,0
+C00957,East,month-to-month,cash,19,71.73,0,35.0,,0
+C00958,North,two-year,mobile money,61,63.78,1,91.7,,0
+C00959,East,month-to-month,mobile money,30,70.66,1,63.9,service,1
+C00960,Central,month-to-month,card,22,26.64,1,87.1,,0
+C00961,West,month-to-month,bank transfer,34,65.05,0,42.0,,0
+C00962,North,one-year,bank transfer,33,44.38,4,65.8,,0
+C00963,North,month-to-month,card,9,40.45,1,80.8,,0
+C00964,West,month-to-month,card,1,39.66,1,130.1,,0
+C00965,West,month-to-month,card,5,76.81,2,82.2,,0
+C00966,East,month-to-month,mobile money,19,69.9,2,58.3,,0
+C00967,East,month-to-month,mobile money,28,42.1,3,45.5,moved,1
+C00968,Central,month-to-month,mobile money,4,34.52,0,122.9,,0
+C00969,West,month-to-month,,30,55.25,2,129.7,,0
+C00970,Central,one-year,mobile money,12,46.73,0,130.8,,0
+C00971,Central,month-to-month,bank transfer,5,84.87,0,150.4,,0
+C00972,North,two-year,mobile money,29,28.7,2,98.5,,0
+C00973,Central,two-year,bank transfer,28,22.06,1,132.2,,0
+C00974,East,month-to-month,card,29,50.4,3,115.0,,0
+C00975,Central,month-to-month,bank transfer,29,55.19,0,103.1,,0
+C00976,Central,two-year,card,30,57.39,0,19.8,,0
+C00977,East,month-to-month,card,3,68.56,2,,,0
+C00978,East,two-year,card,48,92.32,2,14.8,,0
+C00979,East,month-to-month,mobile money,8,48.84,1,43.7,,0
+C00980,North,one-year,bank transfer,13,45.2,0,74.0,,0
+C00981,West,month-to-month,card,16,23.33,2,26.1,,0
+C00982,East,one-year,mobile money,41,59.38,1,55.1,,0
+C00983,East,two-year,bank transfer,32,70.36,2,49.4,,0
+C00984,North,month-to-month,card,20,50.31,1,39.7,,0
+C00985,East,two-year,mobile money,70,76.25,0,69.2,,0
+C00986,North,month-to-month,mobile money,9,55.55,5,38.6,competitor,1
+C00987,West,month-to-month,bank transfer,23,82.27,1,40.7,,0
+C00988,Central,month-to-month,mobile money,34,61.0,3,90.0,,0
+C00989,East,month-to-month,bank transfer,4,35.97,1,67.2,,0
+C00990,Central,month-to-month,card,24,43.54,2,70.0,,0
+C00991,North,one-year,card,17,27.39,1,83.4,,0
+C00992,Central,month-to-month,mobile money,12,23.73,1,79.2,,0
+C00993,East,one-year,card,23,59.8,1,126.3,,0
+C00994,North,two-year,,13,70.65,4,,,0
+C00995,Central,two-year,card,36,90.18,2,15.3,,0
+C00996,West,two-year,bank transfer,34,54.01,1,51.4,,0
+C00997,West,two-year,cash,41,50.74,1,70.7,,0
+C00998,East,month-to-month,card,33,35.04,1,95.5,competitor,1
+C00999,North,two-year,card,40,72.77,1,79.1,,0
+C01000,West,month-to-month,mobile money,11,62.01,1,66.3,competitor,1
+C01001,East,two-year,bank transfer,60,44.29,5,114.4,service,1
+C01002,East,two-year,mobile money,12,67.39,2,162.2,,0
+C01003,Central,one-year,card,13,65.1,1,130.3,,0
+C01004,East,month-to-month,card,3,21.34,1,60.4,,0
+C01005,East,month-to-month,mobile money,30,68.37,4,86.1,service,1
+C01006,Central,month-to-month,card,26,57.45,1,90.2,,0
+C01007,West,month-to-month,card,15,47.95,3,64.3,,0
+C01008,West,month-to-month,card,11,47.49,5,102.5,,0
+C01009,West,month-to-month,bank transfer,1,86.47,4,49.0,,0
+C01010,West,two-year,cash,42,82.65,1,85.2,,0
+C01011,Central,two-year,bank transfer,59,87.87,0,99.5,,0
+C01012,West,month-to-month,mobile money,23,34.32,0,82.9,,0
+C01013,Central,month-to-month,card,12,43.22,3,51.4,,0
+C01014,East,month-to-month,bank transfer,2,71.3,5,47.0,service,1
+C01015,Central,month-to-month,card,10,33.25,4,146.5,competitor,1
+C01016,East,month-to-month,card,8,42.04,3,38.1,service,1
+C01017,North,one-year,card,32,22.52,1,74.0,,0
+C01018,Central,month-to-month,bank transfer,4,88.36,3,63.7,,0
+C01019,Central,month-to-month,mobile money,29,74.13,1,29.2,,0
+C01020,Central,month-to-month,card,26,63.25,0,63.6,service,1
+C01021,Central,one-year,card,54,58.95,1,113.9,,0
+C01022,North,month-to-month,,8,47.49,0,41.4,,0
+C01023,East,month-to-month,bank transfer,4,47.84,1,46.0,price,1
+C01024,Central,month-to-month,card,18,66.08,1,89.4,,0
+C01025,North,two-year,mobile money,64,42.19,0,89.4,,0
+C01026,West,month-to-month,card,12,77.09,0,77.3,,0
+C01027,Central,one-year,bank transfer,10,46.13,0,50.3,price,1
+C01028,West,month-to-month,mobile money,9,39.28,3,49.1,,0
+C01029,Central,two-year,cash,43,78.36,4,42.0,,0
+C01030,East,month-to-month,mobile money,33,52.41,2,89.2,,0
+C01031,North,month-to-month,cash,21,64.99,1,,,0
+C01032,Central,two-year,bank transfer,21,47.53,3,64.8,,0
+C01033,East,one-year,cash,27,15.0,2,36.1,,0
+C01034,West,month-to-month,card,23,64.85,1,66.4,,0
+C01035,West,month-to-month,card,20,30.76,2,77.9,,0
+C01036,Central,two-year,mobile money,19,74.48,2,101.2,,0
+C01037,East,month-to-month,mobile money,9,27.09,1,69.7,,0
+C01038,North,month-to-month,mobile money,29,21.43,2,36.4,,0
+C01039,East,two-year,card,30,60.54,0,48.2,,0
+C01040,West,month-to-month,bank transfer,10,62.65,0,,competitor,1
+C01041,North,month-to-month,mobile money,11,56.92,1,108.9,,0
+C01042,North,month-to-month,card,3,33.16,4,169.5,,0
+C01043,North,month-to-month,bank transfer,29,70.99,2,91.6,,0
+C01044,East,month-to-month,mobile money,17,28.64,1,40.6,,0
+C01045,Central,one-year,card,37,46.64,0,42.7,,0
+C01046,East,month-to-month,mobile money,6,40.81,3,76.7,competitor,1
+C01047,North,month-to-month,mobile money,35,48.2,2,66.9,,0
+C01048,West,two-year,bank transfer,43,70.35,0,65.2,,0
+C01049,West,two-year,card,23,43.59,0,91.5,,0
+C01050,North,one-year,mobile money,39,65.16,1,24.3,,0
+C01051,Central,month-to-month,bank transfer,31,67.49,0,126.3,,0
+C01052,East,month-to-month,mobile money,22,24.2,1,58.0,,0
+C01053,North,one-year,card,9,34.0,1,112.2,,0
+C01054,East,month-to-month,mobile money,15,48.1,2,59.0,,0
+C01055,Central,two-year,cash,41,44.34,0,109.1,,0
+C01056,West,month-to-month,cash,5,60.54,2,153.8,,0
+C01057,West,month-to-month,cash,25,20.23,1,36.2,,0
+C01058,North,month-to-month,card,27,67.97,0,61.8,,0
+C01059,East,one-year,mobile money,7,68.4,2,90.3,,0
+C01060,East,one-year,card,36,51.97,1,,,0
+C01061,Central,one-year,card,50,30.1,3,132.3,,0
+C01062,East,month-to-month,mobile money,7,55.1,3,52.7,,0
+C01063,North,two-year,mobile money,58,45.33,1,69.7,,0
+C01064,Central,one-year,card,13,65.2,3,75.5,price,1
+C01065,East,month-to-month,card,28,53.46,1,144.7,,0
+C01066,North,month-to-month,bank transfer,34,68.11,0,,,0
+C01067,Central,one-year,mobile money,25,47.2,0,67.3,,0
+C01068,North,month-to-month,bank transfer,33,80.97,1,64.1,,0
+C01069,West,one-year,card,36,15.0,0,99.7,,0
+C01070,Central,one-year,mobile money,18,36.71,3,117.6,,0
+C01071,West,month-to-month,cash,16,63.83,3,107.7,price,1
+C01072,East,two-year,card,49,27.8,0,102.2,,0
+C01073,West,month-to-month,mobile money,17,68.25,0,109.1,competitor,1
+C01074,Central,month-to-month,cash,11,33.1,1,32.1,,0
+C01075,East,month-to-month,bank transfer,20,56.68,2,55.6,,0
+C01076,North,two-year,mobile money,65,38.53,3,93.4,,0
+C01077,North,month-to-month,mobile money,30,47.06,2,95.1,,0
+C01078,North,one-year,cash,40,58.14,1,36.4,,0
+C01079,Central,month-to-month,mobile money,18,53.11,5,43.7,,0
+C01080,West,two-year,card,71,48.14,1,96.6,,0
+C01081,East,two-year,,41,93.76,0,46.4,,0
+C01082,North,month-to-month,card,3,55.15,4,108.0,,0
+C01083,West,two-year,bank transfer,54,37.54,3,162.9,,0
+C01084,North,one-year,card,41,71.7,2,75.0,,0
+C01085,North,month-to-month,card,23,69.77,0,91.5,,0
+C01086,East,month-to-month,card,26,77.01,2,83.4,,0
+C01087,Central,month-to-month,mobile money,11,87.17,1,115.6,price,1
+C01088,West,month-to-month,bank transfer,12,38.09,2,156.3,,0
+C01089,East,month-to-month,bank transfer,10,74.07,1,89.5,,0
+C01090,North,month-to-month,mobile money,25,75.51,1,7.3,,0
+C01091,East,month-to-month,card,8,55.01,2,64.1,,0
+C01092,North,one-year,card,15,59.41,4,42.1,competitor,1
+C01093,Central,two-year,mobile money,49,15.0,2,,,0
+C01094,East,two-year,mobile money,53,44.67,1,,,0
+C01095,Central,month-to-month,mobile money,34,87.18,1,107.1,,0
+C01096,West,one-year,bank transfer,37,22.84,2,114.4,,0
+C01097,North,month-to-month,cash,1,45.36,5,58.2,service,1
+C01098,Central,month-to-month,cash,30,60.18,1,70.8,,0
+C01099,East,two-year,cash,17,65.36,1,98.8,,0
+C01100,West,month-to-month,card,24,84.37,4,50.3,,0
+C01101,East,two-year,mobile money,31,23.27,1,94.2,,0
+C01102,East,one-year,card,57,55.77,4,80.8,,0
+C01103,Central,month-to-month,cash,16,70.47,2,102.1,,0
+C01104,Central,one-year,bank transfer,39,31.35,0,30.2,,0
+C01105,Central,month-to-month,card,19,54.29,1,86.8,,0
+C01106,East,two-year,card,67,88.93,1,41.0,,0
+C01107,Central,month-to-month,mobile money,19,78.7,6,80.0,,0
+C01108,Central,month-to-month,mobile money,10,64.71,1,65.5,,0
+C01109,East,one-year,bank transfer,25,15.0,0,82.6,,0
+C01110,Central,month-to-month,bank transfer,14,52.65,0,78.6,,0
+C01111,North,month-to-month,mobile money,26,61.96,1,112.6,,0
+C01112,West,month-to-month,mobile money,9,49.45,1,68.7,,0
+C01113,Central,month-to-month,mobile money,30,53.82,4,125.2,,0
+C01114,West,month-to-month,bank transfer,7,110.5,2,53.3,,0
+C01115,North,one-year,card,35,51.14,1,82.6,,0
+C01116,North,two-year,mobile money,63,37.55,2,77.9,,0
+C01117,East,month-to-month,card,26,59.37,0,67.7,,0
+C01118,West,one-year,mobile money,29,49.32,1,62.2,,0
+C01119,Central,two-year,mobile money,51,49.42,1,87.5,,0
+C01120,North,month-to-month,mobile money,7,53.43,2,71.7,,0
+C01121,West,one-year,card,29,68.93,0,100.7,,0
+C01122,Central,month-to-month,card,27,59.28,1,64.4,,0
+C01123,East,two-year,card,65,33.37,2,167.6,,0
+C01124,West,one-year,bank transfer,31,52.61,2,147.4,,0
+C01125,West,two-year,mobile money,39,63.54,2,55.3,,0
+C01126,East,one-year,bank transfer,19,46.58,1,94.4,,0
+C01127,North,two-year,mobile money,26,75.68,1,47.3,,0
+C01128,Central,month-to-month,bank transfer,34,68.99,0,120.6,,0
+C01129,West,one-year,mobile money,17,37.17,1,70.4,,0
+C01130,Central,month-to-month,cash,27,60.76,3,78.6,,0
+C01131,East,month-to-month,mobile money,6,90.71,2,89.6,moved,1
+C01132,East,month-to-month,card,16,83.08,4,12.3,,0
+C01133,West,one-year,card,38,53.99,1,85.8,,0
+C01134,Central,one-year,card,52,71.16,0,142.6,,0
+C01135,West,two-year,bank transfer,69,42.87,0,9.2,,0
+C01136,Central,month-to-month,bank transfer,10,28.93,1,,,0
+C01137,Central,month-to-month,card,35,64.98,0,56.2,,0
+C01138,North,month-to-month,bank transfer,35,59.44,5,123.6,,0
+C01139,North,two-year,card,47,64.25,0,34.9,,0
+C01140,East,month-to-month,mobile money,28,54.56,4,68.6,,0
+C01141,West,month-to-month,bank transfer,34,60.87,1,41.2,,0
+C01142,East,one-year,card,31,45.77,3,58.5,,0
+C01143,East,one-year,bank transfer,47,63.52,1,32.1,,0
+C01144,West,month-to-month,bank transfer,25,70.0,0,72.8,,0
+C01145,East,month-to-month,card,7,53.95,4,55.8,,0
+C01146,West,month-to-month,mobile money,14,69.65,0,144.4,,0
+C01147,West,two-year,,12,23.12,1,76.8,,0
+C01148,East,one-year,mobile money,16,40.85,0,58.1,,0
+C01149,North,month-to-month,mobile money,16,81.0,3,40.5,service,1
+C01150,West,month-to-month,cash,11,86.71,1,45.7,competitor,1
+C01151,West,month-to-month,card,15,59.51,3,61.6,competitor,1
+C01152,West,one-year,card,7,53.14,2,,,0
+C01153,East,one-year,card,58,32.18,2,,,0
+C01154,West,two-year,mobile money,24,61.54,0,67.0,,0
+C01155,Central,month-to-month,card,5,69.01,3,101.0,,0
+C01156,North,month-to-month,bank transfer,11,28.33,3,,,0
+C01157,East,one-year,card,23,65.06,2,154.6,,0
+C01158,East,two-year,mobile money,26,63.83,1,73.5,,0
+C01159,Central,one-year,bank transfer,56,62.94,0,26.9,,0
+C01160,East,month-to-month,card,32,34.7,2,32.3,,0
+C01161,North,two-year,mobile money,24,64.75,0,56.8,,0
+C01162,West,month-to-month,mobile money,24,28.04,3,111.5,,0
+C01163,Central,two-year,mobile money,17,81.79,1,214.4,,0
+C01164,East,month-to-month,cash,27,57.43,2,68.7,,0
+C01165,East,month-to-month,mobile money,16,34.05,0,44.0,,0
+C01166,East,two-year,card,14,79.21,2,84.8,,0
+C01167,West,month-to-month,cash,30,75.77,1,87.3,,0
+C01168,North,two-year,card,37,43.29,0,36.9,,0
+C01169,East,one-year,mobile money,18,94.67,1,,service,1
+C01170,West,month-to-month,card,32,36.93,0,75.5,,0
+C01171,East,month-to-month,card,29,60.64,1,59.4,,0
+C01172,East,one-year,bank transfer,21,76.28,1,117.4,,0
+C01173,Central,month-to-month,card,11,15.0,3,57.3,,0
+C01174,West,two-year,mobile money,25,73.03,1,44.6,,0
+C01175,North,two-year,card,27,53.84,2,47.7,,0
+C01176,Central,month-to-month,mobile money,28,54.72,2,26.5,,0
+C01177,Central,month-to-month,card,14,35.62,2,24.1,competitor,1
+C01178,West,two-year,card,22,60.97,1,19.8,,0
+C01179,North,month-to-month,,6,35.02,1,41.1,moved,1
+C01180,North,month-to-month,bank transfer,35,37.57,2,76.5,,0
+C01181,West,month-to-month,bank transfer,7,46.94,0,117.9,,0
+C01182,East,month-to-month,mobile money,11,32.91,2,39.0,,0
+C01183,Central,month-to-month,bank transfer,34,83.31,1,43.8,,0
+C01184,West,one-year,bank transfer,47,31.08,2,63.1,,0
+C01185,Central,two-year,bank transfer,14,41.41,2,82.2,,0
+C01186,Central,two-year,card,43,49.31,1,112.1,,0
+C01187,North,month-to-month,,10,55.06,3,74.9,,0
+C01188,North,month-to-month,mobile money,17,69.26,3,43.4,,0
+C01189,West,month-to-month,cash,8,69.73,2,102.5,,0
+C01190,East,two-year,bank transfer,16,49.55,1,19.7,,0
+C01191,East,month-to-month,card,20,48.09,0,107.2,,0
+C01192,North,month-to-month,mobile money,10,55.63,2,122.1,,0
+C01193,East,two-year,bank transfer,66,69.8,1,59.4,,0
+C01194,North,month-to-month,card,1,67.55,1,,,0
+C01195,North,month-to-month,card,32,45.71,1,44.9,,0
+C01196,West,one-year,mobile money,50,17.93,1,31.1,,0
+C01197,Central,month-to-month,card,35,93.57,1,90.7,,0
+C01198,East,two-year,bank transfer,53,72.13,1,67.7,,0
+C01199,East,month-to-month,cash,35,59.74,3,16.7,,0
+C01200,East,month-to-month,bank transfer,30,61.13,1,40.1,,0
+C01201,North,month-to-month,bank transfer,7,45.61,4,70.7,,0
+C01202,Central,one-year,mobile money,49,36.98,0,161.7,,0
+C01203,West,month-to-month,bank transfer,23,49.02,3,87.9,,0
+C01204,North,two-year,mobile money,23,51.0,1,,,0
+C01205,East,two-year,card,56,43.75,0,91.3,,0
+C01206,North,two-year,mobile money,41,28.77,0,89.3,,0
+C01207,East,month-to-month,card,35,49.37,0,42.0,,0
+C01208,North,month-to-month,card,33,65.38,2,97.7,,0
+C01209,North,month-to-month,bank transfer,30,46.09,3,58.0,,0
+C01210,North,two-year,mobile money,59,55.4,1,211.7,,0
+C01211,North,one-year,card,20,17.73,1,32.2,,0
+C01212,West,month-to-month,mobile money,8,51.26,2,84.2,,0
+C01213,North,one-year,bank transfer,58,52.8,2,53.1,moved,1
+C01214,East,two-year,mobile money,33,32.93,1,51.9,,0
+C01215,West,two-year,bank transfer,60,23.87,1,64.1,,0
+C01216,West,one-year,bank transfer,30,62.41,0,67.9,,0
+C01217,North,two-year,,14,40.43,0,102.6,,0
+C01218,North,two-year,mobile money,47,63.79,2,57.6,,0
+C01219,Central,month-to-month,,26,47.44,2,51.4,,0
+C01220,North,month-to-month,card,32,66.22,2,130.4,,0
+C01221,East,one-year,mobile money,32,48.9,1,84.8,,0
+C01222,West,month-to-month,card,15,27.88,3,31.6,,0
+C01223,West,month-to-month,mobile money,22,53.44,1,52.5,,0
+C01224,North,two-year,bank transfer,53,49.09,2,76.1,,0
+C01225,North,one-year,cash,26,66.83,1,95.2,,0
+C01226,West,month-to-month,mobile money,31,46.89,2,78.4,,0
+C01227,Central,two-year,card,51,47.92,0,72.7,,0
+C01228,North,month-to-month,mobile money,28,70.48,1,54.6,,0
+C01229,Central,two-year,bank transfer,35,75.99,1,90.8,,0
+C01230,Central,two-year,card,38,68.67,1,23.3,,0
+C01231,West,month-to-month,card,4,73.68,4,60.2,price,1
+C01232,Central,month-to-month,mobile money,14,63.18,1,66.5,,0
+C01233,Central,month-to-month,mobile money,4,68.87,2,32.4,price,1
+C01234,North,two-year,bank transfer,35,70.81,2,89.7,,0
+C01235,Central,month-to-month,bank transfer,28,62.27,1,76.7,,0
+C01236,Central,month-to-month,card,9,56.13,0,18.8,,0
+C01237,North,two-year,mobile money,22,57.56,2,123.0,,0
+C01238,West,one-year,cash,28,98.29,2,28.4,,0
+C01239,West,one-year,bank transfer,36,55.25,2,36.0,,0
+C01240,West,one-year,bank transfer,11,50.74,0,79.9,,0
+C01241,West,month-to-month,,21,48.44,2,23.2,price,1
+C01242,Central,month-to-month,card,13,54.4,1,63.6,,0
+C01243,East,month-to-month,bank transfer,23,59.4,3,42.2,competitor,1
+C01244,East,month-to-month,bank transfer,31,34.64,0,62.0,,0
+C01245,West,month-to-month,card,12,19.35,2,47.0,,0
+C01246,East,one-year,bank transfer,22,60.31,0,68.1,,0
+C01247,East,one-year,card,20,26.09,0,28.7,,0
+C01248,East,one-year,card,15,59.66,0,46.1,,0
+C01249,Central,month-to-month,mobile money,12,57.53,2,,,0
+C01250,West,month-to-month,cash,20,75.75,1,88.7,,0
+C01251,West,two-year,card,46,85.06,1,54.7,,0
+C01252,North,month-to-month,mobile money,8,61.62,0,,,0
+C01253,Central,month-to-month,card,12,45.03,3,40.7,price,1
+C01254,West,month-to-month,cash,10,33.85,0,62.3,,0
+C01255,North,two-year,,15,40.75,1,85.0,,0
+C01256,West,month-to-month,card,10,55.72,1,94.1,,0
+C01257,Central,month-to-month,cash,24,17.75,1,104.5,,0
+C01258,West,month-to-month,card,10,56.35,3,215.9,service,1
+C01259,North,one-year,card,22,54.78,1,62.4,,0
+C01260,West,two-year,bank transfer,12,66.6,1,75.1,,0
+C01261,West,one-year,mobile money,57,48.98,0,37.6,,0
+C01262,East,month-to-month,bank transfer,4,56.84,1,75.3,,0
+C01263,North,month-to-month,bank transfer,2,41.75,1,34.4,,0
+C01264,West,one-year,,47,46.65,2,110.4,,0
+C01265,East,two-year,card,18,23.08,0,107.7,,0
+C01266,East,month-to-month,cash,7,57.23,1,58.4,,0
+C01267,West,one-year,mobile money,31,82.88,0,80.5,,0
+C01268,West,month-to-month,bank transfer,16,57.93,1,63.2,,0
+C01269,East,month-to-month,bank transfer,4,61.59,3,51.5,,0
+C01270,East,month-to-month,cash,23,37.33,3,51.7,,0
+C01271,Central,one-year,card,22,80.76,2,69.2,service,1
+C01272,East,two-year,card,55,41.19,2,,,0
+C01273,Central,one-year,bank transfer,16,69.43,1,75.2,,0
+C01274,West,month-to-month,mobile money,15,56.93,3,115.8,,0
+C01275,North,one-year,card,16,37.74,1,64.8,,0
+C01276,North,month-to-month,mobile money,20,73.49,3,47.8,,0
+C01277,North,month-to-month,bank transfer,31,55.28,2,67.6,,0
+C01278,Central,month-to-month,card,20,58.22,3,52.9,,0
+C01279,East,month-to-month,mobile money,12,63.14,1,74.3,,0
+C01280,Central,month-to-month,bank transfer,32,54.61,1,175.3,,0
+C01281,West,month-to-month,card,32,48.18,1,60.3,price,1
+C01282,West,month-to-month,bank transfer,28,63.39,5,64.7,,0
+C01283,East,month-to-month,card,24,47.71,1,55.6,,0
+C01284,East,month-to-month,card,5,56.18,0,35.1,,0
+C01285,West,two-year,bank transfer,33,42.98,1,82.6,,0
+C01286,East,two-year,card,38,28.18,0,87.5,,0
+C01287,Central,month-to-month,bank transfer,23,42.88,1,46.1,,0
+C01288,North,one-year,bank transfer,25,46.09,0,90.7,,0
+C01289,East,two-year,card,26,55.27,0,50.5,,0
+C01290,West,month-to-month,card,24,76.32,1,73.5,,0
+C01291,North,one-year,card,37,24.59,0,,,0
+C01292,Central,month-to-month,bank transfer,6,57.31,3,44.2,,0
+C01293,East,one-year,mobile money,12,15.19,2,53.7,,0
+C01294,North,two-year,card,12,36.17,0,87.8,,0
+C01295,North,month-to-month,bank transfer,14,45.87,1,67.2,,0
+C01296,North,two-year,mobile money,40,15.0,4,59.8,price,1
+C01297,Central,one-year,card,54,21.56,0,62.2,,0
+C01298,East,one-year,bank transfer,55,57.77,0,68.1,,0
+C01299,West,one-year,card,38,56.4,0,12.5,,0
+C01300,Central,two-year,card,15,52.95,3,49.3,,0
+C01301,East,month-to-month,mobile money,8,40.53,1,55.4,,0
+C01302,North,one-year,card,46,93.78,2,119.8,,0
+C01303,North,month-to-month,mobile money,33,52.1,3,64.4,,0
+C01304,North,month-to-month,cash,30,39.48,2,67.0,,0
+C01305,West,one-year,card,18,85.21,0,,,0
+C01306,East,month-to-month,mobile money,20,66.06,1,,,0
+C01307,East,month-to-month,cash,34,48.32,3,98.0,,0
+C01308,East,one-year,card,37,76.47,2,161.4,price,1
+C01309,Central,two-year,mobile money,56,57.82,0,37.0,,0
+C01310,East,one-year,mobile money,16,66.58,2,67.5,,0
+C01311,East,month-to-month,card,21,59.23,1,34.4,moved,1
+C01312,West,one-year,bank transfer,48,36.49,1,88.1,,0
+C01313,Central,month-to-month,mobile money,33,72.48,1,86.4,price,1
+C01314,North,one-year,mobile money,18,57.89,2,64.5,,0
+C01315,North,one-year,mobile money,19,36.83,1,72.6,,0
+C01316,North,one-year,bank transfer,46,41.27,1,83.2,,0
+C01317,North,month-to-month,card,10,72.2,1,52.4,,0
+C01318,East,month-to-month,card,29,48.35,1,130.1,,0
+C01319,North,one-year,card,39,55.84,1,50.2,,0
+C01320,Central,month-to-month,mobile money,14,66.78,1,65.8,,0
+C01321,North,one-year,card,10,57.31,1,167.0,,0
+C01322,North,month-to-month,bank transfer,19,27.52,0,66.8,service,1
+C01323,Central,month-to-month,card,31,66.47,4,104.3,,0
+C01324,North,month-to-month,bank transfer,7,71.89,0,131.5,,0
+C01325,West,one-year,mobile money,16,70.6,2,106.3,,0
+C01326,North,two-year,mobile money,62,84.1,1,110.9,,0
+C01327,Central,two-year,card,63,61.56,2,8.4,,0
+C01328,North,month-to-month,bank transfer,32,68.99,1,26.3,,0
+C01329,East,one-year,card,6,83.61,1,83.7,,0
+C01330,North,month-to-month,mobile money,6,49.77,0,80.5,,0
+C01331,North,one-year,mobile money,59,86.25,0,48.0,,0
+C01332,East,month-to-month,mobile money,27,86.22,1,72.8,,0
+C01333,Central,month-to-month,card,14,69.1,0,28.0,,0
+C01334,East,month-to-month,card,25,88.11,1,65.1,,0
+C01335,Central,month-to-month,mobile money,27,70.33,2,50.5,,0
+C01336,West,one-year,card,44,39.15,0,34.8,,0
+C01337,Central,one-year,mobile money,17,75.47,3,26.5,,0
+C01338,North,one-year,card,54,60.88,1,43.7,,0
+C01339,East,month-to-month,bank transfer,29,62.44,2,81.8,,0
+C01340,Central,one-year,card,46,57.78,1,34.2,,0
+C01341,Central,month-to-month,mobile money,17,79.47,1,94.2,,0
+C01342,West,one-year,card,33,64.94,1,27.8,,0
+C01343,North,month-to-month,mobile money,18,42.48,1,68.3,,0
+C01344,Central,one-year,mobile money,39,63.74,1,65.0,,0
+C01345,Central,month-to-month,mobile money,7,68.13,4,28.4,moved,1
+C01346,North,month-to-month,bank transfer,28,41.94,1,34.4,,0
+C01347,West,month-to-month,mobile money,11,47.18,1,83.2,,0
+C01348,Central,month-to-month,bank transfer,12,48.1,2,98.7,,0
+C01349,West,month-to-month,mobile money,25,44.07,3,115.7,,0
+C01350,East,one-year,bank transfer,25,61.28,2,92.4,,0
+C01351,West,two-year,card,51,73.32,2,43.3,,0
+C01352,East,month-to-month,bank transfer,7,89.06,3,37.5,price,1
+C01353,West,month-to-month,mobile money,12,76.5,1,114.3,,0
+C01354,Central,one-year,mobile money,25,73.4,1,73.3,,0
+C01355,North,month-to-month,card,22,75.58,0,105.5,,0
+C01356,East,two-year,card,28,79.04,2,48.6,,0
+C01357,West,month-to-month,card,24,48.22,1,76.1,,0
+C01358,East,month-to-month,mobile money,29,67.48,1,55.4,,0
+C01359,East,month-to-month,card,4,60.8,2,12.2,,0
+C01360,East,month-to-month,card,24,52.67,2,95.9,,0
+C01361,East,month-to-month,mobile money,26,46.81,1,46.1,,0
+C01362,West,month-to-month,card,26,45.9,2,157.9,,0
+C01363,Central,one-year,mobile money,45,50.18,1,,,0
+C01364,North,two-year,card,52,32.77,0,70.8,,0
+C01365,East,month-to-month,mobile money,16,64.39,2,97.3,,0
+C01366,West,one-year,card,59,54.61,1,59.4,,0
+C01367,Central,month-to-month,,11,56.91,0,51.3,,0
+C01368,East,one-year,card,33,61.1,4,34.8,,0
+C01369,Central,month-to-month,card,30,68.05,0,54.6,service,1
+C01370,North,month-to-month,mobile money,33,44.35,1,56.0,,0
+C01371,West,two-year,mobile money,34,53.09,1,95.5,,0
+C01372,North,one-year,card,45,26.05,0,49.6,,0
+C01373,East,month-to-month,mobile money,2,15.04,0,57.9,,0
+C01374,Central,month-to-month,cash,33,20.07,1,70.2,,0
+C01375,North,two-year,mobile money,31,82.66,0,51.0,,0
+C01376,Central,two-year,card,19,22.13,0,78.3,,0
+C01377,Central,one-year,mobile money,56,63.5,2,41.8,,0
+C01378,East,two-year,bank transfer,65,81.59,0,76.1,,0
+C01379,West,two-year,mobile money,19,46.76,1,74.0,,0
+C01380,Central,one-year,mobile money,8,84.34,0,66.2,,0
+C01381,North,one-year,cash,13,88.25,1,55.3,,0
+C01382,East,month-to-month,card,13,72.02,2,68.9,competitor,1
+C01383,East,month-to-month,card,8,97.71,0,76.6,service,1
+C01384,East,one-year,card,48,66.21,2,55.1,,0
+C01385,North,two-year,cash,48,41.89,1,56.0,,0
+C01386,East,month-to-month,cash,8,64.43,3,102.0,price,1
+C01387,Central,month-to-month,mobile money,19,47.07,3,64.5,,0
+C01388,East,month-to-month,mobile money,15,31.6,2,107.7,,0
+C01389,East,one-year,card,13,32.1,1,78.7,,0
+C01390,East,month-to-month,card,18,96.69,1,51.8,,0
+C01391,Central,one-year,card,56,45.35,3,84.2,,0
+C01392,North,month-to-month,bank transfer,2,54.67,3,42.7,,0
+C01393,East,one-year,card,58,43.17,3,30.6,price,1
+C01394,Central,one-year,card,11,57.61,3,27.8,,0
+C01395,East,month-to-month,card,3,50.85,1,66.3,,0
+C01396,East,month-to-month,bank transfer,10,47.78,2,39.1,competitor,1
+C01397,West,month-to-month,card,13,33.37,5,16.0,,0
+C01398,North,one-year,card,34,29.75,1,69.3,,0
+C01399,North,month-to-month,mobile money,8,41.81,2,50.0,price,1
+C01400,East,month-to-month,mobile money,29,60.48,4,122.4,,0
+C01401,Central,month-to-month,cash,25,92.6,3,50.6,,0
+C01402,East,month-to-month,mobile money,22,74.19,0,112.1,,0
+C01403,North,two-year,cash,15,88.06,2,38.0,,0
+C01404,West,two-year,mobile money,23,63.99,1,86.2,,0
+C01405,West,two-year,bank transfer,60,53.7,1,59.6,,0
+C01406,North,two-year,bank transfer,20,31.43,1,149.4,,0
+C01407,North,one-year,card,36,55.33,1,47.6,,0
+C01408,East,month-to-month,card,9,16.69,1,102.9,,0
+C01409,Central,two-year,mobile money,59,49.9,1,65.0,,0
+C01410,Central,one-year,card,35,84.62,1,46.7,,0
+C01411,East,one-year,mobile money,43,61.24,0,53.8,,0
+C01412,Central,one-year,,44,75.64,0,34.3,,0
+C01413,Central,two-year,mobile money,33,48.46,1,,,0
+C01414,North,month-to-month,bank transfer,34,30.58,1,50.5,,0
+C01415,Central,one-year,,52,46.74,1,37.2,,0
+C01416,East,month-to-month,mobile money,7,48.23,3,122.9,,0
+C01417,East,month-to-month,card,10,77.08,0,,competitor,1
+C01418,West,month-to-month,bank transfer,1,90.94,3,48.9,competitor,1
+C01419,North,month-to-month,bank transfer,7,42.06,2,,,0
+C01420,East,month-to-month,mobile money,34,48.94,3,169.8,,0
+C01421,West,month-to-month,card,6,52.79,0,37.7,,0
+C01422,West,month-to-month,bank transfer,31,49.13,1,32.6,price,1
+C01423,East,two-year,bank transfer,20,33.03,2,111.2,,0
+C01424,East,one-year,mobile money,40,57.1,0,49.7,,0
+C01425,West,one-year,cash,56,61.95,1,36.3,,0
+C01426,East,two-year,card,52,62.39,1,73.5,,0
+C01427,East,month-to-month,mobile money,19,33.73,5,41.1,,0
+C01428,North,month-to-month,bank transfer,21,53.4,3,48.0,,0
+C01429,North,month-to-month,mobile money,35,24.14,0,52.7,,0
+C01430,West,month-to-month,bank transfer,32,71.91,4,29.8,,0
+C01431,West,two-year,,64,37.12,0,52.2,,0
+C01432,East,month-to-month,bank transfer,9,50.54,1,34.0,competitor,1
+C01433,Central,one-year,bank transfer,22,47.4,0,82.4,,0
+C01434,North,two-year,bank transfer,28,44.99,2,46.0,,0
+C01435,West,month-to-month,cash,22,36.43,1,31.2,,0
+C01436,East,one-year,bank transfer,20,23.69,0,11.1,,0
+C01437,North,month-to-month,bank transfer,35,86.7,2,121.0,,0
+C01438,North,month-to-month,bank transfer,8,60.12,0,97.6,,0
+C01439,East,month-to-month,cash,18,60.3,3,82.8,service,1
+C01440,East,month-to-month,card,26,93.31,3,62.4,,0
+C01441,Central,month-to-month,bank transfer,4,53.72,3,5.3,competitor,1
+C01442,Central,month-to-month,mobile money,10,65.48,3,81.5,,0
+C01443,East,two-year,mobile money,63,55.92,1,38.7,,0
+C01444,Central,month-to-month,card,25,76.91,2,82.5,,0
+C01445,East,month-to-month,mobile money,8,64.58,1,22.7,competitor,1
+C01446,Central,two-year,card,17,61.21,0,45.8,,0
+C01447,North,month-to-month,bank transfer,31,50.96,2,169.9,,0
+C01448,Central,two-year,card,42,60.6,0,128.0,,0
+C01449,West,two-year,card,63,76.51,0,29.9,,0
+C01450,Central,one-year,bank transfer,6,18.18,0,29.9,,0
+C01451,North,month-to-month,card,10,53.25,1,64.3,,0
+C01452,North,month-to-month,bank transfer,23,48.05,1,78.1,,0
+C01453,Central,month-to-month,card,13,50.17,3,108.5,,0
+C01454,East,month-to-month,card,27,20.01,0,110.4,,0
+C01455,West,month-to-month,card,22,68.74,2,143.5,,0
+C01456,Central,month-to-month,mobile money,1,40.36,4,148.9,,0
+C01457,Central,two-year,mobile money,51,51.5,0,17.7,,0
+C01458,Central,month-to-month,cash,4,46.52,1,71.6,,0
+C01459,West,two-year,card,66,25.53,0,59.0,,0
+C01460,West,one-year,mobile money,26,47.56,0,34.4,,0
+C01461,East,month-to-month,card,12,22.43,1,104.0,,0
+C01462,North,one-year,card,19,38.62,0,68.9,,0
+C01463,North,month-to-month,card,11,49.92,2,109.0,,0
+C01464,East,month-to-month,bank transfer,22,55.51,3,72.6,competitor,1
+C01465,East,two-year,card,56,56.59,2,65.3,,0
+C01466,North,month-to-month,card,32,53.12,1,23.4,competitor,1
+C01467,West,month-to-month,mobile money,17,94.07,4,156.7,,0
+C01468,Central,month-to-month,mobile money,3,63.43,0,101.5,,0
+C01469,East,one-year,card,55,33.6,2,60.3,,0
+C01470,Central,month-to-month,mobile money,32,44.58,1,79.5,,0
+C01471,Central,month-to-month,bank transfer,14,43.76,0,40.3,,0
+C01472,East,one-year,mobile money,43,52.4,0,108.2,,0
+C01473,North,month-to-month,bank transfer,2,44.74,0,,,0
+C01474,North,one-year,bank transfer,43,40.2,1,32.0,,0
+C01475,East,month-to-month,cash,6,85.28,2,42.0,,0
+C01476,Central,month-to-month,card,16,56.39,4,,,0
+C01477,North,month-to-month,bank transfer,19,49.53,3,35.7,,0
+C01478,Central,one-year,mobile money,33,51.06,2,29.0,,0
+C01479,West,two-year,mobile money,46,51.7,0,74.6,,0
+C01480,Central,one-year,card,47,80.67,2,,,0
+C01481,West,month-to-month,card,25,64.21,1,42.2,,0
+C01482,West,month-to-month,card,24,75.82,3,55.0,price,1
+C01483,East,month-to-month,cash,1,15.0,2,41.3,service,1
+C01484,Central,month-to-month,card,25,61.48,3,51.9,,0
+C01485,East,month-to-month,card,33,74.68,0,95.1,service,1
+C01486,East,month-to-month,cash,19,91.14,0,93.9,,0
+C01487,North,two-year,card,65,56.15,2,,,0
+C01488,North,one-year,card,51,24.72,3,59.0,,0
+C01489,West,two-year,mobile money,45,66.23,0,,,0
+C01490,Central,one-year,bank transfer,44,44.84,1,71.3,,0
+C01491,North,month-to-month,card,6,23.38,4,79.2,,0
+C01492,Central,month-to-month,bank transfer,7,44.49,1,73.1,,0
+C01493,West,month-to-month,mobile money,9,74.64,4,51.9,,0
+C01494,East,month-to-month,card,30,77.27,1,60.2,,0
+C01495,North,month-to-month,card,5,68.63,0,54.0,,0
+C01496,West,one-year,card,55,36.78,1,100.5,,0
+C01497,North,month-to-month,card,31,100.95,5,70.9,,0
+C01498,North,month-to-month,mobile money,3,34.6,2,92.0,service,1
+C01499,East,month-to-month,card,11,54.25,2,42.2,,0
+C01500,North,one-year,card,20,29.65,1,68.0,,0
+C01501,Central,one-year,bank transfer,52,79.37,0,72.4,,0
+C01502,Central,one-year,mobile money,39,63.69,2,29.5,,0
+C01503,Central,month-to-month,card,6,71.66,1,61.7,,0
+C01504,Central,month-to-month,cash,21,57.3,2,90.7,,0
+C01505,West,month-to-month,bank transfer,32,54.45,4,116.8,,0
+C01506,North,month-to-month,card,31,58.83,3,55.2,,0
+C01507,Central,one-year,card,22,21.7,0,50.5,,0
+C01508,West,two-year,bank transfer,58,73.59,1,29.7,,0
+C01509,North,one-year,card,59,72.14,3,17.8,,0
+C01510,West,month-to-month,card,34,48.64,0,16.5,,0
+C01511,West,month-to-month,cash,22,55.49,2,75.2,,0
+C01512,West,two-year,mobile money,71,61.11,0,52.5,,0
+C01513,North,two-year,mobile money,22,83.99,0,51.9,,0
+C01514,West,one-year,mobile money,55,63.51,0,77.3,,0
+C01515,West,month-to-month,card,12,56.5,2,,,0
+C01516,West,month-to-month,card,5,46.58,1,115.1,,0
+C01517,Central,one-year,card,25,28.69,1,103.0,,0
+C01518,North,two-year,bank transfer,59,45.02,2,67.3,,0
+C01519,West,month-to-month,card,24,57.05,0,11.8,,0
+C01520,Central,month-to-month,card,9,51.23,3,62.4,competitor,1
+C01521,West,month-to-month,cash,12,57.14,4,39.6,service,1
+C01522,West,month-to-month,card,22,69.2,0,41.1,,0
+C01523,Central,two-year,cash,65,63.63,1,65.2,,0
+C01524,East,one-year,bank transfer,24,60.75,1,71.1,,0
+C01525,West,two-year,bank transfer,33,67.61,1,117.6,,0
+C01526,East,month-to-month,card,29,59.16,2,61.9,,0
+C01527,East,month-to-month,bank transfer,14,55.26,2,62.5,,0
+C01528,East,one-year,card,54,64.27,0,56.2,,0
+C01529,North,one-year,mobile money,46,24.72,1,8.4,,0
+C01530,West,month-to-month,cash,15,78.38,2,35.1,,0
+C01531,West,month-to-month,card,25,32.63,2,145.0,,0
+C01532,North,one-year,card,6,70.9,1,99.5,,0
+C01533,East,one-year,cash,53,56.08,1,82.3,,0
+C01534,West,month-to-month,bank transfer,31,75.8,2,67.2,,0
+C01535,Central,month-to-month,bank transfer,1,56.49,3,125.3,,0
+C01536,North,two-year,mobile money,27,38.87,2,77.2,,0
+C01537,East,month-to-month,mobile money,1,75.19,1,169.3,,0
+C01538,East,one-year,bank transfer,36,59.2,0,64.5,,0
+C01539,West,month-to-month,card,10,58.02,2,,service,1
+C01540,East,month-to-month,mobile money,12,57.35,5,49.2,,0
+C01541,North,month-to-month,card,18,73.92,2,149.4,,0
+C01542,North,month-to-month,mobile money,7,70.62,2,82.2,,0
+C01543,West,month-to-month,card,26,60.05,0,59.1,price,1
+C01544,West,month-to-month,card,31,28.0,0,50.9,,0
+C01545,East,month-to-month,mobile money,15,48.64,3,,,0
+C01546,Central,month-to-month,mobile money,27,57.83,2,67.8,,0
+C01547,North,month-to-month,cash,27,88.24,3,49.2,price,1
+C01548,East,two-year,mobile money,36,62.86,0,68.8,,0
+C01549,Central,month-to-month,,27,54.28,2,47.2,,0
+C01550,North,month-to-month,bank transfer,35,77.47,1,92.4,,0
+C01551,East,two-year,card,24,53.95,1,72.9,,0
+C01552,West,month-to-month,cash,20,55.45,5,65.6,,0
+C01553,Central,month-to-month,bank transfer,34,58.79,2,101.5,,0
+C01554,North,month-to-month,card,7,29.0,4,64.9,,0
+C01555,Central,month-to-month,bank transfer,13,73.2,1,55.3,,0
+C01556,Central,month-to-month,card,22,63.63,5,67.5,,0
+C01557,East,two-year,card,58,50.89,1,49.0,,0
+C01558,West,two-year,mobile money,65,35.42,1,105.2,,0
+C01559,Central,month-to-month,mobile money,11,59.83,3,38.0,competitor,1
+C01560,West,month-to-month,mobile money,18,81.18,2,,,0
+C01561,North,two-year,mobile money,48,44.44,1,58.1,,0
+C01562,East,month-to-month,cash,17,36.88,1,94.8,competitor,1
+C01563,Central,one-year,card,59,63.55,1,50.6,,0
+C01564,West,two-year,bank transfer,31,27.26,2,92.8,,0
+C01565,North,one-year,bank transfer,47,16.02,3,148.1,,0
+C01566,West,two-year,mobile money,50,48.0,0,,,0
+C01567,Central,month-to-month,mobile money,20,43.58,2,53.2,,0
+C01568,West,two-year,card,61,51.02,2,151.0,,0
+C01569,West,month-to-month,card,17,46.09,2,32.8,,0
+C01570,Central,month-to-month,card,15,62.0,3,25.8,service,1
+C01571,North,month-to-month,card,2,52.04,1,64.9,,0
+C01572,East,month-to-month,card,29,45.24,1,117.5,,0
+C01573,Central,one-year,bank transfer,30,47.79,0,58.4,,0
+C01574,East,two-year,card,29,67.4,0,57.1,,0
+C01575,Central,month-to-month,card,6,73.29,1,66.7,price,1
+C01576,East,month-to-month,mobile money,28,72.31,0,89.7,,0
+C01577,East,month-to-month,card,35,68.59,1,38.5,competitor,1
+C01578,North,month-to-month,card,20,15.0,1,61.4,,0
+C01579,Central,two-year,mobile money,65,38.01,0,48.8,,0
+C01580,East,two-year,bank transfer,27,50.39,0,58.3,,0
+C01581,East,two-year,mobile money,68,59.76,2,53.5,,0
+C01582,Central,one-year,card,20,26.94,2,27.0,,0
+C01583,Central,one-year,cash,29,81.66,1,74.4,,0
+C01584,West,month-to-month,bank transfer,4,61.52,2,21.7,,0
+C01585,Central,month-to-month,mobile money,4,44.88,2,39.4,,0
+C01586,East,month-to-month,bank transfer,10,59.01,4,60.5,,0
+C01587,North,two-year,mobile money,48,49.83,0,91.3,,0
+C01588,Central,month-to-month,card,24,42.4,5,51.9,,0
+C01589,North,month-to-month,card,7,65.18,3,82.9,,0
+C01590,East,month-to-month,cash,14,47.91,1,105.7,,0
+C01591,West,month-to-month,card,1,30.67,0,58.4,,0
+C01592,East,one-year,mobile money,39,44.65,2,83.0,,0
+C01593,Central,month-to-month,bank transfer,22,54.02,1,128.8,,0
+C01594,East,month-to-month,bank transfer,15,36.65,2,78.0,competitor,1
+C01595,East,two-year,card,65,78.8,4,71.9,,0
+C01596,East,two-year,card,35,36.49,0,53.4,,0
+C01597,East,one-year,cash,37,87.73,1,94.1,,0
+C01598,North,one-year,bank transfer,52,72.21,0,74.9,,0
+C01599,West,month-to-month,card,24,39.16,1,51.4,,0
+C01600,West,two-year,mobile money,60,58.46,3,53.2,,0
+C01601,West,one-year,card,11,77.4,2,109.3,,0
+C01602,North,month-to-month,bank transfer,24,52.69,3,75.4,,0
+C01603,North,month-to-month,mobile money,28,34.66,2,97.9,,0
+C01604,East,month-to-month,bank transfer,12,58.15,1,75.7,,0
+C01605,Central,month-to-month,card,18,91.97,0,37.5,,0
+C01606,Central,month-to-month,mobile money,16,29.33,2,73.1,,0
+C01607,West,month-to-month,cash,27,66.14,0,79.4,,0
+C01608,Central,month-to-month,mobile money,33,56.34,2,33.9,,0
+C01609,North,month-to-month,cash,30,54.05,2,51.6,,0
+C01610,West,month-to-month,bank transfer,22,49.16,4,31.0,,0
+C01611,North,month-to-month,card,27,50.44,1,64.1,,0
+C01612,East,month-to-month,card,29,74.87,3,25.4,service,1
+C01613,North,month-to-month,mobile money,30,66.94,2,30.6,,0
+C01614,North,one-year,cash,51,38.25,1,92.6,,0
+C01615,North,month-to-month,card,26,84.27,3,64.9,service,1
+C01616,East,month-to-month,mobile money,34,32.87,0,71.3,,0
+C01617,Central,one-year,mobile money,40,68.16,2,41.0,,0
+C01618,East,month-to-month,card,3,59.54,0,,,0
+C01619,Central,month-to-month,mobile money,18,77.81,0,100.4,price,1
+C01620,West,one-year,,11,62.65,0,87.5,,0
+C01621,West,one-year,card,22,75.26,1,116.4,,0
+C01622,Central,two-year,bank transfer,15,55.82,0,27.7,,0
+C01623,West,two-year,card,23,73.77,1,112.3,,0
+C01624,North,one-year,bank transfer,18,62.47,0,,,0
+C01625,North,one-year,cash,32,94.95,3,64.3,,0
+C01626,East,month-to-month,card,34,43.75,2,26.6,,0
+C01627,Central,one-year,bank transfer,34,77.78,1,,,0
+C01628,Central,month-to-month,bank transfer,7,64.65,1,62.4,,0
+C01629,East,month-to-month,card,4,59.47,0,123.3,,0
+C01630,West,month-to-month,mobile money,3,46.1,3,34.1,,0
+C01631,North,month-to-month,card,3,64.35,3,92.6,,0
+C01632,North,month-to-month,cash,32,29.78,2,51.3,,0
+C01633,Central,one-year,mobile money,22,31.67,1,55.9,,0
+C01634,West,one-year,bank transfer,55,69.12,1,75.4,,0
+C01635,East,one-year,card,58,28.32,1,38.4,,0
+C01636,Central,month-to-month,card,18,82.18,3,56.0,price,1
+C01637,East,one-year,card,55,51.38,0,99.5,,0
+C01638,Central,two-year,bank transfer,67,60.82,1,59.6,,0
+C01639,North,month-to-month,bank transfer,26,57.69,4,67.2,,0
+C01640,North,month-to-month,card,8,63.9,1,31.3,,0
+C01641,Central,month-to-month,mobile money,25,51.31,0,70.2,,0
+C01642,Central,month-to-month,bank transfer,34,49.73,5,27.8,,0
+C01643,East,month-to-month,cash,14,54.08,4,31.8,,0
+C01644,Central,month-to-month,bank transfer,14,75.24,0,121.1,,0
+C01645,East,month-to-month,bank transfer,19,76.75,2,55.5,,0
+C01646,Central,one-year,mobile money,52,79.28,0,49.0,,0
+C01647,East,month-to-month,bank transfer,33,62.93,1,46.3,,0
+C01648,Central,one-year,mobile money,22,52.75,0,12.7,moved,1
+C01649,North,month-to-month,bank transfer,29,26.13,0,43.3,,0
+C01650,North,one-year,card,57,67.94,1,116.0,,0
+C01651,East,one-year,cash,26,71.49,1,30.9,,0
+C01652,East,one-year,mobile money,46,49.11,0,38.4,,0
+C01653,Central,month-to-month,card,25,70.89,0,72.2,,0
+C01654,West,two-year,card,14,79.57,4,43.4,,0
+C01655,Central,one-year,bank transfer,54,58.07,1,130.4,,0
+C01656,Central,month-to-month,card,2,75.39,6,57.5,,0
+C01657,Central,month-to-month,bank transfer,26,61.91,4,59.5,service,1
+C01658,Central,month-to-month,card,2,25.15,1,52.8,,0
+C01659,West,month-to-month,bank transfer,20,47.87,1,38.1,,0
+C01660,East,month-to-month,bank transfer,6,49.0,2,79.9,,0
+C01661,West,month-to-month,cash,29,65.91,0,87.1,,0
+C01662,East,month-to-month,mobile money,22,40.84,4,105.7,competitor,1
+C01663,East,one-year,card,22,48.48,1,27.7,,0
+C01664,West,month-to-month,mobile money,28,39.06,2,87.7,price,1
+C01665,West,month-to-month,cash,9,55.69,1,41.6,,0
+C01666,East,month-to-month,card,17,57.64,2,79.5,,0
+C01667,East,month-to-month,bank transfer,7,73.92,2,118.8,,0
+C01668,East,month-to-month,card,22,70.73,4,37.7,service,1
+C01669,Central,two-year,card,35,59.34,1,48.0,,0
+C01670,Central,month-to-month,bank transfer,23,60.72,0,58.3,,0
+C01671,Central,month-to-month,card,22,58.34,0,97.6,,0
+C01672,East,month-to-month,bank transfer,1,58.41,0,99.9,,0
+C01673,West,month-to-month,card,8,84.23,0,42.0,,0
+C01674,Central,two-year,card,45,15.0,0,89.3,,0
+C01675,East,two-year,bank transfer,38,53.22,1,111.3,,0
+C01676,North,month-to-month,card,35,62.02,2,95.2,,0
+C01677,East,month-to-month,card,17,76.72,3,82.4,price,1
+C01678,North,month-to-month,cash,12,36.69,2,57.7,,0
+C01679,West,month-to-month,bank transfer,30,62.63,3,56.0,,0
+C01680,East,one-year,bank transfer,26,71.9,1,76.1,,0
+C01681,West,one-year,card,50,48.37,0,96.3,,0
+C01682,West,one-year,cash,27,22.03,0,114.6,,0
+C01683,Central,one-year,bank transfer,44,49.91,1,65.3,,0
+C01684,North,month-to-month,card,8,34.77,3,17.2,,0
+C01685,Central,month-to-month,mobile money,19,68.1,0,107.8,,0
+C01686,Central,month-to-month,mobile money,1,41.07,1,147.8,,0
+C01687,East,one-year,bank transfer,58,88.44,1,32.7,,0
+C01688,West,month-to-month,bank transfer,8,58.94,3,218.2,,0
+C01689,North,month-to-month,card,18,41.89,1,,price,1
+C01690,North,two-year,mobile money,67,47.31,1,58.8,,0
+C01691,West,month-to-month,card,9,36.73,3,66.0,,0
+C01692,North,month-to-month,card,16,63.4,5,43.0,price,1
+C01693,North,month-to-month,mobile money,24,83.23,1,45.5,,0
+C01694,Central,two-year,mobile money,30,52.51,1,77.8,,0
+C01695,West,month-to-month,mobile money,25,73.04,3,71.4,service,1
+C01696,North,month-to-month,card,20,39.43,1,42.0,,0
+C01697,West,month-to-month,mobile money,27,61.93,2,22.2,,0
+C01698,North,one-year,card,20,97.86,2,93.3,,0
+C01699,East,month-to-month,card,21,31.09,3,110.3,,0
+C01700,North,two-year,bank transfer,46,78.57,3,31.8,,0
+C01701,Central,month-to-month,bank transfer,7,77.51,4,83.6,,0
+C01702,North,one-year,bank transfer,10,22.55,0,87.9,,0
+C01703,West,month-to-month,cash,21,30.57,1,45.2,,0
+C01704,North,two-year,bank transfer,50,38.82,0,81.0,,0
+C01705,North,month-to-month,bank transfer,5,73.82,4,23.9,service,1
+C01706,East,one-year,,28,48.67,1,14.3,,0
+C01707,East,two-year,card,44,53.37,0,130.9,,0
+C01708,Central,month-to-month,mobile money,26,69.12,5,83.2,price,1
+C01709,Central,month-to-month,card,31,58.5,2,53.7,,0
+C01710,East,one-year,bank transfer,51,60.44,1,90.4,,0
+C01711,North,month-to-month,card,28,50.6,3,43.6,,0
+C01712,West,month-to-month,mobile money,25,76.61,3,53.2,price,1
+C01713,North,one-year,bank transfer,18,42.37,3,33.5,,0
+C01714,North,month-to-month,mobile money,12,86.52,2,78.7,,0
+C01715,Central,month-to-month,card,25,50.29,2,111.1,,0
+C01716,East,month-to-month,bank transfer,13,42.01,1,58.5,competitor,1
+C01717,North,month-to-month,mobile money,21,68.0,0,38.1,price,1
+C01718,West,month-to-month,mobile money,19,64.48,2,97.3,,0
+C01719,Central,month-to-month,card,23,20.71,2,53.9,,0
+C01720,East,month-to-month,card,32,60.34,1,92.3,,0
+C01721,East,month-to-month,bank transfer,31,32.05,2,66.6,,0
+C01722,Central,month-to-month,cash,12,41.42,2,70.2,,0
+C01723,West,one-year,bank transfer,45,70.51,3,84.0,,0
+C01724,East,month-to-month,mobile money,4,40.82,3,117.6,,0
+C01725,East,month-to-month,mobile money,29,62.73,3,158.8,,0
+C01726,Central,month-to-month,cash,2,49.49,1,89.7,,0
+C01727,North,month-to-month,bank transfer,16,91.12,2,105.4,,0
+C01728,North,month-to-month,card,31,54.59,1,101.5,,0
+C01729,West,month-to-month,card,33,35.16,2,72.5,,0
+C01730,West,month-to-month,cash,11,36.42,0,58.3,,0
+C01731,Central,one-year,card,42,39.99,0,37.5,,0
+C01732,Central,two-year,bank transfer,27,58.58,3,77.3,,0
+C01733,Central,two-year,mobile money,31,56.22,0,38.3,,0
+C01734,Central,month-to-month,cash,21,73.71,4,47.1,competitor,1
+C01735,Central,month-to-month,bank transfer,29,59.26,2,97.5,,0
+C01736,North,month-to-month,card,30,58.56,4,117.6,,0
+C01737,Central,month-to-month,cash,16,62.07,0,94.9,,0
+C01738,West,two-year,mobile money,38,53.9,0,44.1,,0
+C01739,East,month-to-month,cash,26,61.48,3,51.2,,0
+C01740,Central,month-to-month,mobile money,6,70.31,3,88.9,competitor,1
+C01741,North,one-year,mobile money,13,70.3,0,100.5,,0
+C01742,East,one-year,bank transfer,53,46.38,0,115.3,,0
+C01743,West,month-to-month,card,13,24.37,1,61.3,,0
+C01744,Central,two-year,mobile money,23,41.63,3,36.4,,0
+C01745,North,month-to-month,bank transfer,17,61.25,4,127.0,,0
+C01746,Central,one-year,card,29,15.0,0,90.8,,0
+C01747,West,month-to-month,mobile money,22,47.6,1,49.1,,0
+C01748,East,two-year,cash,15,64.24,0,63.6,,0
+C01749,North,month-to-month,mobile money,17,45.99,3,88.0,,0
+C01750,East,month-to-month,card,17,36.01,2,30.2,,0
+C01751,Central,two-year,card,54,87.7,0,153.0,,0
+C01752,East,two-year,card,43,81.05,1,26.3,,0
+C01753,West,two-year,card,51,51.46,0,27.6,,0
+C01754,Central,two-year,mobile money,29,79.91,0,104.0,,0
+C01755,Central,month-to-month,mobile money,31,79.47,0,105.4,,0
+C01756,North,month-to-month,card,35,35.75,3,33.2,,0
+C01757,West,month-to-month,bank transfer,6,104.33,2,66.7,,0
+C01758,West,month-to-month,card,29,39.21,1,,,0
+C01759,Central,two-year,card,65,51.33,1,17.3,,0
+C01760,North,month-to-month,mobile money,9,36.34,1,59.3,,0
+C01761,North,month-to-month,mobile money,27,57.44,1,165.8,,0
+C01762,North,month-to-month,mobile money,7,32.37,5,88.6,,0
+C01763,Central,month-to-month,cash,17,55.9,4,102.8,service,1
+C01764,Central,month-to-month,cash,19,75.5,0,75.6,service,1
+C01765,East,month-to-month,cash,20,59.85,5,35.1,competitor,1
+C01766,North,two-year,mobile money,39,51.24,0,83.6,,0
+C01767,North,one-year,bank transfer,15,83.82,0,22.2,,0
+C01768,West,month-to-month,mobile money,31,39.85,3,172.9,competitor,1
+C01769,West,two-year,cash,69,73.4,0,52.9,,0
+C01770,Central,one-year,card,38,50.53,0,193.8,,0
+C01771,Central,month-to-month,bank transfer,34,59.85,0,45.2,,0
+C01772,North,two-year,card,25,56.52,0,,,0
+C01773,North,two-year,cash,27,58.25,1,42.8,,0
+C01774,East,one-year,mobile money,12,54.98,3,68.1,,0
+C01775,East,month-to-month,card,28,41.85,1,67.6,,0
+C01776,Central,two-year,bank transfer,14,45.68,1,95.2,,0
+C01777,North,two-year,card,31,63.85,1,48.7,,0
+C01778,West,month-to-month,card,5,53.95,3,78.2,,0
+C01779,East,month-to-month,bank transfer,21,34.95,2,,,0
+C01780,West,two-year,cash,70,43.17,0,109.9,,0
+C01781,West,one-year,card,38,43.38,1,66.0,,0
+C01782,North,month-to-month,bank transfer,3,54.85,3,,price,1
+C01783,North,one-year,mobile money,37,59.04,1,100.7,,0
+C01784,West,month-to-month,mobile money,4,57.45,1,63.7,,0
+C01785,North,two-year,card,32,44.03,0,74.3,,0
+C01786,Central,month-to-month,card,5,56.1,0,71.1,,0
+C01787,North,month-to-month,mobile money,35,31.14,0,40.3,,0
+C01788,West,month-to-month,card,11,15.0,2,59.6,,0
+C01789,West,month-to-month,bank transfer,16,54.75,2,51.5,,0
+C01790,West,two-year,mobile money,24,25.96,0,135.2,,0
+C01791,North,month-to-month,card,12,38.67,1,97.2,,0
+C01792,West,month-to-month,bank transfer,25,33.99,3,55.3,price,1
+C01793,North,two-year,cash,57,66.99,1,61.6,,0
+C01794,East,month-to-month,card,3,33.88,2,70.6,,0
+C01795,Central,month-to-month,card,6,60.6,5,41.4,,0
+C01796,West,two-year,card,39,46.82,1,80.8,,0
+C01797,East,month-to-month,card,35,33.34,2,53.5,competitor,1
+C01798,East,two-year,mobile money,14,27.23,3,97.1,,0
+C01799,Central,two-year,bank transfer,15,63.86,0,10.0,,0
+C01800,East,month-to-month,mobile money,24,62.48,1,85.8,,0
+C01463,North,month-to-month,card,11,49.92,2,109.0,,0
+C00511,North,one-year,mobile money,24,83.18,0,65.0,,0
+C00613,West,two-year,card,63,56.36,0,83.3,,0
+C01323,Central,month-to-month,card,31,66.47,4,104.3,,0
+C00994,North,two-year,,13,70.65,4,,,0
+C00191,Central,month-to-month,bank transfer,9,36.78,0,131.9,,0
+C01717,North,month-to-month,mobile money,21,68.0,0,38.1,price,1
+C01049,West,two-year,card,23,43.59,0,91.5,,0
+C01408,East,month-to-month,card,9,16.69,1,102.9,,0
+C00882,West,one-year,bank transfer,6,58.42,1,67.3,,0
+C00901,North,month-to-month,mobile money,16,77.97,1,,,0
+C01428,North,month-to-month,bank transfer,21,53.4,3,48.0,,0

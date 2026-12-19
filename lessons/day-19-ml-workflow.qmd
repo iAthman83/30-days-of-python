@@ -1,0 +1,602 @@
+---
+title: "Day 19: Machine learning I, the workflow"
+subtitle: "Train a model, test it honestly, and learn why accuracy can lie"
+engine: markdown
+pyodide:
+  packages:
+    - numpy
+    - pandas
+    - scikit-learn
+  resources:
+    - ../data/customer-churn.csv
+    - ../data/penguins.csv
+---
+
+::: {.lesson-meta}
+**Level:** Analysis and modelling · **Time:** about 3.5 hours · **Needs:** [Day 18](day-18-regression.qmd) · **Packages:** numpy, pandas, scikit-learn · **Data:** `data/customer-churn.csv`, `data/penguins.csv`
+:::
+
+## Objectives
+
+By the end of today you will be able to:
+
+1. Explain supervised learning, and the difference between regression and classification.
+2. Split data into training and test sets, and say why you must.
+3. Fit a model with scikit-learn's `fit` and `predict`.
+4. Compare a model with a baseline, and read accuracy, precision, recall and the confusion matrix.
+5. Recognise overfitting.
+
+## What is machine learning?
+
+In **supervised machine learning** you give a model many examples where you already know the answer (the **target**, `y`), along with the facts about each example (the **features**, `X`). The model finds patterns that link them. Then you ask it about **new** cases where you do not know the answer.
+
+- If the target is a **number** (price, body mass), it is a **regression** problem.
+- If the target is a **category** (churned or not, species), it is a **classification** problem.
+
+Day 18 explained relationships. Machine learning cares about a different question: **how well does it predict cases it has never seen?** That one question shapes the whole workflow.
+
+::: {.callout-note}
+This lesson loads scikit-learn, which is about 20 MB the first time. On a phone, keep the page open on Wi-Fi until the first cell has run.
+:::
+
+```{pyodide}
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.dummy import DummyClassifier
+from sklearn.linear_model import LogisticRegression, LinearRegression
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.metrics import accuracy_score, recall_score, precision_score, confusion_matrix, mean_absolute_error
+
+churn = pd.read_csv("data/customer-churn.csv")
+churn.head(3)
+```
+
+## The goal: predict who will churn
+
+A telecom company wants to find customers likely to leave, so it can offer them help first. The target is `churned` (1 = left). We start with three numeric features:
+
+```{pyodide}
+X = churn[["tenure_months", "monthly_charge", "support_calls"]]    # features: a table
+y = churn["churned"]                                                # target: one column
+print(X.shape, y.shape)
+print("churn rate:", round(y.mean(), 3))
+```
+
+## Step 1: Split before you do anything else
+
+If you test a model on the same data it learned from, it can score well just by **memorising**. Like a student who has seen the exam questions, a high mark tells you nothing. So hold some data back:
+
+- **Training set** (here 75%): the model learns from it.
+- **Test set** (25%): kept hidden until the end, used once to estimate how the model will do on new data.
+
+```{pyodide}
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.25, random_state=42, stratify=y
+)
+print(len(X_train), "training rows,", len(X_test), "test rows")
+print("churn rate in train:", round(y_train.mean(), 3), " in test:", round(y_test.mean(), 3))
+```
+
+Two arguments to notice:
+
+- `random_state=42` fixes the shuffle, so everyone (and you, tomorrow) gets the same split.
+- `stratify=y` keeps the churn rate the same in both sets (13.2%). Without it, a rare outcome can end up unevenly split.
+
+::: {.callout-warning}
+## The test set is sacred
+Do not use it to choose features, tune settings or compare many models. Each peek leaks information, and your final score becomes too optimistic. Tuning uses cross-validation on the training set (Day 21).
+:::
+
+## Step 2: A baseline first
+
+Before any clever model, ask: **what is the simplest guess, and how good is it?** A model that cannot beat it is worthless. A `DummyClassifier` always predicts the most common class:
+
+```{pyodide}
+base = DummyClassifier(strategy="most_frequent").fit(X_train, y_train)
+print("baseline accuracy:", round(accuracy_score(y_test, base.predict(X_test)), 3))
+```
+
+Predicting "nobody churns" is right 86.8% of the time, because 87% of customers stay. Any real model must beat **86.8%**, and accuracy alone is about to mislead us.
+
+## Step 3: Fit a model
+
+Every scikit-learn model follows the same three steps: **create, fit, predict**.
+
+```{pyodide}
+model = LogisticRegression(max_iter=1000)    # 1. create
+model.fit(X_train, y_train)                  # 2. learn from the training data
+pred = model.predict(X_test)                 # 3. predict for unseen data
+print("accuracy:", round(accuracy_score(y_test, pred), 3))
+```
+
+Accuracy: **86.8%**. Exactly the same as the baseline. Has the model learned anything? Look at **who it caught**.
+
+## Step 4: Metrics that match the problem
+
+The **confusion matrix** counts the four outcomes. Rows are the truth, columns are the prediction:
+
+```{pyodide}
+cm = confusion_matrix(y_test, pred)
+pd.DataFrame(cm, index=["actually stayed", "actually churned"], columns=["predicted stay", "predicted churn"])
+```
+
+Of 60 customers who really churned, the model caught **2** and missed 58. It looks accurate only because it nearly always says "stay". Better metrics for a rare outcome:
+
+| Metric | Question it answers | Formula |
+|---|---|---|
+| **Recall** (sensitivity) | Of the customers who really churned, how many did we catch? | caught / all actual churners |
+| **Precision** | Of the customers we flagged, how many really churned? | correct flags / all flags |
+| **Accuracy** | How often is the prediction right overall? | correct / all |
+
+Here recall is 2 / 60 = 3%. For a company that wants to rescue customers, that is useless, despite the "87% accurate" headline.
+
+```{pyodide}
+print("recall   :", round(recall_score(y_test, pred), 3))
+print("precision:", round(precision_score(y_test, pred, zero_division=0), 3))
+```
+
+There is always a trade-off. Asking the model to flag more customers raises recall but lowers precision. Tell it that the rare class matters more with `class_weight="balanced"`:
+
+```{pyodide}
+bal = LogisticRegression(max_iter=1000, class_weight="balanced").fit(X_train, y_train)
+pred2 = bal.predict(X_test)
+print("accuracy :", round(accuracy_score(y_test, pred2), 3))
+print("recall   :", round(recall_score(y_test, pred2), 3))
+print("precision:", round(precision_score(y_test, pred2), 3))
+```
+
+Accuracy **fell** to 68%, but recall rose from 3% to 70%: the model now catches 7 of every 10 churners, at the price of many false alarms (precision 25%). Whether that is a good deal depends on the cost. If a retention call costs little and a lost customer costs a lot, it is a great deal. **Choose the metric from the cost of each kind of mistake**, not from habit.
+
+A more complete model, using the contract type and more, comes on Days 20 to 22.
+
+## A regression example
+
+For a numeric target the steps are the same, and the metric changes. The **mean absolute error (MAE)** is the average size of a miss, in the target's own units. Predict penguin body mass from three measurements:
+
+```{pyodide}
+pg = pd.read_csv("data/penguins.csv").dropna(subset=["body_mass_g", "flipper_length_mm", "bill_length_mm", "bill_depth_mm"])
+Xp = pg[["flipper_length_mm", "bill_length_mm", "bill_depth_mm"]]
+yp = pg["body_mass_g"]
+Xp_tr, Xp_te, yp_tr, yp_te = train_test_split(Xp, yp, test_size=0.25, random_state=42)
+
+reg = LinearRegression().fit(Xp_tr, yp_tr)
+print("model MAE   :", round(mean_absolute_error(yp_te, reg.predict(Xp_te))), "g")
+guess = np.full(len(yp_te), yp_tr.mean())
+print("baseline MAE:", round(mean_absolute_error(yp_te, guess)), "g  (always guess the mean)")
+```
+
+The model misses by about 278 g on average, against 633 g for the baseline guess: a real improvement. The baseline gave us a meaningful yardstick.
+
+## Overfitting
+
+A flexible model can memorise training data, noise and all. A **decision tree** with no depth limit can make a rule for almost every customer. Compare how it scores on data it has seen and data it has not, as we let it grow deeper:
+
+```{pyodide}
+rows = []
+for depth in [1, 3, 5, 10, None]:
+    tree = DecisionTreeClassifier(max_depth=depth, random_state=0).fit(X_train, y_train)
+    rows.append({"max_depth": depth, "train": tree.score(X_train, y_train), "test": tree.score(X_test, y_test)})
+pd.DataFrame(rows).round(3)
+```
+
+With no depth limit, the tree scores **100%** on the training data, but only **78.6%** on the test data, **below the dumb baseline**. It memorised. This gap between training and test scores is the signature of **overfitting**.
+
+The opposite problem is **underfitting**: a model too simple to capture the pattern, which scores poorly on both. Good modelling lives between the two.
+
+## The workflow, in one place
+
+1. **Define** the target, and how a mistake costs.
+2. **Split** into training and test sets (stratify for classification).
+3. **Baseline**: the simplest guess.
+4. **Fit** a model on the training set only.
+5. **Evaluate** on the test set with metrics that match the cost of errors.
+6. **Compare** training with test scores to spot overfitting.
+7. **Improve** with better features, other models and tuning, using the training data only.
+
+## Exercises
+
+Each exercise has the tables and imports loaded. For churn, `X_train`, `X_test`, `y_train` and `y_test` are made in the exercise, unless the task says otherwise.
+
+### Exercise 1: Split the data
+
+Split `X` and `y` into training and test sets with **25% for testing**, `random_state=42` and `stratify=y`. Use the names `X_train`, `X_test`, `y_train`, `y_test`.
+
+```{pyodide}
+#| exercise: ex19_split
+#| setup: true
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.dummy import DummyClassifier
+from sklearn.linear_model import LogisticRegression, LinearRegression
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.metrics import accuracy_score, recall_score, precision_score, confusion_matrix, mean_absolute_error
+churn = pd.read_csv("data/customer-churn.csv")
+penguins = pd.read_csv("data/penguins.csv").dropna(subset=["body_mass_g", "flipper_length_mm", "bill_length_mm", "bill_depth_mm"])
+```
+
+```{pyodide}
+#| exercise: ex19_split
+X = churn[["tenure_months", "monthly_charge", "support_calls"]]
+y = churn["churned"]
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=______, random_state=______, stratify=______
+)
+print(len(X_train), len(X_test))
+```
+
+::: {.hint exercise="ex19_split"}
+::: {.callout-note collapse="false"}
+## Hint
+Use `test_size=0.25`, `random_state=42` and `stratify=y`.
+:::
+:::
+
+::: {.solution exercise="ex19_split"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+X = churn[["tenure_months", "monthly_charge", "support_calls"]]
+y = churn["churned"]
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.25, random_state=42, stratify=y
+)
+print(len(X_train), len(X_test))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex19_split
+#| check: true
+if 'X_train' not in globals() or 'y_test' not in globals():
+    feedback = {"correct": False, "message": 'Create X_train, X_test, y_train and y_test.'}
+elif (len(X_train), len(X_test)) != (1359, 453):
+    feedback = {"correct": False, "message": '25% of 1,812 rows is 453 test rows, so 1,359 should be left for training.'}
+elif abs(y_train.mean() - y_test.mean()) > 0.003:
+    feedback = {"correct": False, "message": 'Use stratify=y so both sets have the same churn rate.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 2: A baseline
+
+Fit a `DummyClassifier(strategy="most_frequent")` on the training data and calculate its **accuracy on the test set**. Save it as `base_acc`.
+
+```{pyodide}
+#| exercise: ex19_baseline
+#| setup: true
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.dummy import DummyClassifier
+from sklearn.linear_model import LogisticRegression, LinearRegression
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.metrics import accuracy_score, recall_score, precision_score, confusion_matrix, mean_absolute_error
+churn = pd.read_csv("data/customer-churn.csv")
+penguins = pd.read_csv("data/penguins.csv").dropna(subset=["body_mass_g", "flipper_length_mm", "bill_length_mm", "bill_depth_mm"])
+X = churn[["tenure_months", "monthly_charge", "support_calls"]]
+y = churn["churned"]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42, stratify=y)
+```
+
+```{pyodide}
+#| exercise: ex19_baseline
+base = DummyClassifier(strategy=______).fit(X_train, y_train)
+base_acc = accuracy_score(y_test, base.predict(X_test))
+print(round(base_acc, 3))
+```
+
+::: {.hint exercise="ex19_baseline"}
+::: {.callout-note collapse="false"}
+## Hint
+The strategy is the text `"most_frequent"`.
+:::
+:::
+
+::: {.solution exercise="ex19_baseline"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+base = DummyClassifier(strategy="most_frequent").fit(X_train, y_train)
+base_acc = accuracy_score(y_test, base.predict(X_test))
+print(round(base_acc, 3))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex19_baseline
+#| check: true
+if 'base_acc' not in globals():
+    feedback = {"correct": False, "message": 'Save the accuracy as base_acc.'}
+elif abs(base_acc - 0.8675) > 0.001:
+    feedback = {"correct": False, "message": 'The baseline accuracy should be about 0.868.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. This is the number every model must beat.'}
+feedback
+```
+
+### Exercise 3: Fit and measure recall
+
+Fit `LogisticRegression(max_iter=1000)` on the training data, predict the test set and save the **recall** as `rec`.
+
+```{pyodide}
+#| exercise: ex19_recall
+#| setup: true
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.dummy import DummyClassifier
+from sklearn.linear_model import LogisticRegression, LinearRegression
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.metrics import accuracy_score, recall_score, precision_score, confusion_matrix, mean_absolute_error
+churn = pd.read_csv("data/customer-churn.csv")
+penguins = pd.read_csv("data/penguins.csv").dropna(subset=["body_mass_g", "flipper_length_mm", "bill_length_mm", "bill_depth_mm"])
+X = churn[["tenure_months", "monthly_charge", "support_calls"]]
+y = churn["churned"]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42, stratify=y)
+```
+
+```{pyodide}
+#| exercise: ex19_recall
+model = LogisticRegression(max_iter=1000)
+model.fit(X_train, y_train)
+pred = model.predict(______)
+rec = recall_score(______, pred)
+print(round(rec, 3))
+```
+
+::: {.hint exercise="ex19_recall"}
+::: {.callout-note collapse="false"}
+## Hint
+Predict `X_test`, and compare with the true test labels `y_test`.
+:::
+:::
+
+::: {.solution exercise="ex19_recall"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+model = LogisticRegression(max_iter=1000)
+model.fit(X_train, y_train)
+pred = model.predict(X_test)
+rec = recall_score(y_test, pred)
+print(round(rec, 3))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex19_recall
+#| check: true
+if 'rec' not in globals():
+    feedback = {"correct": False, "message": 'Save the recall as rec.'}
+elif abs(rec - 2/60) > 0.001:
+    feedback = {"correct": False, "message": 'recall should be about 0.033 (2 of 60 churners caught).'}
+else:
+    feedback = {"correct": True, "message": 'Correct. The model barely catches anyone.'}
+feedback
+```
+
+### Exercise 4: Catch more churners
+
+Fit the logistic regression again with `class_weight="balanced"`. Save its **recall** on the test set as `rec_bal`.
+
+```{pyodide}
+#| exercise: ex19_balanced
+#| setup: true
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.dummy import DummyClassifier
+from sklearn.linear_model import LogisticRegression, LinearRegression
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.metrics import accuracy_score, recall_score, precision_score, confusion_matrix, mean_absolute_error
+churn = pd.read_csv("data/customer-churn.csv")
+penguins = pd.read_csv("data/penguins.csv").dropna(subset=["body_mass_g", "flipper_length_mm", "bill_length_mm", "bill_depth_mm"])
+X = churn[["tenure_months", "monthly_charge", "support_calls"]]
+y = churn["churned"]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42, stratify=y)
+```
+
+```{pyodide}
+#| exercise: ex19_balanced
+model = LogisticRegression(max_iter=1000, class_weight=______)
+model.fit(X_train, y_train)
+rec_bal = recall_score(y_test, model.predict(X_test))
+print(round(rec_bal, 3))
+```
+
+::: {.hint exercise="ex19_balanced"}
+::: {.callout-note collapse="false"}
+## Hint
+Use `class_weight="balanced"`.
+:::
+:::
+
+::: {.solution exercise="ex19_balanced"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+model = LogisticRegression(max_iter=1000, class_weight="balanced")
+model.fit(X_train, y_train)
+rec_bal = recall_score(y_test, model.predict(X_test))
+print(round(rec_bal, 3))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex19_balanced
+#| check: true
+if 'rec_bal' not in globals():
+    feedback = {"correct": False, "message": 'Save the recall as rec_bal.'}
+elif rec_bal < 0.6:
+    feedback = {"correct": False, "message": "With class_weight='balanced' the recall should jump to about 0.70."}
+else:
+    feedback = {"correct": True, "message": 'Correct. Many more churners are caught, with more false alarms.'}
+feedback
+```
+
+### Exercise 5: Read the confusion matrix
+
+Using a balanced logistic regression, build the confusion matrix on the test set and save the number of churners it **missed** (actual churn predicted as stay) as `missed`.
+
+```{pyodide}
+#| exercise: ex19_cm
+#| setup: true
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.dummy import DummyClassifier
+from sklearn.linear_model import LogisticRegression, LinearRegression
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.metrics import accuracy_score, recall_score, precision_score, confusion_matrix, mean_absolute_error
+churn = pd.read_csv("data/customer-churn.csv")
+penguins = pd.read_csv("data/penguins.csv").dropna(subset=["body_mass_g", "flipper_length_mm", "bill_length_mm", "bill_depth_mm"])
+X = churn[["tenure_months", "monthly_charge", "support_calls"]]
+y = churn["churned"]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42, stratify=y)
+```
+
+```{pyodide}
+#| exercise: ex19_cm
+model = LogisticRegression(max_iter=1000, class_weight="balanced").fit(X_train, y_train)
+cm = confusion_matrix(y_test, model.predict(X_test))
+missed = cm[______, ______]
+print(cm, missed)
+```
+
+::: {.hint exercise="ex19_cm"}
+::: {.callout-note collapse="false"}
+## Hint
+Rows are the truth, columns the prediction. Actual churn is row `1`, predicted stay is column `0`.
+:::
+:::
+
+::: {.solution exercise="ex19_cm"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+model = LogisticRegression(max_iter=1000, class_weight="balanced").fit(X_train, y_train)
+cm = confusion_matrix(y_test, model.predict(X_test))
+missed = cm[1, 0]
+print(cm, missed)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex19_cm
+#| check: true
+if 'missed' not in globals():
+    feedback = {"correct": False, "message": 'Save the count as missed.'}
+elif missed != 18:
+    feedback = {"correct": False, "message": 'The balanced model misses 18 of the 60 churners. Row 1 (actual churn), column 0 (predicted stay).'}
+else:
+    feedback = {"correct": True, "message": 'Correct. 18 missed, so 42 caught.'}
+feedback
+```
+
+### Exercise 6: Spot overfitting
+
+Fit a `DecisionTreeClassifier(random_state=0)` with **no depth limit**. Save its accuracy on the training data as `train_acc` and on the test data as `test_acc`.
+
+```{pyodide}
+#| exercise: ex19_overfit
+#| setup: true
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.dummy import DummyClassifier
+from sklearn.linear_model import LogisticRegression, LinearRegression
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.metrics import accuracy_score, recall_score, precision_score, confusion_matrix, mean_absolute_error
+churn = pd.read_csv("data/customer-churn.csv")
+penguins = pd.read_csv("data/penguins.csv").dropna(subset=["body_mass_g", "flipper_length_mm", "bill_length_mm", "bill_depth_mm"])
+X = churn[["tenure_months", "monthly_charge", "support_calls"]]
+y = churn["churned"]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42, stratify=y)
+```
+
+```{pyodide}
+#| exercise: ex19_overfit
+tree = DecisionTreeClassifier(random_state=0).fit(X_train, y_train)
+train_acc = tree.score(______, ______)
+test_acc = tree.score(______, ______)
+print(round(train_acc, 3), round(test_acc, 3))
+```
+
+::: {.hint exercise="ex19_overfit"}
+::: {.callout-note collapse="false"}
+## Hint
+`tree.score(X, y)` gives the accuracy. Use the training pair, then the test pair.
+:::
+:::
+
+::: {.solution exercise="ex19_overfit"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+tree = DecisionTreeClassifier(random_state=0).fit(X_train, y_train)
+train_acc = tree.score(X_train, y_train)
+test_acc = tree.score(X_test, y_test)
+print(round(train_acc, 3), round(test_acc, 3))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex19_overfit
+#| check: true
+if 'train_acc' not in globals() or 'test_acc' not in globals():
+    feedback = {"correct": False, "message": 'Save train_acc and test_acc.'}
+elif train_acc < 0.99:
+    feedback = {"correct": False, "message": 'An unlimited tree memorises the training data, so train_acc should be about 1.0.'}
+elif test_acc > train_acc - 0.1:
+    feedback = {"correct": False, "message": 'The test accuracy should be far below the training accuracy. That gap is overfitting.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. A big gap between train and test means overfitting.'}
+feedback
+```
+
+## Your turn
+
+1. Add `usage_gb` to the features. It has missing values, so what happens when you fit? (You will fix this properly tomorrow.)
+2. Change the `random_state` of the split from 42 to 7 and refit. Does recall stay the same? What does that say about trusting one split?
+3. A hospital builds a model to detect a rare disease that affects 1 in 200 patients, and reports "99.5% accuracy". Write two sentences explaining why this tells you nothing, and name the metrics you would ask for.
+
+```{pyodide}
+# Your code here
+
+```
+
+## Common mistakes
+
+- **Testing on training data.** The score is flattering and meaningless.
+- **Using the test set repeatedly** to choose between models. Use cross-validation on the training set.
+- **No baseline.** Without one you cannot tell whether 87% is good.
+- **Trusting accuracy on rare outcomes.** Look at recall and precision.
+- **Forgetting `stratify`** for classification with a rare class.
+- **Preparing the data before splitting** (scaling or filling gaps using all rows). Information from the test set leaks into training. Tomorrow's pipelines fix this.
+- **No fixed `random_state`.** Your results change every run, and nobody can reproduce them.
+
+## Summary
+
+- Supervised learning learns from labelled examples, to predict new cases. A number target is regression, a category target is classification.
+- Split first. Train on the training set. Evaluate once on the test set.
+- Always compare with a baseline (`DummyClassifier`, or the mean for regression).
+- Accuracy can hide failure on a rare class. Use recall, precision and the confusion matrix, chosen by the cost of each mistake.
+- A big gap between training and test scores signals overfitting.
+- scikit-learn models all work the same way: create, `fit`, `predict`.
+
+**Tomorrow:** pipelines. You will add categories and missing values to the features, and prepare them in a way that cannot leak test data.
+
+## Further reading
+
+- [scikit-learn: getting started](https://scikit-learn.org/stable/getting_started.html).
+- [An Introduction to Statistical Learning, with Python](https://www.statlearning.com/) (free PDF), chapters 2 and 5.
+- [Google's Machine Learning Crash Course: classification metrics](https://developers.google.com/machine-learning/crash-course/classification).

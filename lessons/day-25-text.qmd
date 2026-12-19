@@ -1,0 +1,616 @@
+---
+title: "Day 25: Working with text"
+subtitle: "Turn words into numbers, count them, and train a model that sorts support tickets"
+engine: markdown
+pyodide:
+  packages:
+    - numpy
+    - pandas
+    - scikit-learn
+  resources:
+    - ../data/support-tickets.csv
+---
+
+::: {.lesson-meta}
+**Level:** Advanced and professional · **Time:** about 3 hours · **Needs:** [Day 24](day-24-unsupervised.qmd) · **Packages:** numpy, pandas, scikit-learn · **Data:** `data/support-tickets.csv`
+:::
+
+## Objectives
+
+By the end of today you will be able to:
+
+1. Clean and explore text with pandas string methods and regular expressions.
+2. Count words, and turn documents into numbers with a bag of words and TF-IDF.
+3. Train and evaluate a text classifier.
+4. Read which words drive each prediction.
+5. Recognise the limits of simple text models.
+
+## Text is data too
+
+A lot of useful information arrives as words: survey comments, support tickets, social media posts, clinic notes. Models need numbers, so the central question of this lesson is **how to turn text into numbers without losing what matters**.
+
+Today's data is `support-tickets.csv`: 480 short messages that customers sent to a company, each filed under a `category` (billing, delivery, login or technical). The goal is to **route new tickets automatically**.
+
+::: {.callout-note}
+This is a small, simple dataset made for learning, written in templates. Real tickets are messier and need far more data. The method is the same.
+:::
+
+```{pyodide}
+import re
+import numpy as np
+import pandas as pd
+from collections import Counter
+from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
+from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import make_pipeline
+from sklearn.metrics import confusion_matrix
+
+tickets = pd.read_csv("data/support-tickets.csv")
+print(tickets["category"].value_counts())
+for text in tickets["text"].head(4):
+    print("-", text)
+```
+
+## Step 1: Clean and explore
+
+pandas has string methods under `.str`: `lower()`, `contains()`, `replace()`, `split()`, `len()`. Combine them with **regular expressions** (patterns for text) to clean:
+
+```{pyodide}
+def clean(text):
+    text = text.str.lower()
+    text = text.str.replace(r"[^a-z\s]", " ", regex=True)     # keep letters and spaces only
+    return text.str.split().str.join(" ")                      # tidy repeated spaces
+
+tickets["clean"] = clean(tickets["text"])
+tickets[["text", "clean"]].head(3)
+```
+
+In the pattern `[^a-z\s]`, `^` inside the brackets means *not*, so it matches any character that is **not** a letter or a space.
+
+Count the words with `Counter` from Python's standard library:
+
+```{pyodide}
+words = Counter(w for line in tickets["clean"] for w in line.split())
+print(len(words), "different words;", sum(words.values()), "words in total")
+print(words.most_common(10))
+```
+
+The most common words are boring: *the*, *my*, *i*, *for*. These **stop words** appear in every kind of ticket, so they say nothing about the topic. The informative words are further down. Search for a word:
+
+```{pyodide}
+has_refund = tickets["clean"].str.contains("refund")
+print("tickets mentioning 'refund':", has_refund.sum())
+print(tickets.loc[has_refund, "category"].value_counts())
+```
+
+Of the 25 tickets that mention *refund*, 20 are in **billing**. The other five mix two topics in one message. A single word is already a strong clue, which is what a model will use.
+
+### Duplicates
+
+Support systems often hold the same message more than once. 44 tickets here are exact copies. If the same text lands in both the training and test sets, the test score is flattered. Remove them **before** splitting:
+
+```{pyodide}
+tickets = tickets.drop_duplicates(subset="text").reset_index(drop=True)
+print(len(tickets), "unique tickets")
+```
+
+## Step 2: Bag of words
+
+The simplest way to turn text into numbers is the **bag of words**: make one column for every word in the vocabulary, and count how many times each word appears in each document. Order is thrown away, like words shaken out of a bag.
+
+```{pyodide}
+docs = ["refund my payment", "my parcel is late", "refund refund please"]
+cv = CountVectorizer()
+bag = cv.fit_transform(docs)
+pd.DataFrame(bag.toarray(), columns=cv.get_feature_names_out(), index=docs)
+```
+
+Each row is a document, each column a word, and each cell a count. `refund refund please` has 2 in the `refund` column. Real vocabularies have thousands of columns, mostly zeros, so scikit-learn stores them in a compact **sparse** format.
+
+Two improvements:
+
+- **Stop words.** `stop_words="english"` removes the common filler words.
+- **TF-IDF.** Raw counts favour words that appear everywhere. **TF-IDF** (term frequency × inverse document frequency) gives more weight to words that are **frequent in this document but rare across documents**, because those distinguish it. `TfidfVectorizer` does both counting and weighting.
+
+## Step 3: Split, then fit
+
+Split first (as always), and put the vectoriser **inside the pipeline**, so that the vocabulary and the weights are learned from the training tickets only:
+
+```{pyodide}
+X_train, X_test, y_train, y_test = train_test_split(
+    tickets["text"], tickets["category"], test_size=0.25, random_state=42, stratify=tickets["category"]
+)
+print(len(X_train), "train,", len(X_test), "test")
+
+model = make_pipeline(
+    TfidfVectorizer(stop_words="english"),
+    LogisticRegression(max_iter=1000),
+)
+model.fit(X_train, y_train)
+print("test accuracy:", round(model.score(X_test, y_test), 3))
+```
+
+The model sorts **89%** of unseen tickets correctly. The baseline of always guessing the largest category scores only 27%, so this is a big gain. With four balanced classes, accuracy is a fair metric here, but also check where the errors fall.
+
+### Where does it go wrong?
+
+```{pyodide}
+labels = model.classes_
+pd.DataFrame(confusion_matrix(y_test, model.predict(X_test), labels=labels), index=labels, columns=labels)
+```
+
+Rows are the true category, columns are the prediction. Most errors involve the **technical** category: four delivery tickets were labelled technical, and three technical tickets were labelled login. Read the mistakes yourself, because that is where improvement starts:
+
+```{pyodide}
+wrong = X_test[model.predict(X_test) != y_test]
+for text in wrong.head(3):
+    print("-", text)
+```
+
+Many mistakes are tickets that mix **two topics**, such as *the page will not load. Also the parcel arrived damaged*. A single label cannot be right, and a human would struggle too. Sometimes the fix is in the data or the task, not the model.
+
+## Step 4: What did it learn?
+
+A linear model has one weight per word per category. The words with the biggest weights are the model's reasons:
+
+```{pyodide}
+vec = model.named_steps["tfidfvectorizer"]
+clf = model.named_steps["logisticregression"]
+vocab = vec.get_feature_names_out()
+
+for i, label in enumerate(clf.classes_):
+    top = clf.coef_[i].argsort()[-5:][::-1]
+    print(f"{label:<10}", [vocab[j] for j in top])
+```
+
+These are sensible: *receipt, charged, refund* for billing, *parcel, arrived, tracking* for delivery, *password, account* for login, *page, load, freezes* for technical. A model that learned nonsense would show nonsense here, so always look.
+
+### Using it on a new ticket
+
+```{pyodide}
+new = ["I was charged twice for my order", "the app will not load", "my parcel has not arrived"]
+print(model.predict(new))
+print(model.predict_proba(["my parcel has not arrived"]).round(2), list(model.classes_))
+```
+
+## Step 5: Improve, carefully
+
+**Word pairs** (bigrams) keep a little word order: *charged twice* is a stronger clue than *charged* or *twice* on their own. Compare options with **cross-validation on the training data**, not the test set:
+
+```{pyodide}
+cv5 = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)
+options = {
+    "words": TfidfVectorizer(stop_words="english"),
+    "words + word pairs": TfidfVectorizer(stop_words="english", ngram_range=(1, 2)),
+}
+for name, vec in options.items():
+    pipe = make_pipeline(vec, LogisticRegression(max_iter=1000))
+    print(f"{name:<20}", round(cross_val_score(pipe, X_train, y_train, cv=cv5).mean(), 3))
+```
+
+A small gain (0.896 to 0.911), within the noise of cross-validation. This is a nice reminder: **do not expect big jumps from tweaking**. Better data, more labelled examples and clearer categories help far more.
+
+## The limits of bag-of-words
+
+- **No meaning.** *The bank charged me* and *the knight charged the bank* look alike. Word order and sense are lost.
+- **Synonyms.** *Refund* and *money back* are different columns.
+- **Negation.** *Works* and *does not work* share a word.
+- **Spelling and language.** Typos, slang, and mixed languages (very common in East Africa) fragment the vocabulary.
+- **Small data.** A thousand tickets is a start. Modern language models (embeddings, transformers) understand meaning much better, and are the next step after this course. The workflow you learned here (split, vectorise inside a pipeline, evaluate honestly, read the errors) stays the same.
+
+::: {.callout-warning}
+## Privacy
+Text often contains names, phone numbers and health details. Before you analyse or share it, remove or mask personal information, and check that you may use it for this purpose.
+:::
+
+## Exercises
+
+`tickets`, the imports and (where needed) the train/test split are loaded for you.
+
+### Exercise 1: Clean the text
+
+Create `lowered`: the ticket `text` converted to lower case, with every character that is **not a letter or a space** replaced by a space.
+
+```{pyodide}
+#| exercise: ex25_clean
+#| setup: true
+import re
+import numpy as np
+import pandas as pd
+from collections import Counter
+from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
+from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import make_pipeline
+from sklearn.metrics import confusion_matrix
+tickets = pd.read_csv("data/support-tickets.csv")
+```
+
+```{pyodide}
+#| exercise: ex25_clean
+lowered = tickets["text"].str.______()
+lowered = lowered.str.replace(r"[^a-z\s]", " ", regex=True)
+print(lowered.iloc[0])
+```
+
+::: {.hint exercise="ex25_clean"}
+::: {.callout-note collapse="false"}
+## Hint
+The method is `lower`. The replacement pattern is given.
+:::
+:::
+
+::: {.solution exercise="ex25_clean"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+lowered = tickets["text"].str.lower()
+lowered = lowered.str.replace(r"[^a-z\s]", " ", regex=True)
+print(lowered.iloc[0])
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex25_clean
+#| check: true
+if 'lowered' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as lowered.'}
+elif lowered.str.contains(r'[^a-z\s]').any():
+    feedback = {"correct": False, "message": 'Only letters and spaces should remain.'}
+elif lowered.str.contains(r'[A-Z]').any():
+    feedback = {"correct": False, "message": 'Everything should be lower case.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 2: Search for a word
+
+How many tickets (in the raw table) mention the word **"password"**, in any capitalisation? Save the count as `n_password`.
+
+```{pyodide}
+#| exercise: ex25_search
+#| setup: true
+import re
+import numpy as np
+import pandas as pd
+from collections import Counter
+from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
+from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import make_pipeline
+from sklearn.metrics import confusion_matrix
+tickets = pd.read_csv("data/support-tickets.csv")
+```
+
+```{pyodide}
+#| exercise: ex25_search
+n_password = tickets["text"].str.lower().str.______("password").sum()
+print(n_password)
+```
+
+::: {.hint exercise="ex25_search"}
+::: {.callout-note collapse="false"}
+## Hint
+Use the method `contains`. A True/False column adds up to a count.
+:::
+:::
+
+::: {.solution exercise="ex25_search"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+n_password = tickets["text"].str.lower().str.contains("password").sum()
+print(n_password)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex25_search
+#| check: true
+if 'n_password' not in globals():
+    feedback = {"correct": False, "message": 'Save the count as n_password.'}
+elif int(n_password) != int(tickets['text'].str.lower().str.contains('password').sum()):
+    feedback = {"correct": False, "message": "n_password should count the tickets containing 'password'."}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 3: How big is the vocabulary?
+
+Fit a `CountVectorizer(stop_words="english")` on the **training** tickets `X_train`. Save the number of different words it found as `vocab_size`.
+
+```{pyodide}
+#| exercise: ex25_vocab
+#| setup: true
+import re
+import numpy as np
+import pandas as pd
+from collections import Counter
+from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
+from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import make_pipeline
+from sklearn.metrics import confusion_matrix
+tickets = pd.read_csv("data/support-tickets.csv")
+tickets = tickets.drop_duplicates(subset="text").reset_index(drop=True)
+X_train, X_test, y_train, y_test = train_test_split(
+    tickets["text"], tickets["category"], test_size=0.25, random_state=42, stratify=tickets["category"]
+)
+```
+
+```{pyodide}
+#| exercise: ex25_vocab
+cvz = CountVectorizer(stop_words=______)
+cvz.fit(______)
+vocab_size = len(cvz.get_feature_names_out())
+print(vocab_size)
+```
+
+::: {.hint exercise="ex25_vocab"}
+::: {.callout-note collapse="false"}
+## Hint
+Use `"english"`, and fit on `X_train` only.
+:::
+:::
+
+::: {.solution exercise="ex25_vocab"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+cvz = CountVectorizer(stop_words="english")
+cvz.fit(X_train)
+vocab_size = len(cvz.get_feature_names_out())
+print(vocab_size)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex25_vocab
+#| check: true
+if 'vocab_size' not in globals():
+    feedback = {"correct": False, "message": 'Save the size as vocab_size.'}
+elif vocab_size != 66:
+    feedback = {"correct": False, "message": 'The training vocabulary (without stop words) should have 66 words.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. A tiny vocabulary, because these tickets are written from templates.'}
+feedback
+```
+
+### Exercise 4: Remove duplicates and split
+
+Remove duplicate `text` rows from `tickets` (keeping the first) **before** splitting. Then make an 75/25 stratified split of `text` and `category` with `random_state=42`. Save `X_train`, `X_test`, `y_train` and `y_test`.
+
+```{pyodide}
+#| exercise: ex25_split
+#| setup: true
+import re
+import numpy as np
+import pandas as pd
+from collections import Counter
+from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
+from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import make_pipeline
+from sklearn.metrics import confusion_matrix
+tickets = pd.read_csv("data/support-tickets.csv")
+```
+
+```{pyodide}
+#| exercise: ex25_split
+t = tickets.drop_duplicates(subset=______).reset_index(drop=True)
+X_train, X_test, y_train, y_test = train_test_split(
+    t["text"], t["category"], test_size=0.25, random_state=42, stratify=______
+)
+print(len(X_train), len(X_test))
+```
+
+::: {.hint exercise="ex25_split"}
+::: {.callout-note collapse="false"}
+## Hint
+Drop duplicates by `"text"`, and stratify by the category column `t["category"]`.
+:::
+:::
+
+::: {.solution exercise="ex25_split"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+t = tickets.drop_duplicates(subset="text").reset_index(drop=True)
+X_train, X_test, y_train, y_test = train_test_split(
+    t["text"], t["category"], test_size=0.25, random_state=42, stratify=t["category"]
+)
+print(len(X_train), len(X_test))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex25_split
+#| check: true
+if 'X_train' not in globals() or 'y_test' not in globals():
+    feedback = {"correct": False, "message": 'Create X_train, X_test, y_train and y_test.'}
+elif (len(X_train), len(X_test)) != (327, 109):
+    feedback = {"correct": False, "message": 'After removing 44 duplicates, 436 tickets remain: 327 for training, 109 for testing.'}
+elif set(X_train) & set(X_test):
+    feedback = {"correct": False, "message": 'No ticket text should appear in both sets.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. No ticket appears in both sets.'}
+feedback
+```
+
+### Exercise 5: Train a ticket router
+
+Build a pipeline of `TfidfVectorizer(stop_words="english")` and `LogisticRegression(max_iter=1000)`, fit it on the training tickets and save the **test accuracy** as `acc`.
+
+```{pyodide}
+#| exercise: ex25_model
+#| setup: true
+import re
+import numpy as np
+import pandas as pd
+from collections import Counter
+from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
+from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import make_pipeline
+from sklearn.metrics import confusion_matrix
+tickets = pd.read_csv("data/support-tickets.csv")
+tickets = tickets.drop_duplicates(subset="text").reset_index(drop=True)
+X_train, X_test, y_train, y_test = train_test_split(
+    tickets["text"], tickets["category"], test_size=0.25, random_state=42, stratify=tickets["category"]
+)
+```
+
+```{pyodide}
+#| exercise: ex25_model
+model = make_pipeline(
+    TfidfVectorizer(stop_words="english"),
+    LogisticRegression(max_iter=1000),
+)
+model.fit(______, ______)
+acc = model.score(X_test, y_test)
+print(round(acc, 3))
+```
+
+::: {.hint exercise="ex25_model"}
+::: {.callout-note collapse="false"}
+## Hint
+Fit on the training text and labels: `X_train` and `y_train`.
+:::
+:::
+
+::: {.solution exercise="ex25_model"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+model = make_pipeline(
+    TfidfVectorizer(stop_words="english"),
+    LogisticRegression(max_iter=1000),
+)
+model.fit(X_train, y_train)
+acc = model.score(X_test, y_test)
+print(round(acc, 3))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex25_model
+#| check: true
+if 'acc' not in globals():
+    feedback = {"correct": False, "message": 'Save the accuracy as acc.'}
+elif abs(acc - 0.8899) > 0.01:
+    feedback = {"correct": False, "message": 'The test accuracy should be about 0.89.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 6: Route a new ticket
+
+Using a fitted pipeline `model`, predict the category of the single ticket `"my parcel has not arrived"`. Save the predicted label (a string) as `label`.
+
+```{pyodide}
+#| exercise: ex25_predict
+#| setup: true
+import re
+import numpy as np
+import pandas as pd
+from collections import Counter
+from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
+from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import make_pipeline
+from sklearn.metrics import confusion_matrix
+tickets = pd.read_csv("data/support-tickets.csv")
+tickets = tickets.drop_duplicates(subset="text").reset_index(drop=True)
+X_train, X_test, y_train, y_test = train_test_split(
+    tickets["text"], tickets["category"], test_size=0.25, random_state=42, stratify=tickets["category"]
+)
+```
+
+```{pyodide}
+#| exercise: ex25_predict
+model = make_pipeline(
+    TfidfVectorizer(stop_words="english"),
+    LogisticRegression(max_iter=1000),
+).fit(X_train, y_train)
+label = model.predict([______])[0]
+print(label)
+```
+
+::: {.hint exercise="ex25_predict"}
+::: {.callout-note collapse="false"}
+## Hint
+Pass a list holding the ticket text. `[0]` takes the single prediction.
+:::
+:::
+
+::: {.solution exercise="ex25_predict"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+model = make_pipeline(
+    TfidfVectorizer(stop_words="english"),
+    LogisticRegression(max_iter=1000),
+).fit(X_train, y_train)
+label = model.predict(["my parcel has not arrived"])[0]
+print(label)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex25_predict
+#| check: true
+if 'label' not in globals():
+    feedback = {"correct": False, "message": 'Save the predicted label as label.'}
+elif label != 'delivery':
+    feedback = {"correct": False, "message": 'A parcel that has not arrived is a delivery ticket.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+## Your turn
+
+1. Which words best separate **billing** from **delivery**? Fit a model on just those two categories and print the top words for each.
+2. Write 5 new tickets of your own, including some that mix two topics and some with spelling mistakes. How does the model cope? What does it say about the confidence (`predict_proba`)?
+3. Remove `stop_words="english"` and compare. Does it matter? Why or why not?
+4. Imagine the company had 50,000 tickets in 3 languages. What would you change about the data, the model and the evaluation?
+
+```{pyodide}
+# Your code here
+
+```
+
+## Common mistakes
+
+- **Fitting the vectoriser on all the data** before splitting. Put it in the pipeline.
+- **Duplicates in train and test.** They inflate the score.
+- **Forgetting that order is lost** in bag of words.
+- **Removing too much.** Words such as *not* look like stop words but carry meaning.
+- **Trusting accuracy only.** Read the confusion matrix and the wrong predictions.
+- **Ignoring privacy.** Text can identify people.
+- **Expecting magic from tuning.** Better labels and more data matter more.
+
+## Summary
+
+- Clean text with `.str` methods and regular expressions. Count words with `Counter`.
+- A bag of words turns each document into word counts. TF-IDF down-weights common words. `stop_words="english"` drops filler.
+- Put the vectoriser and a classifier in one pipeline, split first, and remove duplicates.
+- Read the confusion matrix, the wrong predictions and the top words.
+- Bag of words ignores meaning and order. Embedding and language models go further.
+
+**Tomorrow:** professional habits. You will learn to debug code, write tests, and make your work reliable.
+
+## Further reading
+
+- [scikit-learn: working with text data](https://scikit-learn.org/stable/tutorial/text_analytics/working_with_text_data.html).
+- [Python regular expressions: the HOWTO](https://docs.python.org/3/howto/regex.html).

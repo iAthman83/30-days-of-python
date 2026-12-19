@@ -1,0 +1,537 @@
+---
+title: "Day 23: Time series"
+subtitle: "Work with dates, resample, smooth, find seasonality, and make your first honest forecast"
+engine: markdown
+pyodide:
+  packages:
+    - numpy
+    - pandas
+    - matplotlib
+  resources:
+    - ../data/sales-daily.csv
+---
+
+::: {.lesson-meta}
+**Level:** Advanced and professional · **Time:** about 3.5 hours · **Needs:** [Day 22](day-22-project-churn.qmd) · **Packages:** numpy, pandas, matplotlib · **Data:** `data/sales-daily.csv`
+:::
+
+## Objectives
+
+By the end of today you will be able to:
+
+1. Use a date as the index, and slice by year or month.
+2. Aggregate with `resample`, and smooth with `rolling`.
+3. Compare periods with `shift`, `pct_change` and year-on-year growth.
+4. Spot trend, seasonality and noise.
+5. Build naive forecasts, and test them with a time-ordered split.
+
+## Why time is different
+
+Most of what you have done treats rows as independent. In a **time series** the order carries information: today's sales depend on last week's, and December always looks like last December. That changes three things:
+
+1. **Index by date** so you can slice and aggregate by time.
+2. **Never shuffle** when you split into training and test. The test set must come **after** the training set, just as the future comes after the past.
+3. **Look for patterns over time**: a long-run **trend**, a repeating **seasonality** and random **noise**.
+
+Today's data is `sales`: the daily units sold in 12 shops, for 2024 and 2025. First add up all shops into one daily series:
+
+```{pyodide}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+sales = pd.read_csv("data/sales-daily.csv", parse_dates=["date"])
+daily = sales.groupby("date")["units_sold"].sum()
+print(daily.index.min().date(), "to", daily.index.max().date(), "-", len(daily), "days")
+daily.head()
+```
+
+`parse_dates=["date"]` turned the text into real dates, and `groupby("date")` made them the index. A series indexed by dates lets you slice by period using plain text:
+
+```{pyodide}
+print(daily["2024-03-01":"2024-03-07"])     # a range of days
+print(daily["2025-07"].mean().round(0))     # every day in July 2025
+```
+
+The date index has handy parts: `daily.index.year`, `.month`, `.dayofweek` (Monday is 0) and `.day_name()`.
+
+## Draw it first
+
+```{pyodide}
+fig, ax = plt.subplots(figsize=(8, 3.2))
+ax.plot(daily.index, daily.values, linewidth=0.8)
+ax.set_ylabel("Units sold per day")
+ax.set_title("All shops, daily")
+plt.show()
+```
+
+The daily line is jagged, but a clear **yearly wave** shows through: high in the middle of each year and low at both ends. Two tools clean up the picture.
+
+## Resampling: change the time step
+
+`resample` groups by time period, like `groupby`. `"MS"` means *month start*, `"W"` is weekly and `"YS"` is yearly:
+
+```{pyodide}
+monthly = daily.resample("MS").sum()
+print(monthly.head(3))
+print(len(monthly), "months")
+```
+
+```{pyodide}
+fig, ax = plt.subplots(figsize=(8, 3.2))
+ax.plot(monthly.index, monthly.values, marker="o")
+ax.set_ylabel("Units per month")
+ax.set_title("Monthly totals: strong yearly seasonality")
+plt.show()
+```
+
+Much cleaner. Sales climb from about 29,000 units in January to a peak of 43,000 to 44,000 in July, then fall again. Other aggregations: `.mean()` for averages and `.agg(["min", "max"])` for several statistics.
+
+## Rolling windows: smoothing
+
+A **rolling mean** replaces each day with the average of the last *n* days. It removes day-to-day noise and shows the shape:
+
+```{pyodide}
+smooth = daily.rolling(window=7).mean()     # the first 6 values are NaN: not enough history yet
+print(smooth.iloc[[5, 6, 7]].round(0))
+```
+
+```{pyodide}
+fig, ax = plt.subplots(figsize=(8, 3.2))
+ax.plot(daily.index, daily.values, alpha=0.3, label="daily")
+ax.plot(smooth.index, smooth.values, color="crimson", label="7-day average")
+ax.legend()
+plt.show()
+```
+
+## Comparing with the past: `shift` and growth
+
+`shift(n)` moves a series down by *n* steps, so each row sees the value from *n* periods earlier. That makes comparisons easy:
+
+```{pyodide}
+change = monthly.pct_change(periods=12)         # versus the same month a year earlier
+print((change.dropna() * 100).round(1).head(4))
+print("year-on-year growth, 2025 vs 2024:", f"{monthly['2025'].sum() / monthly['2024'].sum() - 1:.1%}")
+```
+
+Comparing with the **same month last year** removes seasonality: sales in July 2025 are compared with July 2024, not with June. Growth is modest, about 2% a year.
+
+## Trend, seasonality and noise
+
+Break a series into pieces:
+
+- **Trend**: the slow, long-run direction (here, gentle growth).
+- **Seasonality**: a pattern that repeats on a fixed calendar (a yearly wave, and a weekly pattern).
+- **Noise**: what is left.
+
+Measure the seasonal patterns by grouping by the part of the calendar:
+
+```{pyodide}
+by_month = daily.groupby(daily.index.month).mean().round(0)
+by_weekday = daily.groupby(daily.index.dayofweek).mean().round(0)
+print(by_month.to_dict())
+print(by_weekday.rename({0: "Mon", 1: "Tue", 2: "Wed", 3: "Thu", 4: "Fri", 5: "Sat", 6: "Sun"}).to_dict())
+```
+
+The **monthly** swing is large (about 960 units a day in December, 1,410 in July). The **weekly** swing is tiny: weekends are only about 3% lower. For this business, the time of year matters far more than the day of the week.
+
+## Autocorrelation: today predicts tomorrow
+
+Correlate a series with a delayed copy of itself, a **lag**:
+
+```{pyodide}
+for lag in [1, 7, 30, 182, 364]:
+    print(f"lag {lag:>3}: correlation {daily.corr(daily.shift(lag)):.2f}")
+```
+
+Correlation is about 0.8 at lags of 1, 7 and 364 days, lower at 30 days, and strongly **negative** at 182 days (-0.76): half a year later, the season is the opposite one. The 364-day lag is as strong as yesterday's, which says the **same time last year** is a good guide to now. That is what you will use.
+
+## Forecasting: start with naive baselines
+
+You met baselines on Day 19. For forecasting, the simplest ones are surprisingly hard to beat:
+
+- **Naive:** tomorrow equals today.
+- **Moving average:** the next period equals the mean of the last *n*.
+- **Seasonal naive:** the next period equals the same day **one season ago**. Use 364 days (52 whole weeks) so the weekday matches.
+
+### Split by time, never at random
+
+Hold out the **last 90 days** as the test set, and judge the forecasts against what really happened:
+
+```{pyodide}
+train, test = daily[:-90], daily[-90:]
+print("train ends", train.index.max().date(), "- test", test.index.min().date(), "to", test.index.max().date())
+
+naive = pd.Series(train.iloc[-1], index=test.index)               # repeat the last day
+average = pd.Series(train.iloc[-7:].mean(), index=test.index)     # mean of the last week
+seasonal = daily.shift(364)[-90:]                                 # same day last year
+
+def mae(actual, forecast):
+    return (actual - forecast).abs().mean()
+
+print("naive           :", round(mae(test, naive), 1))
+print("last-week mean  :", round(mae(test, average), 1))
+print("seasonal naive  :", round(mae(test, seasonal), 1))
+```
+
+MAE (mean absolute error) is the average miss in units per day. The **seasonal naive forecast is twice as good** as the other two (82 against 145 and 172), with no model at all. It works because it uses the one thing that is strongly predictable here, the time of year.
+
+Any more complex forecasting model must beat 82, or it is not worth using.
+
+::: {.callout-warning}
+## Leakage in time series
+Never use future information to predict the past: no random splits, no scaling or filling with statistics from the whole series, and no features that you would only know later. Check that every test row comes **after** every training row.
+:::
+
+## Missing dates
+
+A real series may skip days. `daily.asfreq("D")` adds the missing dates as `NaN`, and `.interpolate()` fills them in a straight line. Here every day is present (731 of 731), but you should always check:
+
+```{pyodide}
+full = pd.date_range(daily.index.min(), daily.index.max(), freq="D")
+print("missing days:", len(full.difference(daily.index)))
+```
+
+## Exercises
+
+`np`, `pd`, `sales` and `daily` are loaded for you in each exercise (except the first, which builds `daily`).
+
+### Exercise 1: Build the daily series
+
+From `sales`, add up `units_sold` for **all shops** on each `date`. Save the result as `daily`.
+
+```{pyodide}
+#| exercise: ex23_daily
+#| setup: true
+import numpy as np
+import pandas as pd
+sales = pd.read_csv("data/sales-daily.csv", parse_dates=["date"])
+```
+
+```{pyodide}
+#| exercise: ex23_daily
+daily = sales.groupby(______)[______].sum()
+print(len(daily), daily.iloc[0])
+```
+
+::: {.hint exercise="ex23_daily"}
+::: {.callout-note collapse="false"}
+## Hint
+Group by `"date"` and sum `"units_sold"`.
+:::
+:::
+
+::: {.solution exercise="ex23_daily"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+daily = sales.groupby("date")["units_sold"].sum()
+print(len(daily), daily.iloc[0])
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex23_daily
+#| check: true
+if 'daily' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as daily.'}
+elif len(daily) != 731:
+    feedback = {"correct": False, "message": 'There should be one value for each of the 731 days.'}
+elif int(daily.sum()) != int(sales['units_sold'].sum()):
+    feedback = {"correct": False, "message": 'daily should add up to all units sold.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 2: Resample to months
+
+Add up `daily` by **month** (month start) and save it as `monthly`.
+
+```{pyodide}
+#| exercise: ex23_monthly
+#| setup: true
+import numpy as np
+import pandas as pd
+sales = pd.read_csv("data/sales-daily.csv", parse_dates=["date"])
+daily = sales.groupby("date")["units_sold"].sum()
+```
+
+```{pyodide}
+#| exercise: ex23_monthly
+monthly = daily.resample(______).sum()
+print(len(monthly))
+```
+
+::: {.hint exercise="ex23_monthly"}
+::: {.callout-note collapse="false"}
+## Hint
+The code for month start is `"MS"`.
+:::
+:::
+
+::: {.solution exercise="ex23_monthly"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+monthly = daily.resample("MS").sum()
+print(len(monthly))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex23_monthly
+#| check: true
+if 'monthly' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as monthly.'}
+elif len(monthly) != 24:
+    feedback = {"correct": False, "message": 'There should be 24 months.'}
+elif monthly.index[0] != pd.Timestamp('2024-01-01'):
+    feedback = {"correct": False, "message": "The first month should start on 2024-01-01. Use 'MS'."}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 3: Smooth with a rolling mean
+
+Calculate a **28-day** rolling mean of `daily` and save it as `smooth28`. Then save the value on the very last day as `latest`.
+
+```{pyodide}
+#| exercise: ex23_roll
+#| setup: true
+import numpy as np
+import pandas as pd
+sales = pd.read_csv("data/sales-daily.csv", parse_dates=["date"])
+daily = sales.groupby("date")["units_sold"].sum()
+```
+
+```{pyodide}
+#| exercise: ex23_roll
+smooth28 = daily.rolling(window=______).mean()
+latest = smooth28.iloc[______]
+print(round(latest, 1))
+```
+
+::: {.hint exercise="ex23_roll"}
+::: {.callout-note collapse="false"}
+## Hint
+The window is 28. The last row is index `-1`.
+:::
+:::
+
+::: {.solution exercise="ex23_roll"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+smooth28 = daily.rolling(window=28).mean()
+latest = smooth28.iloc[-1]
+print(round(latest, 1))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex23_roll
+#| check: true
+if 'smooth28' not in globals() or 'latest' not in globals():
+    feedback = {"correct": False, "message": 'Save smooth28 and latest.'}
+elif smooth28.isna().sum() != 27:
+    feedback = {"correct": False, "message": 'A 28-day window leaves the first 27 values empty.'}
+elif abs(latest - daily.iloc[-28:].mean()) > 1e-9:
+    feedback = {"correct": False, "message": 'latest should be the mean of the last 28 days.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 4: Year-on-year growth
+
+Calculate total units in 2025 divided by total units in 2024, minus 1. Save it as `growth` (a decimal, such as 0.02 for 2%).
+
+```{pyodide}
+#| exercise: ex23_yoy
+#| setup: true
+import numpy as np
+import pandas as pd
+sales = pd.read_csv("data/sales-daily.csv", parse_dates=["date"])
+daily = sales.groupby("date")["units_sold"].sum()
+```
+
+```{pyodide}
+#| exercise: ex23_yoy
+monthly = daily.resample("MS").sum()
+growth = monthly[______].sum() / monthly[______].sum() - 1
+print(f"{growth:.1%}")
+```
+
+::: {.hint exercise="ex23_yoy"}
+::: {.callout-note collapse="false"}
+## Hint
+Slice by the year text: `monthly["2025"]` and `monthly["2024"]`.
+:::
+:::
+
+::: {.solution exercise="ex23_yoy"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+monthly = daily.resample("MS").sum()
+growth = monthly["2025"].sum() / monthly["2024"].sum() - 1
+print(f"{growth:.1%}")
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex23_yoy
+#| check: true
+if 'growth' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as growth.'}
+elif abs(growth - (daily['2025'].sum() / daily['2024'].sum() - 1)) > 1e-9:
+    feedback = {"correct": False, "message": 'growth should be 2025 total divided by 2024 total, minus 1.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. Modest steady growth.'}
+feedback
+```
+
+### Exercise 5: Find the peak month
+
+Which calendar month (1 to 12) has the highest **average daily** sales? Group `daily` by `daily.index.month`, and save the winning month number as `peak_month`.
+
+```{pyodide}
+#| exercise: ex23_peak
+#| setup: true
+import numpy as np
+import pandas as pd
+sales = pd.read_csv("data/sales-daily.csv", parse_dates=["date"])
+daily = sales.groupby("date")["units_sold"].sum()
+```
+
+```{pyodide}
+#| exercise: ex23_peak
+by_month = daily.groupby(daily.index.______).mean()
+peak_month = by_month.______()
+print(peak_month)
+```
+
+::: {.hint exercise="ex23_peak"}
+::: {.callout-note collapse="false"}
+## Hint
+The index part is `month`. `idxmax()` returns the label with the largest value.
+:::
+:::
+
+::: {.solution exercise="ex23_peak"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+by_month = daily.groupby(daily.index.month).mean()
+peak_month = by_month.idxmax()
+print(peak_month)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex23_peak
+#| check: true
+if 'peak_month' not in globals():
+    feedback = {"correct": False, "message": 'Save the month number as peak_month.'}
+elif peak_month != 7:
+    feedback = {"correct": False, "message": 'The peak is July (7).'}
+else:
+    feedback = {"correct": True, "message": 'Correct. July is the high season.'}
+feedback
+```
+
+### Exercise 6: A seasonal naive forecast
+
+Hold out the **last 90 days** as `test`. Forecast each day with the sales from **364 days earlier** (`daily.shift(364)`). Save the mean absolute error as `err`.
+
+```{pyodide}
+#| exercise: ex23_forecast
+#| setup: true
+import numpy as np
+import pandas as pd
+sales = pd.read_csv("data/sales-daily.csv", parse_dates=["date"])
+daily = sales.groupby("date")["units_sold"].sum()
+```
+
+```{pyodide}
+#| exercise: ex23_forecast
+test = daily[-90:]
+forecast = daily.shift(______)[-90:]
+err = (test - forecast).abs().mean()
+print(round(err, 1))
+```
+
+::: {.hint exercise="ex23_forecast"}
+::: {.callout-note collapse="false"}
+## Hint
+Shift by 364 days: 52 whole weeks, so the weekday lines up.
+:::
+:::
+
+::: {.solution exercise="ex23_forecast"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+test = daily[-90:]
+forecast = daily.shift(364)[-90:]
+err = (test - forecast).abs().mean()
+print(round(err, 1))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex23_forecast
+#| check: true
+if 'err' not in globals():
+    feedback = {"correct": False, "message": 'Save the error as err.'}
+elif abs(err - 82.1) > 0.3:
+    feedback = {"correct": False, "message": 'The seasonal naive MAE should be about 82.1. Shift by 364.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. This is the number any fancier model has to beat.'}
+feedback
+```
+
+## Your turn
+
+1. Which **shop** is most seasonal? Compare each shop's July average with its January average (a ratio). Does the same shape hold for every shop?
+2. Does a **promotion** day lift total sales? Compare `units_sold` on promo and non-promo days for one shop, **within the same month**, so the season does not confuse the comparison.
+3. Improve the forecast: take the seasonal naive forecast and multiply it by the 2025/2024 growth factor. Does the MAE fall below 82?
+4. Draw the forecast against the actual last 90 days. Where does it go wrong?
+
+```{pyodide}
+# Your code here
+
+```
+
+## Common mistakes
+
+- **Shuffling a time series** when splitting. Always split by time.
+- **Using the future** to fill or scale the past (leakage).
+- **Comparing months of different lengths** without noticing. Use averages per day if needed.
+- **Mixing up `"MS"` and `"ME"`.** `MS` labels a month by its first day, `ME` by its last.
+- **Rolling windows leave `NaN`** at the start. That is correct, not a bug.
+- **Skipping the baseline.** A seasonal naive forecast can beat many complicated models.
+- **Seeing a trend in a short window.** A peak and a trough over a few months may be seasonal, not a trend.
+
+## Summary
+
+- Put dates in the index (`parse_dates`), then slice with text such as `"2024-03"`.
+- `resample` changes the time step. `rolling` smooths. `shift` and `pct_change` compare with the past.
+- Look for trend, seasonality (yearly, weekly) and noise. Comparing with the same period last year removes seasonality.
+- Split by time. Test on the future only.
+- Beat the naive and seasonal naive baselines before trusting any model.
+
+**Tomorrow:** unsupervised learning. With no target to predict, can a computer find groups in your data?
+
+## Further reading
+
+- [pandas user guide: time series and date functionality](https://pandas.pydata.org/docs/user_guide/timeseries.html).
+- [Forecasting: Principles and Practice (Python edition)](https://otexts.com/fpppy/), by Hyndman and Athanasopoulos (free online).

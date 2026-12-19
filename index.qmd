@@ -1,0 +1,294 @@
+---
+metadata-files: [assets/_page-format.yml]
+title: "30 Days of Python for Data Science"
+subtitle: "Learn Python by doing, from your first line of code to a finished data science project"
+toc: false
+page-layout: full
+---
+
+Welcome. This is a free course that teaches Python for data science one day at a time. You learn by writing code: every lesson has examples you can edit and graded exercises you can run **in this browser tab**, on a computer or on your phone. There is nothing to install.
+
+**Who it is for:** complete beginners with no programming background, analysts moving from Excel or R, and students who want a path into data science.
+
+## How it works
+
+1. **One lesson a day.** Each lesson takes 1.5 to 3 hours, and project days take about 3 to 4. Go slower if you need to: the 30 days are a guide, not a deadline.
+2. **Run every example.** Click **Run Code** on any code block. Change the code and run it again. You cannot break anything.
+3. **Do the exercises.** Each exercise checks your answer and tells you if it is right. Use **Show Hint** if you are stuck and **Show Solution** to compare your answer.
+4. **Do the "Your turn" challenge.** It has no answer checker. It is where you practise thinking for yourself.
+5. **Finish each level with a project.** Days 6, 13, 22 and 28 put the whole level to work, and Days 29 and 30 are a capstone you design yourself.
+
+::: {.callout-note}
+## The first time you run code
+The first run on each page takes a few seconds, and longer on lessons that use pandas or scikit-learn (the browser downloads Python and the packages once, then keeps them). Use Wi-Fi if you can, and close other tabs on a phone.
+:::
+
+::: {.callout-tip}
+## Being honest about "expert"
+By Day 30 you will be able to take a question from raw data to a validated, tested and explained model. Real fluency comes from using Python on your own problems after the course, and the capstone is your first step.
+:::
+
+## The 30 days
+
+<!-- BEGIN cards -->
+### Level 1: Python foundations
+
+::: {.day-grid}
+::: {.day-card}
+[Day 1]{.day-num}
+
+**[Hello, Python](lessons/day-01-hello-python.qmd)**
+
+Run code, variables, types, f-strings and errors
+:::
+
+::: {.day-card}
+[Day 2]{.day-num}
+
+**[Decisions and loops](lessons/day-02-decisions-and-loops.qmd)**
+
+if, for and while
+:::
+
+::: {.day-card}
+[Day 3]{.day-num}
+
+**[Collections](lessons/day-03-collections.qmd)**
+
+Lists, tuples, dicts, sets and comprehensions
+:::
+
+::: {.day-card}
+[Day 4]{.day-num}
+
+**[Functions and modules](lessons/day-04-functions-and-modules.qmd)**
+
+Write functions and use the standard library
+:::
+
+::: {.day-card}
+[Day 5]{.day-num}
+
+**[Files, errors and your first data](lessons/day-05-files-and-errors.qmd)**
+
+Read CSV and JSON, handle errors
+:::
+
+::: {.day-card}
+[Day 6]{.day-num}
+
+**[Project 1: Survey summariser](lessons/day-06-project-survey-summariser.qmd)**
+
+A plain-Python data tool
+:::
+
+:::
+
+### Level 2: Data wrangling
+
+::: {.day-grid}
+::: {.day-card}
+[Day 7]{.day-num}
+
+**[NumPy: fast arrays](lessons/day-07-numpy.qmd)**
+
+Vectorised maths, broadcasting, random numbers
+:::
+
+::: {.day-card}
+[Day 8]{.day-num}
+
+**[pandas I: tables](lessons/day-08-pandas-tables.qmd)**
+
+Load, inspect, select and filter
+:::
+
+::: {.day-card}
+[Day 9]{.day-num}
+
+**[pandas II: cleaning](lessons/day-09-pandas-cleaning.qmd)**
+
+Missing values, types, text and dates
+:::
+
+::: {.day-card}
+[Day 10]{.day-num}
+
+**[pandas III: transform and summarise](lessons/day-10-pandas-transform.qmd)**
+
+assign, groupby, pivot tables
+:::
+
+::: {.day-card}
+[Day 11]{.day-num}
+
+**[Combine and reshape](lessons/day-11-combine-and-reshape.qmd)**
+
+merge, concat, melt and pivot
+:::
+
+::: {.day-card}
+[Day 12]{.day-num}
+
+**[SQL with DuckDB](lessons/day-12-sql-duckdb.qmd)**
+
+Query data with SQL
+:::
+
+::: {.day-card}
+[Day 13]{.day-num}
+
+**[Project 2: Clean, join and summarise](lessons/day-13-project-messy-data.qmd)**
+
+Fix a messy dataset end to end
+:::
+
+:::
+
+### Level 3: Analysis and modelling
+
+::: {.day-grid}
+::: {.day-card}
+[Day 14]{.day-num}
+
+**[Visualisation I: matplotlib](lessons/day-14-matplotlib.qmd)**
+
+Charts and choosing the right one
+:::
+
+::: {.day-card}
+[Day 15]{.day-num}
+
+**[Visualisation II: seaborn and EDA](lessons/day-15-seaborn-eda.qmd)**
+
+Statistical charts and exploration
+:::
+
+::: {.day-card}
+[Day 16]{.day-num}
+
+**[Statistics I: describing data](lessons/day-16-statistics-describing.qmd)**
+
+Distributions, sampling and uncertainty
+:::
+
+::: {.day-card}
+[Day 17]{.day-num}
+
+**[Statistics II: inference](lessons/day-17-statistics-inference.qmd)**
+
+Intervals, tests and A/B tests
+:::
+
+::: {.day-card}
+[Day 18]{.day-num}
+
+**[Regression and modelling](lessons/day-18-regression.qmd)**
+
+Linear and logistic regression
+:::
+
+::: {.day-card}
+[Day 19]{.day-num}
+
+**[Machine learning I: the workflow](lessons/day-19-ml-workflow.qmd)**
+
+Split, fit, score, baseline
+:::
+
+::: {.day-card}
+[Day 20]{.day-num}
+
+**[Machine learning II: pipelines and leakage](lessons/day-20-ml-pipelines.qmd)**
+
+Preprocessing and honest evaluation
+:::
+
+::: {.day-card}
+[Day 21]{.day-num}
+
+**[Machine learning III: models and tuning](lessons/day-21-ml-models-tuning.qmd)**
+
+Trees, forests, tuning and trust
+:::
+
+::: {.day-card}
+[Day 22]{.day-num}
+
+**[Project 3: Predict customer churn](lessons/day-22-project-churn.qmd)**
+
+A full modelling project
+:::
+
+:::
+
+### Level 4: Advanced and professional
+
+::: {.day-grid}
+::: {.day-card}
+[Day 23]{.day-num}
+
+**[Time series](lessons/day-23-time-series.qmd)**
+
+Resample, lag and forecast
+:::
+
+::: {.day-card}
+[Day 24]{.day-num}
+
+**[Unsupervised learning](lessons/day-24-unsupervised.qmd)**
+
+Clustering and PCA
+:::
+
+::: {.day-card}
+[Day 25]{.day-num}
+
+**[Working with text](lessons/day-25-text.qmd)**
+
+TF-IDF and text classification
+:::
+
+::: {.day-card}
+[Day 26]{.day-num}
+
+**[Professional practice I](lessons/day-26-debugging-testing.qmd)**
+
+Debugging, testing and clean code
+:::
+
+::: {.day-card}
+[Day 27]{.day-num}
+
+**[Professional practice II](lessons/day-27-projects-environments-speed.qmd)**
+
+Projects, environments and speed
+:::
+
+::: {.day-card}
+[Day 28]{.day-num}
+
+**[Project 4: A tested forecasting tool](lessons/day-28-project-forecasting.qmd)**
+
+Forecast, segment and test
+:::
+
+::: {.day-card}
+[Day 29]{.day-num}
+
+**[Capstone, day 1](lessons/day-29-capstone-1.qmd)**
+
+Question, data and exploration
+:::
+
+::: {.day-card}
+[Day 30]{.day-num}
+
+**[Capstone, day 2](lessons/day-30-capstone-2.qmd)**
+
+Model, finding and review
+:::
+
+:::
+
+<!-- END cards -->

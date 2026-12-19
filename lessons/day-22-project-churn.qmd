@@ -1,0 +1,637 @@
+---
+title: "Day 22: Project 3, a churn model for a decision"
+subtitle: "Go from a raw customer table to a tested model and a clear recommendation"
+engine: markdown
+pyodide:
+  packages:
+    - numpy
+    - pandas
+    - scikit-learn
+  resources:
+    - ../data/customer-churn.csv
+---
+
+::: {.lesson-meta}
+**Level:** Analysis and modelling · **Time:** about 4 hours · **Needs:** [Days 14–21](day-14-matplotlib.qmd) · **Packages:** numpy, pandas, scikit-learn · **Data:** `data/customer-churn.csv`
+:::
+
+## Objectives
+
+By the end of today you will be able to:
+
+1. Frame a modelling task around a real decision and its cost.
+2. Audit, explore and prepare a table, and avoid leakage.
+3. Fit and test a pipeline with an honest split.
+4. Measure usefulness with lift, not only AUC.
+5. Turn model output into a money-based recommendation.
+
+## The brief
+
+A telecom company loses about 1 in 8 customers every period. The retention team can **phone 10% of customers each period** with a discount offer. They want to know:
+
+1. Which customers should they call?
+2. Is a model really better than calling at random?
+3. Is the programme worth the money?
+
+You will answer all three, using the table `customer-churn.csv`. Every step is a small function with a checker. Earlier steps are preloaded, so you can start at any step.
+
+::: {.callout-tip}
+## Decide what success means before you model
+A model is useful if it **finds churners far more often than chance**. Random calls would reach a churner 13% of the time. The measure that captures that is **lift**: how many times better than random the top of your list is. A lift of 3 means that customers on your call list churn three times as often as average.
+:::
+
+## Step 1: Load and audit
+
+### Exercise 1: Write `load_customers`
+
+Read `data/customer-churn.csv`, remove rows with a repeated `customer_id` (keep the first) and renumber the rows.
+
+```{pyodide}
+#| exercise: p3_load
+#| setup: true
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+```
+
+```{pyodide}
+#| exercise: p3_load
+def load_customers():
+    df = pd.read_csv("data/customer-churn.csv")
+    return ______
+```
+
+::: {.hint exercise="p3_load"}
+::: {.callout-note collapse="false"}
+## Hint
+Use `df.drop_duplicates(subset="customer_id").reset_index(drop=True)`.
+:::
+:::
+
+::: {.solution exercise="p3_load"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+def load_customers():
+    df = pd.read_csv("data/customer-churn.csv")
+    return df.drop_duplicates(subset="customer_id").reset_index(drop=True)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: p3_load
+#| check: true
+if 'load_customers' not in globals():
+    feedback = {"correct": False, "message": 'Define load_customers().'}
+elif len(load_customers()) != 1800:
+    feedback = {"correct": False, "message": 'There should be 1,800 customers after the duplicates are removed.'}
+elif not load_customers()['customer_id'].is_unique:
+    feedback = {"correct": False, "message": 'Each customer_id should appear once.'}
+elif load_customers().index.tolist() != list(range(1800)):
+    feedback = {"correct": False, "message": 'Renumber the rows with reset_index(drop=True).'}
+else:
+    feedback = {"correct": True, "message": 'Correct. 1,812 rows became 1,800.'}
+feedback
+```
+
+## Reference copies
+
+The cell below holds reference versions of the functions from this project, so that later cells run even if you skipped a step. Run it first. You will write your own versions in the exercises.
+
+```{pyodide}
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+
+def load_customers():
+    df = pd.read_csv("data/customer-churn.csv")
+    return df.drop_duplicates(subset="customer_id").reset_index(drop=True)
+
+def churn_by(df, column):
+    return df.groupby(column)["churned"].mean().sort_values(ascending=False)
+
+NUM = ["tenure_months", "monthly_charge", "support_calls", "usage_gb"]
+CAT = ["region", "contract", "payment_method"]
+
+def make_xy(df):
+    return df[NUM + CAT], df["churned"]
+
+def build_pipeline(model):
+    prep = ColumnTransformer([
+        ("num", make_pipeline(SimpleImputer(strategy="median"), StandardScaler()), NUM),
+        ("cat", make_pipeline(SimpleImputer(strategy="constant", fill_value="missing"),
+                              OneHotEncoder(handle_unknown="ignore")), CAT),
+    ])
+    return Pipeline([("prep", prep), ("model", model)])
+
+def top_decile_lift(pipe, X_test, y_test):
+    risk = pd.Series(pipe.predict_proba(X_test)[:, 1], index=X_test.index)
+    n = int(len(X_test) * 0.10)
+    top = risk.nlargest(n).index
+    caught = int(y_test.loc[top].sum())
+    precision = caught / n
+    return {"flagged": n, "caught": caught, "precision": precision, "lift": precision / y_test.mean()}
+
+def net_value(caught, flagged, call_cost, value, success):
+    return caught * success * value - flagged * call_cost
+```
+
+## Audit the table
+
+Run this cell and read it carefully:
+
+```{pyodide}
+customers = load_customers()
+print(customers.shape, "customers; churn rate", round(customers["churned"].mean(), 3))
+print(customers.isna().sum()[lambda s: s > 0])
+print(customers.groupby("churned")["cancellation_reason"].apply(lambda s: s.notna().mean()))
+```
+
+Three facts to carry forward: churn is **rare** (13%), `usage_gb` and `payment_method` have gaps that the pipeline must fill, and `cancellation_reason` exists **only for people who already left**. It is leakage, so it must never be a feature.
+
+## Step 2: Where does churn sit?
+
+Write `churn_by(df, column)` that returns the churn rate for each value of a column, **highest first**. This helps the team understand the problem and later sense-check the model.
+
+### Exercise 2: Write `churn_by`
+
+Group by the column, take the mean of `churned`, and sort from highest to lowest.
+
+```{pyodide}
+#| exercise: p3_by
+#| setup: true
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+def load_customers():
+    df = pd.read_csv("data/customer-churn.csv")
+    return df.drop_duplicates(subset="customer_id").reset_index(drop=True)
+customers = load_customers()
+```
+
+```{pyodide}
+#| exercise: p3_by
+def churn_by(df, column):
+    return df.groupby(______)["churned"].mean().sort_values(ascending=______)
+```
+
+::: {.hint exercise="p3_by"}
+::: {.callout-note collapse="false"}
+## Hint
+Group by `column` (the variable, not a string) and sort with `ascending=False`.
+:::
+:::
+
+::: {.solution exercise="p3_by"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+def churn_by(df, column):
+    return df.groupby(column)["churned"].mean().sort_values(ascending=False)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: p3_by
+#| check: true
+if 'churn_by' not in globals():
+    feedback = {"correct": False, "message": 'Define churn_by(df, column).'}
+elif churn_by(customers, 'contract').index[0] != 'month-to-month':
+    feedback = {"correct": False, "message": 'Month-to-month contracts should have the highest churn.'}
+elif abs(churn_by(customers, 'contract').iloc[0] - 0.2131) > 0.002:
+    feedback = {"correct": False, "message": 'About 21% of month-to-month customers churn.'}
+elif churn_by(customers, 'region').index[0] != 'East':
+    feedback = {"correct": False, "message": 'East has the highest churn among the regions.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. Contract type is by far the biggest divider.'}
+feedback
+```
+
+## Step 3: Features and target
+
+Write `make_xy(df)` that returns the feature table `X` and the target `y`. Use these columns and **nothing else**:
+
+- numeric: `tenure_months`, `monthly_charge`, `support_calls`, `usage_gb`
+- categories: `region`, `contract`, `payment_method`
+
+Leave out `customer_id` (a label) and `cancellation_reason` (leakage). Define the two lists `NUM` and `CAT` once, so later steps can reuse them.
+
+### Exercise 3: Write `make_xy`
+
+Return `X` (the seven columns, numeric first) and `y` (the `churned` column).
+
+```{pyodide}
+#| exercise: p3_xy
+#| setup: true
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+def load_customers():
+    df = pd.read_csv("data/customer-churn.csv")
+    return df.drop_duplicates(subset="customer_id").reset_index(drop=True)
+customers = load_customers()
+```
+
+```{pyodide}
+#| exercise: p3_xy
+NUM = ["tenure_months", "monthly_charge", "support_calls", "usage_gb"]
+CAT = ["region", "contract", "payment_method"]
+
+def make_xy(df):
+    return df[______], df[______]
+```
+
+::: {.hint exercise="p3_xy"}
+::: {.callout-note collapse="false"}
+## Hint
+The features are `NUM + CAT`. The target is `"churned"`.
+:::
+:::
+
+::: {.solution exercise="p3_xy"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+NUM = ["tenure_months", "monthly_charge", "support_calls", "usage_gb"]
+CAT = ["region", "contract", "payment_method"]
+
+def make_xy(df):
+    return df[NUM + CAT], df["churned"]
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: p3_xy
+#| check: true
+if 'make_xy' not in globals():
+    feedback = {"correct": False, "message": 'Define make_xy(df).'}
+elif make_xy(customers)[0].shape != (1800, 7):
+    feedback = {"correct": False, "message": 'X should have 1,800 rows and 7 columns.'}
+elif 'cancellation_reason' in make_xy(customers)[0].columns or 'customer_id' in make_xy(customers)[0].columns:
+    feedback = {"correct": False, "message": 'Leave out customer_id and cancellation_reason.'}
+elif int(make_xy(customers)[1].sum()) != 239:
+    feedback = {"correct": False, "message": 'y should be the churned column (239 churners).'}
+else:
+    feedback = {"correct": True, "message": 'Correct. No leaky columns.'}
+feedback
+```
+
+## Step 4: A pipeline
+
+Write `build_pipeline(model)`. It should return a `Pipeline` with two steps named `prep` and `model`:
+
+- `prep`: a `ColumnTransformer` that gives the numeric columns a **median** imputer and a scaler, and the category columns a "missing" constant imputer then a one-hot encoder (`handle_unknown="ignore"`).
+- `model`: whichever model is passed in.
+
+Writing it as a function lets you swap models in one line.
+
+### Exercise 4: Write `build_pipeline`
+
+Complete the missing parts.
+
+```{pyodide}
+#| exercise: p3_pipe
+#| setup: true
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+def load_customers():
+    df = pd.read_csv("data/customer-churn.csv")
+    return df.drop_duplicates(subset="customer_id").reset_index(drop=True)
+def churn_by(df, column):
+    return df.groupby(column)["churned"].mean().sort_values(ascending=False)
+NUM = ["tenure_months", "monthly_charge", "support_calls", "usage_gb"]
+CAT = ["region", "contract", "payment_method"]
+
+def make_xy(df):
+    return df[NUM + CAT], df["churned"]
+customers = load_customers()
+X, y = make_xy(customers)
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42, stratify=y)
+```
+
+```{pyodide}
+#| exercise: p3_pipe
+def build_pipeline(model):
+    prep = ColumnTransformer([
+        ("num", make_pipeline(SimpleImputer(strategy=______), StandardScaler()), NUM),
+        ("cat", make_pipeline(SimpleImputer(strategy="constant", fill_value="missing"),
+                              OneHotEncoder(handle_unknown="ignore")), ______),
+    ])
+    return Pipeline([("prep", prep), ("model", model)])
+```
+
+::: {.hint exercise="p3_pipe"}
+::: {.callout-note collapse="false"}
+## Hint
+Use `"median"` for the numbers, and the list `CAT` for the categories.
+:::
+:::
+
+::: {.solution exercise="p3_pipe"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+def build_pipeline(model):
+    prep = ColumnTransformer([
+        ("num", make_pipeline(SimpleImputer(strategy="median"), StandardScaler()), NUM),
+        ("cat", make_pipeline(SimpleImputer(strategy="constant", fill_value="missing"),
+                              OneHotEncoder(handle_unknown="ignore")), CAT),
+    ])
+    return Pipeline([("prep", prep), ("model", model)])
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: p3_pipe
+#| check: true
+if 'build_pipeline' not in globals():
+    feedback = {"correct": False, "message": 'Define build_pipeline(model).'}
+elif [name for name, _ in build_pipeline(LogisticRegression()).steps] != ['prep', 'model']:
+    feedback = {"correct": False, "message": 'The steps should be called prep and model.'}
+elif build_pipeline(LogisticRegression(max_iter=1000)).fit(X_train, y_train).named_steps['prep'].transform(X_test).shape != (450, 16):
+    feedback = {"correct": False, "message": 'The prepared test set should have shape (450, 16).'}
+elif abs(roc_auc_score(y_test, build_pipeline(LogisticRegression(max_iter=1000)).fit(X_train, y_train).predict_proba(X_test)[:, 1]) - 0.7758) > 0.003:
+    feedback = {"correct": False, "message": 'The logistic regression test AUC should be about 0.776.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+## Step 5: Split and fit
+
+Always **split before** modelling. This cell does it for you, with the same settings as Day 21, and fits a logistic regression. Run it:
+
+```{pyodide}
+X, y = make_xy(customers)
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42, stratify=y)
+
+pipe = build_pipeline(LogisticRegression(max_iter=1000)).fit(X_train, y_train)
+print("test AUC:", round(roc_auc_score(y_test, pipe.predict_proba(X_test)[:, 1]), 3))
+```
+
+An AUC of 0.78 says the model ranks customers reasonably. But the retention team does not care about AUC. They care about **who is on the call list**.
+
+## Step 6: Lift in the top 10%
+
+Write `top_decile_lift(pipe, X_test, y_test)`. It must:
+
+1. calculate each test customer's churn risk,
+2. take the top 10% by risk (use `int(len(X_test) * 0.10)` customers),
+3. return a dictionary with `flagged` (how many), `caught` (how many of them really churned), `precision` (`caught / flagged`) and `lift` (`precision` divided by the overall churn rate in `y_test`).
+
+### Exercise 5: Write `top_decile_lift`
+
+Use `Series.nlargest(n)` to take the highest-risk customers.
+
+```{pyodide}
+#| exercise: p3_lift
+#| setup: true
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+def load_customers():
+    df = pd.read_csv("data/customer-churn.csv")
+    return df.drop_duplicates(subset="customer_id").reset_index(drop=True)
+def churn_by(df, column):
+    return df.groupby(column)["churned"].mean().sort_values(ascending=False)
+NUM = ["tenure_months", "monthly_charge", "support_calls", "usage_gb"]
+CAT = ["region", "contract", "payment_method"]
+
+def make_xy(df):
+    return df[NUM + CAT], df["churned"]
+def build_pipeline(model):
+    prep = ColumnTransformer([
+        ("num", make_pipeline(SimpleImputer(strategy="median"), StandardScaler()), NUM),
+        ("cat", make_pipeline(SimpleImputer(strategy="constant", fill_value="missing"),
+                              OneHotEncoder(handle_unknown="ignore")), CAT),
+    ])
+    return Pipeline([("prep", prep), ("model", model)])
+customers = load_customers()
+X, y = make_xy(customers)
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42, stratify=y)
+pipe = build_pipeline(LogisticRegression(max_iter=1000)).fit(X_train, y_train)
+```
+
+```{pyodide}
+#| exercise: p3_lift
+def top_decile_lift(pipe, X_test, y_test):
+    risk = pd.Series(pipe.predict_proba(X_test)[:, 1], index=X_test.index)
+    n = int(len(X_test) * 0.10)
+    top = risk.______(n).index
+    caught = int(y_test.loc[top].sum())
+    precision = caught / n
+    return {"flagged": n, "caught": caught, "precision": precision, "lift": precision / ______}
+```
+
+::: {.hint exercise="p3_lift"}
+::: {.callout-note collapse="false"}
+## Hint
+The method is `nlargest`. The overall churn rate in the test set is `y_test.mean()`.
+:::
+:::
+
+::: {.solution exercise="p3_lift"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+def top_decile_lift(pipe, X_test, y_test):
+    risk = pd.Series(pipe.predict_proba(X_test)[:, 1], index=X_test.index)
+    n = int(len(X_test) * 0.10)
+    top = risk.nlargest(n).index
+    caught = int(y_test.loc[top].sum())
+    precision = caught / n
+    return {"flagged": n, "caught": caught, "precision": precision, "lift": precision / y_test.mean()}
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: p3_lift
+#| check: true
+if 'top_decile_lift' not in globals():
+    feedback = {"correct": False, "message": 'Define top_decile_lift(pipe, X_test, y_test).'}
+elif top_decile_lift(pipe, X_test, y_test)['flagged'] != 45:
+    feedback = {"correct": False, "message": '10% of 450 test customers is 45.'}
+elif top_decile_lift(pipe, X_test, y_test)['caught'] != 21:
+    feedback = {"correct": False, "message": '21 of the top 45 customers really churned.'}
+elif abs(top_decile_lift(pipe, X_test, y_test)['lift'] - 3.5) > 0.01:
+    feedback = {"correct": False, "message": 'The lift should be 3.5.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. The call list is 3.5 times better than random.'}
+feedback
+```
+
+**21 of 45** customers on the list churn: a precision of 47%, against 13% for random calls. That is a lift of 3.5, and the model captures 21 of the 60 churners in the test set (35%) by calling only 10% of the customers.
+
+## Step 7: Is it worth the money?
+
+A model is only useful if the **programme** pays. Write `net_value(caught, flagged, call_cost, value, success)`:
+
+- every flagged customer costs `call_cost` to phone,
+- a churner who is called is saved with probability `success` and then keeps paying, worth `value`,
+- net value = `caught * success * value - flagged * call_cost`.
+
+### Exercise 6: Write `net_value`
+
+Return the expected net value of the programme.
+
+```{pyodide}
+#| exercise: p3_value
+#| setup: true
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+```
+
+```{pyodide}
+#| exercise: p3_value
+def net_value(caught, flagged, call_cost, value, success):
+    return caught * ______ * ______ - flagged * ______
+```
+
+::: {.hint exercise="p3_value"}
+::: {.callout-note collapse="false"}
+## Hint
+Savings are `caught * success * value`. Costs are `flagged * call_cost`.
+:::
+:::
+
+::: {.solution exercise="p3_value"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+def net_value(caught, flagged, call_cost, value, success):
+    return caught * success * value - flagged * call_cost
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: p3_value
+#| check: true
+if 'net_value' not in globals():
+    feedback = {"correct": False, "message": 'Define net_value(...).'}
+elif net_value(21, 45, 5, 200, 0.3) != 1035:
+    feedback = {"correct": False, "message": 'net_value(21, 45, 5, 200, 0.3) should be 21 x 0.3 x 200 - 45 x 5 = 1035.'}
+elif net_value(0, 45, 5, 200, 0.3) != -225:
+    feedback = {"correct": False, "message": 'With no churners caught you only pay the calls: -225.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. With these costs, the programme earns 1,035 per 450 customers.'}
+feedback
+```
+
+## Put it together
+
+Here is the whole analysis as one flow, using your functions:
+
+```{pyodide}
+result = top_decile_lift(pipe, X_test, y_test)
+value = net_value(result["caught"], result["flagged"], call_cost=5, value=200, success=0.3)
+
+print(f"Call list: {result['flagged']} customers")
+print(f"Churners reached: {result['caught']} (precision {result['precision']:.0%})")
+print(f"Lift over random calls: {result['lift']:.1f}x")
+print(f"Expected net value: {value:,.0f}")
+```
+
+Compare it with calling 45 customers **at random**. You would reach about 6 churners and earn `6 * 0.3 * 200 - 225`, which is only 135. The model multiplies the return by about eight.
+
+## Stretch: your turn
+
+No checker here. Choose any:
+
+1. **Sensitivity.** What if the offer succeeds only 10% of the time? At what success rate does the programme stop paying? (Try `success` from 0.05 to 0.5.)
+2. **Another model.** Swap in `RandomForestClassifier(n_estimators=50, max_depth=4, min_samples_leaf=10, random_state=0)` with `build_pipeline`. Does lift improve?
+3. **Different call capacity.** Change 10% to 5% and 20%. How do precision and net value change?
+4. **Stability.** Re-run with `random_state=7` in the split. How much does the lift move? What does that say about trusting one number?
+5. **Explain the model.** Print the logistic regression coefficients with their feature names. Which three features most raise the risk?
+
+```{pyodide}
+# Your code here
+
+```
+
+## Write the recommendation
+
+The last step is not code. In **four or five sentences**, write what you would send the head of retention. A good version:
+
+- states the **decision** (call the top 10% by model risk),
+- gives the **evidence in plain words** (3.5 times better than random, 21 churners reached from 45 calls),
+- states the **expected value and the assumptions behind it** (call cost, save rate, value),
+- names one **risk** (the save rate is a guess, one test split, no live trial) and a **next step** (run a small controlled trial: call a random half of the list, and compare).
+
+## Reflect
+
+- Where could leakage have crept in? What would the AUC have looked like with `cancellation_reason`?
+- Why is lift a better headline number than accuracy for this team?
+- The model uses past customers. What might change next year that makes it worse? How would you notice?
+- Would you be comfortable if the offer went only to customers the model scored highly, and others never got it? Think about fairness and who might be left out.
+
+## Common mistakes in modelling projects
+
+- **Starting with a model, not a decision.** Know what action the model drives, and what a mistake costs.
+- **Leakage.** Check every feature against "do I know this when I predict?"
+- **Reporting accuracy** on a rare outcome.
+- **Touching the test set repeatedly.**
+- **Overselling.** One split and a guessed save rate give a rough estimate, not a promise.
+
+## Summary
+
+- You framed the problem around a decision, audited the data, and kept the leaky column out.
+- You wrote small functions for loading, features, a pipeline and evaluation, and reused them.
+- You measured the model by **lift** in the group the business can act on, and converted it into money.
+- You wrote down assumptions and the next step: a controlled trial.
+
+**Next level:** Level 4 covers time series, unsupervised learning, text, professional practice, and then your capstone.
+
+## Further reading
+
+- [Lift charts and gain charts explained](https://scikit-learn.org/stable/modules/model_evaluation.html#roc-metrics).
+- [scikit-learn: cross-validation and model evaluation](https://scikit-learn.org/stable/modules/cross_validation.html).

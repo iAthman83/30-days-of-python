@@ -1,0 +1,670 @@
+---
+title: "Day 6: Project 1, Survey summariser"
+subtitle: "Build a small data tool in plain Python: read a survey, clean it, summarise it and save a report"
+engine: markdown
+pyodide:
+  resources:
+    - ../data/household-survey.csv
+---
+
+::: {.lesson-meta}
+**Level:** Foundations · **Time:** about 3 hours · **Needs:** [Days 1–5](day-01-hello-python.qmd) · **Data:** `data/household-survey.csv`
+:::
+
+## Objectives
+
+By the end of today you will be able to:
+
+1. Plan a small program as a set of functions that each do one job.
+2. Read, clean and summarise a CSV with core Python.
+3. Handle missing values without crashing.
+4. Save results as JSON and print a readable report.
+5. Test each function before you move on.
+
+## The brief
+
+A district office has sent you `household-survey.csv`: 40 households from four districts. The manager wants a short report that answers:
+
+1. What is the **average monthly income** in each district? (Some incomes are missing.)
+2. What **share of households have water access** in each district?
+3. Which **crop** is grown by the most households?
+
+You will build the tool in small steps, each as a function. Every step has a checker. Because each step uses the one before it, a working version of earlier steps is loaded for you, so you can fix one step without being blocked by another.
+
+::: {.callout-tip}
+## How to work on a project day
+Do the steps in order. After each one, run your function on the real data and look at the result before you move on. Try to break it with odd input. If you get stuck, use the hint, then the solution, then keep going. The full program is at the end.
+:::
+
+## What the data looks like
+
+```{pyodide}
+import csv
+
+with open("data/household-survey.csv") as f:
+    sample = list(csv.DictReader(f))
+
+for row in sample[:3]:
+    print(row)
+```
+
+Remember: every value is a string. `monthly_income_ugx` is sometimes empty, and `has_water` is `"yes"` or `"no"`.
+
+## Step 1: Load the data
+
+### Exercise 1: Write `load_rows`
+
+Write `load_rows(path)` that reads a CSV file and returns a list of dictionaries, one per row.
+
+```{pyodide}
+#| exercise: p1_load
+import csv
+
+def load_rows(path):
+    ______
+```
+
+::: {.hint exercise="p1_load"}
+::: {.callout-note collapse="false"}
+## Hint
+Open the file with `with open(path) as f:` and return `list(csv.DictReader(f))`.
+:::
+:::
+
+::: {.solution exercise="p1_load"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+import csv
+
+def load_rows(path):
+    with open(path) as f:
+        return list(csv.DictReader(f))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: p1_load
+#| check: true
+if 'load_rows' not in globals() or not callable(load_rows):
+    feedback = {"correct": False, "message": 'Define a function called load_rows.'}
+elif len(load_rows('data/household-survey.csv')) != 40:
+    feedback = {"correct": False, "message": 'load_rows should return 40 rows for the survey file.'}
+elif load_rows('data/household-survey.csv')[0].get('household_id') != 'HH001':
+    feedback = {"correct": False, "message": 'Each row should be a dictionary with the header names as keys.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. Your function now feeds every later step.'}
+feedback
+```
+
+Once your function passes, try it on the real file. This cell has its own copy, so it always runs:
+
+```{pyodide}
+import csv
+
+def load_rows(path):
+    with open(path) as f:
+        return list(csv.DictReader(f))
+
+rows = load_rows("data/household-survey.csv")
+print(len(rows), rows[0]["district"])
+```
+
+## Step 2: Average income by district
+
+Write `avg_income_by_district(rows)`. It returns a dictionary such as `{"Arua": 414400, ...}` with each average **rounded to a whole number**. Skip households with a missing income. `to_number()` from Day 5 is provided.
+
+### Exercise 2: Write `avg_income_by_district`
+
+Write `avg_income_by_district(rows)`. Skip missing incomes, then average the rest for each district and round to a whole number.
+
+```{pyodide}
+#| exercise: p1_income
+#| setup: true
+import csv
+
+def load_rows(path):
+    with open(path) as f:
+        return list(csv.DictReader(f))
+
+def to_number(text):
+    try:
+        return float(text)
+    except ValueError:
+        return None
+rows = load_rows('data/household-survey.csv')
+```
+
+```{pyodide}
+#| exercise: p1_income
+def avg_income_by_district(rows):
+    totals, counts = {}, {}
+    for row in rows:
+        income = to_number(row["monthly_income_ugx"])
+        if ______:
+            continue
+        d = row["district"]
+        totals[d] = ______
+        counts[d] = ______
+    return {d: round(totals[d] / counts[d]) for d in sorted(totals)}
+```
+
+::: {.hint exercise="p1_income"}
+::: {.callout-note collapse="false"}
+## Hint
+Skip when `income is None`. Then add to the running totals with `totals.get(d, 0) + income` and `counts.get(d, 0) + 1`.
+:::
+:::
+
+::: {.solution exercise="p1_income"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+def avg_income_by_district(rows):
+    totals, counts = {}, {}
+    for row in rows:
+        income = to_number(row["monthly_income_ugx"])
+        if income is None:
+            continue
+        d = row["district"]
+        totals[d] = totals.get(d, 0) + income
+        counts[d] = counts.get(d, 0) + 1
+    return {d: round(totals[d] / counts[d]) for d in sorted(totals)}
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: p1_income
+#| check: true
+if 'avg_income_by_district' not in globals() or not callable(avg_income_by_district):
+    feedback = {"correct": False, "message": 'Define avg_income_by_district(rows).'}
+elif avg_income_by_district(rows) != {'Arua': 414400, 'Gulu': 457900, 'Hoima': 590500, 'Mbale': 500429}:
+    feedback = {"correct": False, "message": 'Expected Arua 414400, Gulu 457900, Hoima 590500, Mbale 500429. Did you skip the 3 missing incomes and round?'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+## Step 3: Water access by district
+
+Write `water_share_by_district(rows)`. It returns the **share** of households with `has_water == "yes"` in each district, as a number between 0 and 1, rounded to 2 decimal places. For example, 8 yes out of 10 is `0.8`.
+
+### Exercise 3: Write `water_share_by_district`
+
+Count households and "yes" answers for each district, then divide.
+
+```{pyodide}
+#| exercise: p1_water
+#| setup: true
+import csv
+
+def load_rows(path):
+    with open(path) as f:
+        return list(csv.DictReader(f))
+rows = load_rows('data/household-survey.csv')
+```
+
+```{pyodide}
+#| exercise: p1_water
+def water_share_by_district(rows):
+    yes, total = {}, {}
+    for row in rows:
+        d = row["district"]
+        total[d] = total.get(d, 0) + 1
+        if ______:
+            yes[d] = yes.get(d, 0) + 1
+    return {d: round(______ / total[d], 2) for d in sorted(total)}
+```
+
+::: {.hint exercise="p1_water"}
+::: {.callout-note collapse="false"}
+## Hint
+The test is `row["has_water"] == "yes"`. Use `yes.get(d, 0)` in the final division, because a district with no yes answers has no entry.
+:::
+:::
+
+::: {.solution exercise="p1_water"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+def water_share_by_district(rows):
+    yes, total = {}, {}
+    for row in rows:
+        d = row["district"]
+        total[d] = total.get(d, 0) + 1
+        if row["has_water"] == "yes":
+            yes[d] = yes.get(d, 0) + 1
+    return {d: round(yes.get(d, 0) / total[d], 2) for d in sorted(total)}
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: p1_water
+#| check: true
+if 'water_share_by_district' not in globals() or not callable(water_share_by_district):
+    feedback = {"correct": False, "message": 'Define water_share_by_district(rows).'}
+elif water_share_by_district(rows) != {'Arua': 0.8, 'Gulu': 0.64, 'Hoima': 0.82, 'Mbale': 0.62}:
+    feedback = {"correct": False, "message": 'Expected Arua 0.8, Gulu 0.64, Hoima 0.82, Mbale 0.62.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+## Step 4: The most common crop
+
+Write `top_crop(rows)` that returns the name of the crop that appears most often in `main_crop`. Hint from Day 3: count with a dictionary, then use `max(counts, key=counts.get)`.
+
+### Exercise 4: Write `top_crop`
+
+Count each crop, then return the one with the highest count.
+
+```{pyodide}
+#| exercise: p1_crop
+#| setup: true
+import csv
+
+def load_rows(path):
+    with open(path) as f:
+        return list(csv.DictReader(f))
+rows = load_rows('data/household-survey.csv')
+```
+
+```{pyodide}
+#| exercise: p1_crop
+def top_crop(rows):
+    counts = {}
+    for row in rows:
+        counts[row["main_crop"]] = ______
+    return max(counts, key=______)
+```
+
+::: {.hint exercise="p1_crop"}
+::: {.callout-note collapse="false"}
+## Hint
+Count with `counts.get(crop, 0) + 1`. Pass `counts.get` as the key so `max` compares the counts.
+:::
+:::
+
+::: {.solution exercise="p1_crop"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+def top_crop(rows):
+    counts = {}
+    for row in rows:
+        counts[row["main_crop"]] = counts.get(row["main_crop"], 0) + 1
+    return max(counts, key=counts.get)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: p1_crop
+#| check: true
+if 'top_crop' not in globals() or not callable(top_crop):
+    feedback = {"correct": False, "message": 'Define top_crop(rows).'}
+elif top_crop(rows) != 'beans':
+    feedback = {"correct": False, "message": 'The most common crop is beans (16 households).'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+## Step 5: Build and save the report
+
+Combine the three answers into one dictionary with the keys `"households"`, `"avg_income_by_district"`, `"water_share_by_district"` and `"top_crop"`. Then write `save_report(report, path)` to store it as JSON.
+
+### Exercise 5: Write `build_report` and `save_report`
+
+`build_report(rows)` returns the dictionary. `save_report(report, path)` writes it as indented JSON.
+
+```{pyodide}
+#| exercise: p1_report
+#| setup: true
+import json
+import csv
+
+def load_rows(path):
+    with open(path) as f:
+        return list(csv.DictReader(f))
+def to_number(text):
+    try:
+        return float(text)
+    except ValueError:
+        return None
+def avg_income_by_district(rows):
+    totals, counts = {}, {}
+    for row in rows:
+        income = to_number(row["monthly_income_ugx"])
+        if income is None:
+            continue
+        d = row["district"]
+        totals[d] = totals.get(d, 0) + income
+        counts[d] = counts.get(d, 0) + 1
+    return {d: round(totals[d] / counts[d]) for d in sorted(totals)}
+def water_share_by_district(rows):
+    yes, total = {}, {}
+    for row in rows:
+        d = row["district"]
+        total[d] = total.get(d, 0) + 1
+        if row["has_water"] == "yes":
+            yes[d] = yes.get(d, 0) + 1
+    return {d: round(yes.get(d, 0) / total[d], 2) for d in sorted(total)}
+def top_crop(rows):
+    counts = {}
+    for row in rows:
+        counts[row["main_crop"]] = counts.get(row["main_crop"], 0) + 1
+    return max(counts, key=counts.get)
+rows = load_rows('data/household-survey.csv')
+```
+
+```{pyodide}
+#| exercise: p1_report
+import json
+
+def build_report(rows):
+    return {
+        "households": ______,
+        "avg_income_by_district": avg_income_by_district(rows),
+        "water_share_by_district": ______,
+        "top_crop": ______,
+    }
+
+def save_report(report, path):
+    with open(path, "w") as f:
+        json.dump(______, f, indent=2)
+```
+
+::: {.hint exercise="p1_report"}
+::: {.callout-note collapse="false"}
+## Hint
+Count households with `len(rows)`. Call the other three functions you already wrote. Dump `report`.
+:::
+:::
+
+::: {.solution exercise="p1_report"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+import json
+def build_report(rows):
+    return {
+        "households": len(rows),
+        "avg_income_by_district": avg_income_by_district(rows),
+        "water_share_by_district": water_share_by_district(rows),
+        "top_crop": top_crop(rows),
+    }
+
+def save_report(report, path):
+    with open(path, "w") as f:
+        json.dump(report, f, indent=2)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: p1_report
+#| check: true
+if not all(n in globals() for n in ('build_report', 'save_report')):
+    feedback = {"correct": False, "message": 'Define both build_report and save_report.'}
+elif build_report(rows)['households'] != 40:
+    feedback = {"correct": False, "message": 'households should be 40.'}
+elif build_report(rows)['top_crop'] != 'beans':
+    feedback = {"correct": False, "message": "top_crop should be 'beans'."}
+elif save_report(build_report(rows), 'report.json') is not None:
+    feedback = {"correct": False, "message": 'save_report should not return anything.'}
+elif json.load(open('report.json')) != build_report(rows):
+    feedback = {"correct": False, "message": 'The saved file should contain the same report.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. Your report is saved as report.json.'}
+feedback
+```
+
+## Step 6: Print a readable summary
+
+A manager will not read JSON. Write `format_report(report)` that returns a multi-line **string** like this:
+
+```
+Households surveyed: 40
+Most common crop: beans
+
+Average monthly income (UGX):
+  Arua: 414,400
+  ...
+```
+
+Use f-strings, and `:,` to add thousands separators.
+
+### Exercise 6: Write `format_report`
+
+Return the text with `"\n".join(lines)`. Build `lines` as a list of strings.
+
+```{pyodide}
+#| exercise: p1_format
+#| setup: true
+import json
+import csv
+
+def load_rows(path):
+    with open(path) as f:
+        return list(csv.DictReader(f))
+def to_number(text):
+    try:
+        return float(text)
+    except ValueError:
+        return None
+def avg_income_by_district(rows):
+    totals, counts = {}, {}
+    for row in rows:
+        income = to_number(row["monthly_income_ugx"])
+        if income is None:
+            continue
+        d = row["district"]
+        totals[d] = totals.get(d, 0) + income
+        counts[d] = counts.get(d, 0) + 1
+    return {d: round(totals[d] / counts[d]) for d in sorted(totals)}
+def water_share_by_district(rows):
+    yes, total = {}, {}
+    for row in rows:
+        d = row["district"]
+        total[d] = total.get(d, 0) + 1
+        if row["has_water"] == "yes":
+            yes[d] = yes.get(d, 0) + 1
+    return {d: round(yes.get(d, 0) / total[d], 2) for d in sorted(total)}
+def top_crop(rows):
+    counts = {}
+    for row in rows:
+        counts[row["main_crop"]] = counts.get(row["main_crop"], 0) + 1
+    return max(counts, key=counts.get)
+def build_report(rows):
+    return {
+        "households": len(rows),
+        "avg_income_by_district": avg_income_by_district(rows),
+        "water_share_by_district": water_share_by_district(rows),
+        "top_crop": top_crop(rows),
+    }
+
+def save_report(report, path):
+    with open(path, "w") as f:
+        json.dump(report, f, indent=2)
+rows = load_rows('data/household-survey.csv')
+report = build_report(rows)
+```
+
+```{pyodide}
+#| exercise: p1_format
+def format_report(report):
+    lines = [
+        f"Households surveyed: {report['households']}",
+        f"Most common crop: {report['top_crop']}",
+        "",
+        "Average monthly income (UGX):",
+    ]
+    for d, value in report["avg_income_by_district"].items():
+        lines.append(f"  {d}: ______")
+    lines += ["", "Households with water access:"]
+    for d, share in report["water_share_by_district"].items():
+        lines.append(f"  {d}: ______")
+    return "\n".join(lines)
+```
+
+::: {.hint exercise="p1_format"}
+::: {.callout-note collapse="false"}
+## Hint
+Use `{value:,}` for the income and `{share:.0%}` to show 0.8 as 80%.
+:::
+:::
+
+::: {.solution exercise="p1_format"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+def format_report(report):
+    lines = [
+        f"Households surveyed: {report['households']}",
+        f"Most common crop: {report['top_crop']}",
+        "",
+        "Average monthly income (UGX):",
+    ]
+    for d, value in report["avg_income_by_district"].items():
+        lines.append(f"  {d}: {value:,}")
+    lines += ["", "Households with water access:"]
+    for d, share in report["water_share_by_district"].items():
+        lines.append(f"  {d}: {share:.0%}")
+    return "\n".join(lines)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: p1_format
+#| check: true
+if 'format_report' not in globals() or not callable(format_report):
+    feedback = {"correct": False, "message": 'Define format_report(report).'}
+elif not isinstance(format_report(report), str):
+    feedback = {"correct": False, "message": 'format_report should return a string.'}
+elif 'Gulu: 457,900' not in format_report(report):
+    feedback = {"correct": False, "message": "Show incomes with thousands separators, like '  Gulu: 457,900'."}
+elif 'Hoima: 82%' not in format_report(report):
+    feedback = {"correct": False, "message": "Show water access as a whole-number percentage, like '  Hoima: 82%'."}
+elif 'beans' not in format_report(report):
+    feedback = {"correct": False, "message": 'Include the top crop.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. Print it with print(format_report(report)).'}
+feedback
+```
+
+## Put it together
+
+When every step works, one short block runs the whole tool:
+
+```{pyodide}
+import csv, json
+
+def load_rows(path):
+    with open(path) as f:
+        return list(csv.DictReader(f))
+
+def to_number(text):
+    try:
+        return float(text)
+    except ValueError:
+        return None
+
+def avg_income_by_district(rows):
+    totals, counts = {}, {}
+    for row in rows:
+        income = to_number(row["monthly_income_ugx"])
+        if income is None:
+            continue
+        d = row["district"]
+        totals[d] = totals.get(d, 0) + income
+        counts[d] = counts.get(d, 0) + 1
+    return {d: round(totals[d] / counts[d]) for d in sorted(totals)}
+
+def water_share_by_district(rows):
+    yes, total = {}, {}
+    for row in rows:
+        d = row["district"]
+        total[d] = total.get(d, 0) + 1
+        if row["has_water"] == "yes":
+            yes[d] = yes.get(d, 0) + 1
+    return {d: round(yes.get(d, 0) / total[d], 2) for d in sorted(total)}
+
+def top_crop(rows):
+    counts = {}
+    for row in rows:
+        counts[row["main_crop"]] = counts.get(row["main_crop"], 0) + 1
+    return max(counts, key=counts.get)
+
+def build_report(rows):
+    return {
+        "households": len(rows),
+        "avg_income_by_district": avg_income_by_district(rows),
+        "water_share_by_district": water_share_by_district(rows),
+        "top_crop": top_crop(rows),
+    }
+
+def format_report(report):
+    lines = [
+        f"Households surveyed: {report['households']}",
+        f"Most common crop: {report['top_crop']}",
+        "",
+        "Average monthly income (UGX):",
+    ]
+    for d, value in report["avg_income_by_district"].items():
+        lines.append(f"  {d}: {value:,}")
+    lines += ["", "Households with water access:"]
+    for d, share in report["water_share_by_district"].items():
+        lines.append(f"  {d}: {share:.0%}")
+    return "\n".join(lines)
+
+rows = load_rows("data/household-survey.csv")
+report = build_report(rows)
+with open("report.json", "w") as f:
+    json.dump(report, f, indent=2)
+print(format_report(report))
+```
+
+## Stretch: your turn
+
+No checker here. Extend the tool in any of these ways:
+
+1. Add `avg_household_size_by_district(rows)` and show it in the report.
+2. Add **income per person** (income divided by household size) and report the district with the highest median.
+3. Make `build_report` take a `min_income` argument and ignore households below it.
+4. Detect bad rows (a negative size, an unknown district) and list them in a `"problems"` section of the report instead of crashing.
+
+```{pyodide}
+# Your code here
+
+```
+
+## Reflect
+
+- Which function was hardest to get right? What did you check to be sure it was correct?
+- You wrote about 50 lines of code for three simple questions. What would you want a library to do for you? That is the job pandas does, starting on Day 8.
+- The averages ignore the 3 households with no income. Could that change the story? A good report says what was left out.
+
+## Common mistakes in projects
+
+- **Writing everything at once.** Write one function, run it, then move on.
+- **Not checking against the data.** Print a few values and compare them by eye with the file.
+- **Hiding missing data.** If you skip rows, say how many in your report.
+- **Functions that print instead of return.** A returned value can be tested and reused.
+
+## Summary
+
+- You turned a vague question into small functions, each with one job and one test.
+- You used every idea from Days 1 to 5: types, loops, dictionaries, functions, files, errors and JSON.
+- Core Python is enough to answer real questions, and it shows exactly what pandas will do for you.
+
+**Next level:** Day 7 starts data wrangling with NumPy, then pandas.
+
+## Further reading
+
+- [How to Think Like a Computer Scientist](https://runestone.academy/ns/books/published/thinkcspy/index.html), a free book on breaking problems into steps.
+- [The Zen of Python](https://peps.python.org/pep-0020/): type `import this` in any code block.

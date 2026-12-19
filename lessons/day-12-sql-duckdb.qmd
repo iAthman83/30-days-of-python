@@ -1,0 +1,655 @@
+---
+title: "Day 12: SQL with DuckDB"
+subtitle: "Ask questions of your tables in SQL, the language of almost every database"
+engine: markdown
+pyodide:
+  packages:
+    - pandas
+    - duckdb
+  resources:
+    - ../data/penguins.csv
+    - ../data/household-survey.csv
+    - ../data/district-info.csv
+---
+
+::: {.lesson-meta}
+**Level:** Data wrangling · **Time:** about 3 hours · **Needs:** [Day 11](day-11-combine-and-reshape.qmd) · **Packages:** pandas, duckdb · **Data:** `data/penguins.csv`, `data/household-survey.csv`, `data/district-info.csv`
+:::
+
+## Objectives
+
+By the end of today you will be able to:
+
+1. Explain what SQL is and why data teams use it.
+2. Run SQL on pandas DataFrames with DuckDB.
+3. Write `SELECT`, `WHERE`, `ORDER BY`, `GROUP BY`, `HAVING` and `JOIN` queries.
+4. Use `CASE WHEN`, common table expressions (CTEs) and window functions.
+5. Choose between SQL and pandas for a task.
+
+## Why SQL?
+
+**SQL** (Structured Query Language) is how most organisations store and ask questions of their data. Customer records, health information systems, survey platforms and data warehouses almost all sit in databases that speak SQL. It shows up in a large share of data job posts, often next to Python. If you can write SQL you can get your own data instead of waiting for someone to send you a file.
+
+You do not need a database server to learn it. **DuckDB** is a database that runs inside Python, and it can run SQL directly on a pandas DataFrame. Everything below runs in your browser.
+
+```{pyodide}
+import duckdb
+import pandas as pd
+
+penguins = pd.read_csv("data/penguins.csv")
+hh = pd.read_csv("data/household-survey.csv")
+districts = pd.read_csv("data/district-info.csv")
+```
+
+## Your first query
+
+`duckdb.sql(query)` runs SQL. It finds your DataFrames **by name** (here `penguins`), and `.df()` turns the answer into a pandas DataFrame:
+
+```{pyodide}
+duckdb.sql("""
+    SELECT species, island, body_mass_g
+    FROM penguins
+    LIMIT 5
+""").df()
+```
+
+A query reads like English: *select these columns from this table*. SQL keywords are usually written in capitals, and a query can span many lines.
+
+## The parts of a query
+
+| Clause | Job | pandas equivalent |
+|---|---|---|
+| `SELECT` | choose and calculate columns | `df[["a", "b"]]`, `assign` |
+| `FROM` | the table | the DataFrame |
+| `WHERE` | keep rows that match | `df[condition]` |
+| `GROUP BY` | split into groups | `groupby` |
+| `HAVING` | keep groups that match | filter after `agg` |
+| `ORDER BY` | sort | `sort_values` |
+| `LIMIT` | first n rows | `head` |
+
+You write them in that order, but SQL **runs** them in a different order: `FROM`, `WHERE`, `GROUP BY`, `HAVING`, `SELECT`, `ORDER BY`, `LIMIT`. That is why you cannot use a `SELECT` alias inside `WHERE`.
+
+## Filtering and sorting
+
+```{pyodide}
+duckdb.sql("""
+    SELECT species, sex, body_mass_g
+    FROM penguins
+    WHERE species = 'Gentoo'
+      AND body_mass_g > 5500
+      AND sex = 'female'
+    ORDER BY body_mass_g DESC
+""").df()
+```
+
+Text values use **single quotes**. Useful conditions: `IN ('a', 'b')`, `BETWEEN 3500 AND 4000`, `LIKE 'Ade%'` (starts with), `IS NULL` and `IS NOT NULL`. Missing values are `NULL`, and `= NULL` never works: write `IS NULL`.
+
+```{pyodide}
+duckdb.sql("""
+    SELECT COUNT(*) AS missing_sex
+    FROM penguins
+    WHERE sex IS NULL
+""").df()
+```
+
+## Calculating columns
+
+Put calculations in `SELECT` and name them with `AS`. `CASE WHEN` is SQL's `if / else`:
+
+```{pyodide}
+duckdb.sql("""
+    SELECT
+        species,
+        body_mass_g / 1000.0 AS mass_kg,
+        CASE
+            WHEN body_mass_g < 3500 THEN 'light'
+            WHEN body_mass_g < 4500 THEN 'medium'
+            WHEN body_mass_g >= 4500 THEN 'heavy'
+        END AS mass_class
+    FROM penguins
+    WHERE body_mass_g IS NOT NULL
+    LIMIT 5
+""").df()
+```
+
+## Aggregating with `GROUP BY`
+
+Aggregate functions: `COUNT`, `SUM`, `AVG`, `MIN`, `MAX`. With `GROUP BY` you get one row per group. Every column in `SELECT` must be either grouped or aggregated.
+
+```{pyodide}
+duckdb.sql("""
+    SELECT
+        species,
+        COUNT(*) AS n,
+        ROUND(AVG(body_mass_g), 1) AS mean_mass,
+        MAX(flipper_length_mm) AS max_flipper
+    FROM penguins
+    GROUP BY species
+    ORDER BY mean_mass DESC
+""").df()
+```
+
+`WHERE` filters **rows before** grouping. `HAVING` filters **groups after** aggregating:
+
+```{pyodide}
+duckdb.sql("""
+    SELECT island, species, COUNT(*) AS n
+    FROM penguins
+    GROUP BY island, species
+    HAVING COUNT(*) > 50
+    ORDER BY n DESC
+""").df()
+```
+
+::: {.callout-note}
+## COUNT(*) or COUNT(column)?
+`COUNT(*)` counts rows. `COUNT(column)` counts only rows where that column is **not** `NULL`, just like pandas `count` and `size`.
+:::
+
+## Joins
+
+You joined tables with `merge` on Day 11. SQL has the same joins, and the logic is identical:
+
+```{pyodide}
+duckdb.sql("""
+    SELECT h.district, d.region, COUNT(*) AS households
+    FROM hh AS h
+    LEFT JOIN districts AS d
+        ON h.district = d.district
+    GROUP BY h.district, d.region
+    ORDER BY households DESC
+""").df()
+```
+
+`AS h` and `AS d` give each table a short alias, so you can say which table a column comes from. The `LEFT JOIN` keeps every household, and the Hoima row has a `NULL` region.
+
+## CTEs: build a query in steps
+
+A **common table expression** (`WITH name AS (...)`) names an intermediate result. It makes long queries read from top to bottom, like a pandas chain:
+
+```{pyodide}
+duckdb.sql("""
+    WITH by_species AS (
+        SELECT species, AVG(body_mass_g) AS mean_mass
+        FROM penguins
+        GROUP BY species
+    )
+    SELECT species, ROUND(mean_mass) AS mean_mass
+    FROM by_species
+    WHERE mean_mass > 4000
+""").df()
+```
+
+## Window functions
+
+A **window function** calculates over a set of related rows **without collapsing them**, so you keep every row. Think of `groupby().transform()` from Day 10. The `OVER` clause says how to partition and order the rows:
+
+```{pyodide}
+duckdb.sql("""
+    SELECT
+        species,
+        body_mass_g,
+        ROUND(AVG(body_mass_g) OVER (PARTITION BY species), 0) AS species_mean,
+        RANK() OVER (PARTITION BY species ORDER BY body_mass_g DESC) AS rank_in_species
+    FROM penguins
+    WHERE body_mass_g IS NOT NULL
+    ORDER BY species, rank_in_species
+    LIMIT 6
+""").df()
+```
+
+Common patterns:
+
+- `ROW_NUMBER() OVER (PARTITION BY g ORDER BY x DESC)`: number the rows inside each group. Filter on it to get "the top one per group".
+- `SUM(x) OVER (ORDER BY date)`: a running total.
+- `LAG(x) OVER (ORDER BY date)`: the previous row's value.
+
+You cannot put a window function in `WHERE`, so wrap it in a CTE and filter in the next step:
+
+```{pyodide}
+duckdb.sql("""
+    WITH ranked AS (
+        SELECT species, island, body_mass_g,
+               ROW_NUMBER() OVER (PARTITION BY species ORDER BY body_mass_g DESC) AS rn
+        FROM penguins
+        WHERE body_mass_g IS NOT NULL
+    )
+    SELECT species, island, body_mass_g
+    FROM ranked
+    WHERE rn = 1
+""").df()
+```
+
+## SQL or pandas?
+
+Neither is "better". Use each where it is strongest:
+
+- **SQL** when the data lives in a database or a very large file, when you are joining and aggregating, or when others on your team will read the query.
+- **pandas** when you are cleaning text and dates, reshaping, plotting or feeding a model.
+- **Both together:** pull and aggregate with SQL, then work on the result in pandas, as above.
+
+DuckDB can also read a CSV or Parquet file directly with `SELECT * FROM 'data.csv'`, so you can query a file without loading it first on your own computer.
+
+## Exercises
+
+Write the SQL query as a string in `duckdb.sql(...)`, call `.df()`, and save the result as the variable named in each task. The tables `penguins`, `hh` and `districts` are loaded for you.
+
+### Exercise 1: Filter and sort
+
+Select `species`, `island` and `body_mass_g` for penguins on **Dream** island with a body mass **above 4,000 g**, heaviest first. Save the result as `dream_heavy`.
+
+```{pyodide}
+#| exercise: ex12_where
+#| setup: true
+import duckdb
+import pandas as pd
+penguins = pd.read_csv("data/penguins.csv")
+hh = pd.read_csv("data/household-survey.csv")
+districts = pd.read_csv("data/district-info.csv")
+```
+
+```{pyodide}
+#| exercise: ex12_where
+dream_heavy = duckdb.sql("""
+    SELECT species, island, body_mass_g
+    FROM penguins
+    WHERE island = ______ AND body_mass_g ______ 4000
+    ORDER BY ______ DESC
+""").df()
+dream_heavy
+```
+
+::: {.hint exercise="ex12_where"}
+::: {.callout-note collapse="false"}
+## Hint
+Text in SQL uses single quotes: `'Dream'`. Compare with `>`. Sort by `body_mass_g`.
+:::
+:::
+
+::: {.solution exercise="ex12_where"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+dream_heavy = duckdb.sql("""
+    SELECT species, island, body_mass_g
+    FROM penguins
+    WHERE island = 'Dream' AND body_mass_g > 4000
+    ORDER BY body_mass_g DESC
+""").df()
+dream_heavy
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex12_where
+#| check: true
+if 'dream_heavy' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as dream_heavy.'}
+elif list(dream_heavy.columns) != ['species', 'island', 'body_mass_g']:
+    feedback = {"correct": False, "message": 'Select exactly species, island and body_mass_g.'}
+elif len(dream_heavy) != int(((penguins['island'] == 'Dream') & (penguins['body_mass_g'] > 4000)).sum()):
+    feedback = {"correct": False, "message": 'The row count is off. Check the island and the mass condition.'}
+elif dream_heavy['body_mass_g'].is_monotonic_decreasing is False:
+    feedback = {"correct": False, "message": 'Sort heaviest first with ORDER BY body_mass_g DESC.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 2: Group and aggregate
+
+For each species, return the number of penguins as `n` and the **average flipper length rounded to 1 decimal place** as `mean_flipper`. Save the result as `by_species`.
+
+```{pyodide}
+#| exercise: ex12_group
+#| setup: true
+import duckdb
+import pandas as pd
+penguins = pd.read_csv("data/penguins.csv")
+hh = pd.read_csv("data/household-survey.csv")
+districts = pd.read_csv("data/district-info.csv")
+```
+
+```{pyodide}
+#| exercise: ex12_group
+by_species = duckdb.sql("""
+    SELECT species,
+           COUNT(*) AS ______,
+           ROUND(______(flipper_length_mm), 1) AS mean_flipper
+    FROM penguins
+    GROUP BY ______
+""").df()
+by_species
+```
+
+::: {.hint exercise="ex12_group"}
+::: {.callout-note collapse="false"}
+## Hint
+The counts column is `n`. Average with `AVG`. Group by `species`.
+:::
+:::
+
+::: {.solution exercise="ex12_group"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+by_species = duckdb.sql("""
+    SELECT species,
+           COUNT(*) AS n,
+           ROUND(AVG(flipper_length_mm), 1) AS mean_flipper
+    FROM penguins
+    GROUP BY species
+""").df()
+by_species
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex12_group
+#| check: true
+if 'by_species' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as by_species.'}
+elif sorted(by_species.columns) != ['mean_flipper', 'n', 'species']:
+    feedback = {"correct": False, "message": 'The columns should be species, n and mean_flipper.'}
+elif by_species.set_index('species')['n'].to_dict() != {'Adelie': 152, 'Chinstrap': 68, 'Gentoo': 124}:
+    feedback = {"correct": False, "message": 'n should be Adelie 152, Chinstrap 68, Gentoo 124.'}
+elif abs(by_species.set_index('species').loc['Gentoo', 'mean_flipper'] - 217.2) > 0.01:
+    feedback = {"correct": False, "message": 'mean_flipper for Gentoo should be 217.2.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 3: Filter groups with HAVING
+
+List the islands that have **more than 100 penguins**. Return the columns `island` and `n`, and save the result as `busy_islands`.
+
+```{pyodide}
+#| exercise: ex12_having
+#| setup: true
+import duckdb
+import pandas as pd
+penguins = pd.read_csv("data/penguins.csv")
+hh = pd.read_csv("data/household-survey.csv")
+districts = pd.read_csv("data/district-info.csv")
+```
+
+```{pyodide}
+#| exercise: ex12_having
+busy_islands = duckdb.sql("""
+    SELECT island, COUNT(*) AS n
+    FROM penguins
+    GROUP BY island
+    ______ COUNT(*) > 100
+""").df()
+busy_islands
+```
+
+::: {.hint exercise="ex12_having"}
+::: {.callout-note collapse="false"}
+## Hint
+Use `HAVING` (not `WHERE`) to filter on an aggregate.
+:::
+:::
+
+::: {.solution exercise="ex12_having"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+busy_islands = duckdb.sql("""
+    SELECT island, COUNT(*) AS n
+    FROM penguins
+    GROUP BY island
+    HAVING COUNT(*) > 100
+""").df()
+busy_islands
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex12_having
+#| check: true
+if 'busy_islands' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as busy_islands.'}
+elif sorted(busy_islands['island'].tolist()) != ['Biscoe', 'Dream']:
+    feedback = {"correct": False, "message": 'Only Biscoe (168) and Dream (124) have more than 100 penguins.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 4: Join two tables
+
+Count households **per region**, including the households whose district is missing from the district table (their region is `NULL`). Return `region` and `n`, and save the result as `by_region`.
+
+```{pyodide}
+#| exercise: ex12_join
+#| setup: true
+import duckdb
+import pandas as pd
+penguins = pd.read_csv("data/penguins.csv")
+hh = pd.read_csv("data/household-survey.csv")
+districts = pd.read_csv("data/district-info.csv")
+```
+
+```{pyodide}
+#| exercise: ex12_join
+by_region = duckdb.sql("""
+    SELECT d.region, COUNT(*) AS n
+    FROM hh AS h
+    ______ JOIN districts AS d ON h.district = d.district
+    GROUP BY d.region
+""").df()
+by_region
+```
+
+::: {.hint exercise="ex12_join"}
+::: {.callout-note collapse="false"}
+## Hint
+A `LEFT JOIN` keeps every household. Households from Hoima then have a `NULL` region.
+:::
+:::
+
+::: {.solution exercise="ex12_join"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+by_region = duckdb.sql("""
+    SELECT d.region, COUNT(*) AS n
+    FROM hh AS h
+    LEFT JOIN districts AS d ON h.district = d.district
+    GROUP BY d.region
+""").df()
+by_region
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex12_join
+#| check: true
+if 'by_region' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as by_region.'}
+elif int(by_region['n'].sum()) != 40:
+    feedback = {"correct": False, "message": 'All 40 households must be counted. Use LEFT JOIN.'}
+elif by_region[by_region['region'].isna()]['n'].tolist() != [11]:
+    feedback = {"correct": False, "message": '11 households (Hoima) should have a NULL region.'}
+elif by_region.dropna().set_index('region')['n'].to_dict() != {'Northern': 21, 'Eastern': 8}:
+    feedback = {"correct": False, "message": 'Expected Northern 21 and Eastern 8.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 5: CASE WHEN
+
+Label each household as `'large'` (size 6 or more) or `'small'`, and count them. Return the columns `size_group` and `n`, and save the result as `size_groups`.
+
+```{pyodide}
+#| exercise: ex12_case
+#| setup: true
+import duckdb
+import pandas as pd
+penguins = pd.read_csv("data/penguins.csv")
+hh = pd.read_csv("data/household-survey.csv")
+districts = pd.read_csv("data/district-info.csv")
+```
+
+```{pyodide}
+#| exercise: ex12_case
+size_groups = duckdb.sql("""
+    SELECT
+        CASE WHEN household_size >= 6 THEN ______ ELSE ______ END AS size_group,
+        COUNT(*) AS n
+    FROM hh
+    GROUP BY size_group
+""").df()
+size_groups
+```
+
+::: {.hint exercise="ex12_case"}
+::: {.callout-note collapse="false"}
+## Hint
+The two labels are `'large'` and `'small'`. DuckDB lets you group by the alias.
+:::
+:::
+
+::: {.solution exercise="ex12_case"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+size_groups = duckdb.sql("""
+    SELECT
+        CASE WHEN household_size >= 6 THEN 'large' ELSE 'small' END AS size_group,
+        COUNT(*) AS n
+    FROM hh
+    GROUP BY size_group
+""").df()
+size_groups
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex12_case
+#| check: true
+if 'size_groups' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as size_groups.'}
+elif size_groups.set_index('size_group')['n'].to_dict() != {'large': int((hh['household_size'] >= 6).sum()), 'small': int((hh['household_size'] < 6).sum())}:
+    feedback = {"correct": False, "message": 'Count the large (6 or more) and small households.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 6: The heaviest penguin in each species
+
+Use a CTE and `ROW_NUMBER()` to return the **heaviest penguin of each species**. Return `species` and `body_mass_g` (one row per species), and save the result as `heaviest`.
+
+```{pyodide}
+#| exercise: ex12_window
+#| setup: true
+import duckdb
+import pandas as pd
+penguins = pd.read_csv("data/penguins.csv")
+hh = pd.read_csv("data/household-survey.csv")
+districts = pd.read_csv("data/district-info.csv")
+```
+
+```{pyodide}
+#| exercise: ex12_window
+heaviest = duckdb.sql("""
+    WITH ranked AS (
+        SELECT species, body_mass_g,
+               ROW_NUMBER() OVER (PARTITION BY ______ ORDER BY body_mass_g DESC) AS rn
+        FROM penguins
+        WHERE body_mass_g IS NOT NULL
+    )
+    SELECT species, body_mass_g
+    FROM ranked
+    WHERE rn = ______
+""").df()
+heaviest
+```
+
+::: {.hint exercise="ex12_window"}
+::: {.callout-note collapse="false"}
+## Hint
+Partition by `species`, and keep the row where `rn = 1`.
+:::
+:::
+
+::: {.solution exercise="ex12_window"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+heaviest = duckdb.sql("""
+    WITH ranked AS (
+        SELECT species, body_mass_g,
+               ROW_NUMBER() OVER (PARTITION BY species ORDER BY body_mass_g DESC) AS rn
+        FROM penguins
+        WHERE body_mass_g IS NOT NULL
+    )
+    SELECT species, body_mass_g
+    FROM ranked
+    WHERE rn = 1
+""").df()
+heaviest
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex12_window
+#| check: true
+if 'heaviest' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as heaviest.'}
+elif len(heaviest) != 3:
+    feedback = {"correct": False, "message": 'There should be one row per species (3 rows).'}
+elif heaviest.set_index('species')['body_mass_g'].to_dict() != penguins.groupby('species')['body_mass_g'].max().to_dict():
+    feedback = {"correct": False, "message": 'Each species should show its maximum body mass.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+## Your turn
+
+Answer these with SQL, then redo the first in pandas and check that the answers agree:
+
+1. What is the **median** body mass per species? (`MEDIAN(body_mass_g)` works in DuckDB.)
+2. For each household, show its income and the **average income of its district** next to it, using `AVG(...) OVER (PARTITION BY district)`.
+3. Which district has the highest share of households with `has_water = 'yes'`? (`AVG(CASE WHEN has_water = 'yes' THEN 1.0 ELSE 0 END)` gives the share.)
+
+```{pyodide}
+# Your code here
+
+```
+
+## Common mistakes
+
+- **`= NULL` instead of `IS NULL`.** `= NULL` is never true.
+- **Double quotes for text.** `'Gulu'` is a value. `"Gulu"` is read as a column name.
+- **A column that is neither grouped nor aggregated.** In a `GROUP BY` query, every selected column must be in the `GROUP BY` or inside an aggregate.
+- **`WHERE` on an aggregate.** Use `HAVING` for conditions on `COUNT`, `AVG` and so on.
+- **Forgetting `.df()`.** Without it you get a DuckDB result object. Add `.df()` to get a DataFrame.
+- **Integer division.** In some databases `7 / 2` is `3`. Write `7 / 2.0` if you need a decimal.
+- **Row order is not guaranteed** unless you use `ORDER BY`.
+
+## Summary
+
+- SQL asks questions of tables. DuckDB runs SQL on DataFrames with `duckdb.sql(query).df()`.
+- `SELECT ... FROM ... WHERE ... GROUP BY ... HAVING ... ORDER BY ... LIMIT` covers most questions.
+- `CASE WHEN` is `if / else`. `JOIN` matches tables. A CTE (`WITH`) builds a query in steps.
+- Window functions (`OVER (PARTITION BY ... ORDER BY ...)`) calculate over related rows and keep every row.
+- Use SQL where the data lives and pandas for cleaning, reshaping and modelling.
+
+**Tomorrow:** Project 2. You will clean a messy dataset, join it to a second table and check your answers in both pandas and SQL.
+
+## Further reading
+
+- [DuckDB documentation: SQL introduction](https://duckdb.org/docs/sql/introduction) and [Python client](https://duckdb.org/docs/api/python/overview).
+- [SQLBolt](https://sqlbolt.com/), free interactive SQL lessons.

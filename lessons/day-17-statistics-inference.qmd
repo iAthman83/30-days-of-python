@@ -1,0 +1,562 @@
+---
+title: "Day 17: Statistics II, drawing conclusions"
+subtitle: "Use a sample to say something careful about the bigger picture: confidence intervals, tests and bootstrap"
+engine: markdown
+pyodide:
+  packages:
+    - numpy
+    - pandas
+    - scipy
+  resources:
+    - ../data/customer-churn.csv
+    - ../data/sales-daily.csv
+    - ../data/penguins.csv
+---
+
+::: {.lesson-meta}
+**Level:** Analysis and modelling · **Time:** about 3.5 hours · **Needs:** [Day 16](day-16-statistics-describing.qmd) · **Packages:** numpy, pandas, scipy · **Data:** `data/customer-churn.csv`, `data/sales-daily.csv`, `data/penguins.csv`
+:::
+
+## Objectives
+
+By the end of today you will be able to:
+
+1. Explain sampling variation and the standard error.
+2. Build and read a confidence interval, with a formula and by bootstrap.
+3. Run and interpret a t-test, a chi-square test and a correlation test.
+4. Explain what a p-value is and is not, and why effect size matters.
+5. Recognise the traps: multiple tests, small samples and confusing significance with importance.
+
+## From a sample to a claim
+
+You rarely have *everyone*. You have a **sample**: 1,812 customers out of all customers, or 344 penguins from three islands. **Inference** asks how far a number from the sample can be trusted as a statement about the wider **population**.
+
+The key fact is **sampling variation**. Draw another sample and you get a slightly different mean. Watch it happen. Here we treat the 1,812 customers as a small "population" and draw many samples of 100 from it:
+
+```{pyodide}
+import numpy as np
+import pandas as pd
+from scipy import stats
+
+churn = pd.read_csv("data/customer-churn.csv")
+sales = pd.read_csv("data/sales-daily.csv", parse_dates=["date"])
+penguins = pd.read_csv("data/penguins.csv")
+
+rng = np.random.default_rng(42)        # a seeded random generator: the same numbers every run
+means = [churn["tenure_months"].sample(100, random_state=int(s)).mean() for s in rng.integers(0, 10_000, 500)]
+print("population mean:", round(churn["tenure_months"].mean(), 2))
+print("500 sample means range from", round(min(means), 1), "to", round(max(means), 1))
+print("spread (sd) of the sample means:", round(np.std(means), 2))
+```
+
+Each sample gives a different answer, but they cluster around the true mean. The spread of those sample means is the **standard error** (SE). A formula estimates it from one sample:
+
+**SE = sample SD / square root of n**
+
+A bigger sample gives a smaller SE: quadruple the sample and the SE halves.
+
+```{pyodide}
+x = churn["tenure_months"]
+se = x.std() / np.sqrt(len(x))
+print("mean", round(x.mean(), 2), " SE", round(se, 3), " (scipy:", round(stats.sem(x), 3), ")")
+```
+
+## Confidence intervals
+
+A **95% confidence interval** is a range built so that, if you repeated the whole study many times, about 95% of the intervals would contain the true value. For a mean it is roughly `mean ± 2 × SE`. `scipy` uses the exact t distribution:
+
+```{pyodide}
+low, high = stats.t.interval(0.95, df=len(x) - 1, loc=x.mean(), scale=stats.sem(x))
+print(f"Mean tenure: {x.mean():.1f} months, 95% CI {low:.1f} to {high:.1f}")
+```
+
+A fair way to say it: "Average tenure is about 26 months, and the data are consistent with a true value between 25.3 and 26.8." It is **not** "there is a 95% chance the true mean is in this range" (the true mean is a fixed number). It is a statement about the method.
+
+A confidence interval for a **proportion** works the same way. 240 of 1,812 customers churned:
+
+```{pyodide}
+n, k = len(churn), int(churn["churned"].sum())
+phat = k / n
+se_p = np.sqrt(phat * (1 - phat) / n)
+print(f"churn rate {phat:.3f}, 95% CI {phat - 1.96 * se_p:.3f} to {phat + 1.96 * se_p:.3f}")
+```
+
+## The bootstrap: an interval without a formula
+
+Some statistics, like the **median**, have no easy formula for their SE. The **bootstrap** gets one by simulation: resample your own data **with replacement** many times, compute the statistic each time, and look at the middle 95% of the results.
+
+```{pyodide}
+shop = sales.loc[sales["shop"] == "S03", "units_sold"].to_numpy()
+rng = np.random.default_rng(0)
+boot = [np.median(rng.choice(shop, size=len(shop), replace=True)) for _ in range(2000)]
+lo, hi = np.percentile(boot, [2.5, 97.5])
+print(f"median {np.median(shop)}, bootstrap 95% CI {lo} to {hi}")
+```
+
+The bootstrap works for almost any statistic, makes few assumptions, and shows what a confidence interval means. It needs a decent sample to start from.
+
+## Hypothesis tests
+
+A **hypothesis test** asks whether a difference you see could plausibly be chance. The logic:
+
+1. State a **null hypothesis (H0)**: there is no difference.
+2. Calculate how surprising your data would be **if H0 were true**.
+3. That probability is the **p-value**. A small p-value means the data would be unusual under H0.
+4. By convention, p below 0.05 is called "statistically significant".
+
+::: {.callout-warning}
+## What a p-value is not
+A p-value is **not** the probability that H0 is true. It is **not** the size of the effect. It is **not** a measure of importance. p = 0.03 means: *if there were truly no difference, data this extreme would turn up about 3% of the time.* That is all.
+:::
+
+### Two groups: the t-test
+
+Do customers who churn pay more each month than those who stay?
+
+```{pyodide}
+left = churn.loc[churn["churned"] == 1, "monthly_charge"]
+stayed = churn.loc[churn["churned"] == 0, "monthly_charge"]
+print("mean charge: left", round(left.mean(), 1), " stayed", round(stayed.mean(), 1))
+
+res = stats.ttest_ind(left, stayed, equal_var=False)    # Welch's t-test
+print("t =", round(res.statistic, 2), " p =", round(res.pvalue, 5))
+```
+
+`equal_var=False` is **Welch's t-test**, which does not assume the two groups have the same spread. It is the safe default. The result: leavers pay about 4.7 more a month, and p = 0.0002. Data like this would be very unusual if there were no true difference.
+
+### Significance is not importance
+
+With thousands of rows, tiny differences become "significant". Always report the **effect size** next to the p-value. **Cohen's d** is the difference in means in SD units: about 0.2 is small, 0.5 medium and 0.8 large.
+
+```{pyodide}
+def cohens_d(a, b):
+    pooled = np.sqrt(((len(a) - 1) * a.var() + (len(b) - 1) * b.var()) / (len(a) + len(b) - 2))
+    return (a.mean() - b.mean()) / pooled
+
+print("difference:", round(left.mean() - stayed.mean(), 2))
+print("Cohen's d :", round(cohens_d(left, stayed), 2))
+```
+
+d is about 0.26: a **real but small** difference. Monthly charge alone is not a strong reason customers leave.
+
+### A difference that is not there
+
+Adelie and Chinstrap penguins have nearly the same average mass. What does a test say?
+
+```{pyodide}
+g = penguins.dropna(subset=["body_mass_g"])
+adelie = g.loc[g["species"] == "Adelie", "body_mass_g"]
+chin = g.loc[g["species"] == "Chinstrap", "body_mass_g"]
+print(round(adelie.mean()), round(chin.mean()))
+print("p =", round(stats.ttest_ind(adelie, chin, equal_var=False).pvalue, 3))
+```
+
+p = 0.65: there is no evidence of a difference. That is **not** proof that the groups are equal. It means this sample cannot tell them apart.
+
+## Two categories: chi-square
+
+For two categorical variables, count the combinations in a **contingency table** and test whether the groups differ more than chance allows. Is churn linked to contract type?
+
+```{pyodide}
+table = pd.crosstab(churn["contract"], churn["churned"])
+print(table)
+chi2, pval, dof, expected = stats.chi2_contingency(table)
+print(f"chi-square = {chi2:.1f}, df = {dof}, p = {pval:.2g}")
+```
+
+The p-value is tiny: churn rates differ by contract far more than chance explains. The test says **that** the groups differ, not **how**. For that, look back at the rates: 21% month-to-month against 0.6% on two-year contracts.
+
+## Two numbers: correlation test
+
+`pearsonr` returns the correlation and its p-value:
+
+```{pyodide}
+r, pval = stats.pearsonr(churn["support_calls"], churn["churned"])
+print(f"r = {r:.2f}, p = {pval:.2g}")
+```
+
+More support calls go with more churn (r = 0.23). It is clearly not zero, but r² is only 0.055: support calls explain about 5% of the variation in who churns.
+
+## Traps to avoid
+
+- **Many tests, one "hit".** At p < 0.05, one test in 20 is "significant" by luck alone. Run 20 tests and expect one false alarm. Decide your questions **before** looking, or use a stricter threshold (Bonferroni: divide 0.05 by the number of tests).
+- **Small samples.** A big real effect can fail to show up. "Not significant" often means "not enough data".
+- **Significance without importance.** Report effect sizes and intervals, not only p-values.
+- **Causation.** A test of observed data cannot tell you why. Only a well-designed experiment can.
+- **Stopping early.** Checking the p-value as data arrives and stopping when it dips below 0.05 inflates false positives.
+
+## Exercises
+
+`np`, `pd`, `stats` and the three tables are ready in each exercise.
+
+### Exercise 1: Standard error
+
+Calculate the standard error of the mean of `usage_gb` (ignore the missing values). Save it as `se`.
+
+```{pyodide}
+#| exercise: ex17_se
+#| setup: true
+import numpy as np
+import pandas as pd
+from scipy import stats
+churn = pd.read_csv("data/customer-churn.csv")
+sales = pd.read_csv("data/sales-daily.csv", parse_dates=["date"])
+penguins = pd.read_csv("data/penguins.csv")
+```
+
+```{pyodide}
+#| exercise: ex17_se
+u = churn["usage_gb"].dropna()
+se = u.______() / np.sqrt(______)
+print(round(se, 3))
+```
+
+::: {.hint exercise="ex17_se"}
+::: {.callout-note collapse="false"}
+## Hint
+SE is the SD divided by the square root of the sample size: `u.std()` and `len(u)`.
+:::
+:::
+
+::: {.solution exercise="ex17_se"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+u = churn["usage_gb"].dropna()
+se = u.std() / np.sqrt(len(u))
+print(round(se, 3))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex17_se
+#| check: true
+if 'se' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as se.'}
+elif abs(se - churn['usage_gb'].dropna().std() / np.sqrt(churn['usage_gb'].notna().sum())) > 1e-9:
+    feedback = {"correct": False, "message": 'se should be std / sqrt(n), where n counts only the non-missing values.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 2: A confidence interval
+
+Calculate the 95% confidence interval for the mean `monthly_charge`. Save the two ends as `low` and `high`.
+
+```{pyodide}
+#| exercise: ex17_ci
+#| setup: true
+import numpy as np
+import pandas as pd
+from scipy import stats
+churn = pd.read_csv("data/customer-churn.csv")
+sales = pd.read_csv("data/sales-daily.csv", parse_dates=["date"])
+penguins = pd.read_csv("data/penguins.csv")
+```
+
+```{pyodide}
+#| exercise: ex17_ci
+x = churn["monthly_charge"]
+low, high = stats.t.interval(______, df=len(x) - 1, loc=x.mean(), scale=stats.sem(x))
+print(round(low, 2), round(high, 2))
+```
+
+::: {.hint exercise="ex17_ci"}
+::: {.callout-note collapse="false"}
+## Hint
+A 95% interval uses the confidence level `0.95`.
+:::
+:::
+
+::: {.solution exercise="ex17_ci"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+x = churn["monthly_charge"]
+low, high = stats.t.interval(0.95, df=len(x) - 1, loc=x.mean(), scale=stats.sem(x))
+print(round(low, 2), round(high, 2))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex17_ci
+#| check: true
+if 'low' not in globals() or 'high' not in globals():
+    feedback = {"correct": False, "message": 'Save low and high.'}
+elif not (low < churn['monthly_charge'].mean() < high):
+    feedback = {"correct": False, "message": 'The mean should be inside the interval.'}
+elif abs((high - low) - 2 * 1.96 * churn['monthly_charge'].std() / (len(churn) ** 0.5)) > 0.01:
+    feedback = {"correct": False, "message": 'The interval width does not look like a 95% interval. Use 0.95.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 3: A t-test
+
+Do **male** and **female** penguins differ in body mass? Run Welch's t-test on `body_mass_g` for the two sexes (ignore missing values). Save the result as `res`.
+
+```{pyodide}
+#| exercise: ex17_t
+#| setup: true
+import numpy as np
+import pandas as pd
+from scipy import stats
+churn = pd.read_csv("data/customer-churn.csv")
+sales = pd.read_csv("data/sales-daily.csv", parse_dates=["date"])
+penguins = pd.read_csv("data/penguins.csv")
+```
+
+```{pyodide}
+#| exercise: ex17_t
+g = penguins.dropna(subset=["body_mass_g", "sex"])
+male = g.loc[g["sex"] == "male", "body_mass_g"]
+female = g.loc[g["sex"] == "female", "body_mass_g"]
+res = stats.ttest_ind(male, female, equal_var=______)
+print(res.pvalue)
+```
+
+::: {.hint exercise="ex17_t"}
+::: {.callout-note collapse="false"}
+## Hint
+Welch's test does not assume equal spread: `equal_var=False`.
+:::
+:::
+
+::: {.solution exercise="ex17_t"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+g = penguins.dropna(subset=["body_mass_g", "sex"])
+male = g.loc[g["sex"] == "male", "body_mass_g"]
+female = g.loc[g["sex"] == "female", "body_mass_g"]
+res = stats.ttest_ind(male, female, equal_var=False)
+print(res.pvalue)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex17_t
+#| check: true
+if 'res' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as res.'}
+elif res.pvalue > 0.001:
+    feedback = {"correct": False, "message": 'The p-value should be very small: males are clearly heavier.'}
+elif res.statistic <= 0:
+    feedback = {"correct": False, "message": 'Male is the first group, so the t statistic should be positive.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. Males are heavier, p is tiny.'}
+feedback
+```
+
+### Exercise 4: A chi-square test
+
+Is `region` linked to `churned`? Build the contingency table with `pd.crosstab`, run `stats.chi2_contingency`, and save the p-value as `pval`.
+
+```{pyodide}
+#| exercise: ex17_chi
+#| setup: true
+import numpy as np
+import pandas as pd
+from scipy import stats
+churn = pd.read_csv("data/customer-churn.csv")
+sales = pd.read_csv("data/sales-daily.csv", parse_dates=["date"])
+penguins = pd.read_csv("data/penguins.csv")
+```
+
+```{pyodide}
+#| exercise: ex17_chi
+table = pd.crosstab(churn[______], churn[______])
+chi2, pval, dof, expected = stats.chi2_contingency(table)
+print(round(pval, 3))
+```
+
+::: {.hint exercise="ex17_chi"}
+::: {.callout-note collapse="false"}
+## Hint
+The two columns are `"region"` and `"churned"`.
+:::
+:::
+
+::: {.solution exercise="ex17_chi"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+table = pd.crosstab(churn["region"], churn["churned"])
+chi2, pval, dof, expected = stats.chi2_contingency(table)
+print(round(pval, 3))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex17_chi
+#| check: true
+if 'pval' not in globals() or 'dof' not in globals():
+    feedback = {"correct": False, "message": 'Save pval (and unpack dof).'}
+elif dof != 3:
+    feedback = {"correct": False, "message": 'region has 4 values and churned has 2, so dof should be 3.'}
+elif abs(pval - stats.chi2_contingency(pd.crosstab(churn['region'], churn['churned']))[1]) > 1e-9:
+    feedback = {"correct": False, "message": 'pval does not match.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. The region differences are modest (see p), unlike contract type.'}
+feedback
+```
+
+### Exercise 5: A bootstrap interval
+
+Bootstrap a 95% confidence interval for the **mean** `units_sold` of shop `S05`. Use the seeded generator `rng`, 2,000 resamples, and save the ends as `lo` and `hi`.
+
+```{pyodide}
+#| exercise: ex17_boot
+#| setup: true
+import numpy as np
+import pandas as pd
+from scipy import stats
+churn = pd.read_csv("data/customer-churn.csv")
+sales = pd.read_csv("data/sales-daily.csv", parse_dates=["date"])
+penguins = pd.read_csv("data/penguins.csv")
+```
+
+```{pyodide}
+#| exercise: ex17_boot
+shop = sales.loc[sales["shop"] == "S05", "units_sold"].to_numpy()
+rng = np.random.default_rng(1)
+boot = [rng.choice(shop, size=len(shop), replace=______).mean() for _ in range(2000)]
+lo, hi = np.percentile(boot, [______, ______])
+print(round(lo, 1), round(hi, 1))
+```
+
+::: {.hint exercise="ex17_boot"}
+::: {.callout-note collapse="false"}
+## Hint
+Resample **with** replacement (`True`). The 95% interval is the 2.5th and 97.5th percentiles.
+:::
+:::
+
+::: {.solution exercise="ex17_boot"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+shop = sales.loc[sales["shop"] == "S05", "units_sold"].to_numpy()
+rng = np.random.default_rng(1)
+boot = [rng.choice(shop, size=len(shop), replace=True).mean() for _ in range(2000)]
+lo, hi = np.percentile(boot, [2.5, 97.5])
+print(round(lo, 1), round(hi, 1))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex17_boot
+#| check: true
+if 'lo' not in globals() or 'hi' not in globals():
+    feedback = {"correct": False, "message": 'Save lo and hi.'}
+elif not (lo < sales.loc[sales['shop'] == 'S05', 'units_sold'].mean() < hi):
+    feedback = {"correct": False, "message": 'The sample mean should lie inside the interval.'}
+elif (hi - lo) > 15 or (hi - lo) < 0.5:
+    feedback = {"correct": False, "message": 'The interval width looks wrong. Use the 2.5 and 97.5 percentiles.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 6: Read a result
+
+Compare mean `body_mass_g` of **Adelie** and **Gentoo** penguins with Welch's t-test (ignore missing values). Save the p-value as `pval`, and set `significant` to `True` if `pval < 0.05`, otherwise `False`.
+
+```{pyodide}
+#| exercise: ex17_interpret
+#| setup: true
+import numpy as np
+import pandas as pd
+from scipy import stats
+churn = pd.read_csv("data/customer-churn.csv")
+sales = pd.read_csv("data/sales-daily.csv", parse_dates=["date"])
+penguins = pd.read_csv("data/penguins.csv")
+```
+
+```{pyodide}
+#| exercise: ex17_interpret
+g = penguins.dropna(subset=["body_mass_g"])
+a = g.loc[g["species"] == "Adelie", "body_mass_g"]
+b = g.loc[g["species"] == "Gentoo", "body_mass_g"]
+pval = stats.ttest_ind(a, b, equal_var=False).______
+significant = pval ______ 0.05
+print(pval, significant)
+```
+
+::: {.hint exercise="ex17_interpret"}
+::: {.callout-note collapse="false"}
+## Hint
+The attribute is `.pvalue`. Compare with `<`.
+:::
+:::
+
+::: {.solution exercise="ex17_interpret"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+g = penguins.dropna(subset=["body_mass_g"])
+a = g.loc[g["species"] == "Adelie", "body_mass_g"]
+b = g.loc[g["species"] == "Gentoo", "body_mass_g"]
+pval = stats.ttest_ind(a, b, equal_var=False).pvalue
+significant = pval < 0.05
+print(pval, significant)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex17_interpret
+#| check: true
+if 'pval' not in globals() or 'significant' not in globals():
+    feedback = {"correct": False, "message": 'Save pval and significant.'}
+elif pval > 1e-10:
+    feedback = {"correct": False, "message": 'The p-value for Adelie against Gentoo should be extremely small.'}
+elif bool(significant) is not True:
+    feedback = {"correct": False, "message": 'With such a small p-value, significant should be True.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. This difference is large, as well as significant.'}
+feedback
+```
+
+## Your turn
+
+1. Compare monthly charge between customers who **have** a missing `usage_gb` and those who do not. Is there a difference? What would a difference suggest about *why* usage is missing?
+2. In shop `S03`, did **promotion days** have different sales from other days? Run a t-test and report the effect size. Then ask: promotion days might fall at weekends or in busy months. What could make the comparison unfair?
+3. Run the t-test on a random shuffle of the `churned` labels (`churn["churned"].sample(frac=1, random_state=0).to_numpy()`). Does it find a "difference"? How often would you expect it to, at p < 0.05?
+
+```{pyodide}
+# Your code here
+
+```
+
+## Common mistakes
+
+- **Reading p as the chance the null is true.** It is not.
+- **"Not significant" means "no difference".** It means "no evidence of a difference in this sample".
+- **Using a t-test on very skewed or tiny samples** without checking. The bootstrap or a rank test (`stats.mannwhitneyu`) is safer.
+- **Running many tests and reporting the hits.** Count how many you ran.
+- **Reporting p without effect size or interval.** A reader needs to know how big the difference is.
+- **Forgetting the seed.** Use `np.random.default_rng(seed)` so a simulation gives the same answer on every run.
+
+## Summary
+
+- Samples vary. The standard error (`SD / sqrt(n)`) measures how much a mean varies from sample to sample.
+- A confidence interval gives a plausible range. Build it with `stats.t.interval`, or with the bootstrap for any statistic.
+- t-tests compare two means (Welch's by default). Chi-square tests link two categories. `pearsonr` tests a correlation.
+- A p-value is the chance of data this extreme if the null were true. Always add an effect size.
+- Beware many tests, small samples and the jump from significance to cause.
+
+**Tomorrow:** Day 18 fits a regression, which models an outcome from several variables at once.
+
+## Further reading
+
+- [Think Stats, chapters on estimation and hypothesis testing](https://greenteapress.com/wp/think-stats-2e/).
+- [Seeing Theory](https://seeing-theory.brown.edu/), interactive visual introduction to probability and statistics.
+- [SciPy: statistics (`scipy.stats`)](https://docs.scipy.org/doc/scipy/reference/stats.html).

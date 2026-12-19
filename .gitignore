@@ -1,0 +1,22 @@
+# Quarto
+/.quarto/
+/_site/
+/_freeze/
+*_files/
+*.html
+!_extensions/**/*.html
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
+
+**/*.quarto_ipynb
+
+# Claude Code (local only)
+.claude/

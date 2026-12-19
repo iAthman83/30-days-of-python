@@ -1,0 +1,668 @@
+---
+title: "Day 21: Machine learning III, models and tuning"
+subtitle: "Compare trees, forests and logistic regression fairly, tune them, and choose a decision threshold"
+engine: markdown
+pyodide:
+  packages:
+    - numpy
+    - pandas
+    - scikit-learn
+  resources:
+    - ../data/customer-churn.csv
+---
+
+::: {.lesson-meta}
+**Level:** Analysis and modelling · **Time:** about 3.5 hours · **Needs:** [Day 20](day-20-ml-pipelines.qmd) · **Packages:** numpy, pandas, scikit-learn · **Data:** `data/customer-churn.csv`
+:::
+
+## Objectives
+
+By the end of today you will be able to:
+
+1. Explain how decision trees, random forests and logistic regression differ.
+2. Compare several models fairly with cross-validation.
+3. Tune settings (hyperparameters) with `GridSearchCV`.
+4. Read feature importances, and know their limits.
+5. Choose a decision threshold from the cost of mistakes, and report a final test score once.
+
+## Which model?
+
+You now have the whole workflow: split, prepare, fit, evaluate. Today you ask the question every beginner asks first: *which algorithm is best?* The honest answer is *it depends, and you find out by testing them fairly.* On the churn data you will see that a fancier model does not always win.
+
+```{pyodide}
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold, GridSearchCV
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.dummy import DummyClassifier
+from sklearn.metrics import roc_auc_score
+
+churn = pd.read_csv("data/customer-churn.csv").drop_duplicates().reset_index(drop=True)
+num = ["tenure_months", "monthly_charge", "support_calls", "usage_gb"]
+cat = ["region", "contract", "payment_method"]
+X = churn[num + cat]
+y = churn["churned"]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42, stratify=y)
+
+pre = ColumnTransformer([
+    ("num", make_pipeline(SimpleImputer(strategy="median"), StandardScaler()), num),
+    ("cat", make_pipeline(SimpleImputer(strategy="constant", fill_value="missing"),
+                          OneHotEncoder(handle_unknown="ignore")), cat),
+])
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)
+```
+
+That is yesterday's setup, ready to reuse.
+
+## Three families of model
+
+**Logistic regression** adds up weighted features and squashes the total into a probability. It is simple, fast and easy to explain, and it can only draw straight boundaries.
+
+**A decision tree** asks a chain of yes/no questions: *contract month-to-month? yes. Support calls above 2? yes. Then churn is likely.* Easy to read and it handles curves and interactions. A deep tree **overfits** badly (Day 19).
+
+**A random forest** grows many trees, each on a random sample of rows and columns, and averages their votes. Averaging cancels the individual trees' noise, so a forest is usually far more stable than one tree. Gradient boosting (`HistGradientBoostingClassifier`) builds trees one after another, each fixing the last one's mistakes, and often wins on large tables.
+
+## A fair comparison
+
+Fair means: the same split, the same preparation, the same metric, and **cross-validation on the training data**. A small helper keeps it tidy:
+
+```{pyodide}
+def cv_auc(model):
+    pipe = Pipeline([("prep", pre), ("model", model)])
+    return cross_val_score(pipe, X_train, y_train, cv=cv, scoring="roc_auc").mean()
+
+candidates = {
+    "baseline (always the average)": DummyClassifier(strategy="prior"),
+    "logistic regression": LogisticRegression(max_iter=1000),
+    "decision tree (depth 3)": DecisionTreeClassifier(max_depth=3, random_state=0),
+    "random forest": RandomForestClassifier(n_estimators=50, max_depth=4, min_samples_leaf=10, random_state=0),
+}
+results = pd.Series({name: cv_auc(m) for name, m in candidates.items()})
+results.sort_values(ascending=False).round(3)
+```
+
+The results are more interesting than a leaderboard:
+
+- The baseline scores 0.50, a coin toss. Everything else is measured against it.
+- A single shallow tree (0.73) is **worse** than logistic regression (0.77).
+- The forest (0.78) is only a hair better than logistic regression, which is within the noise of cross-validation.
+
+The signal in this dataset is mostly simple: contract type, support calls and tenure. A complex model has little extra to find. When a simple model matches a complex one, **choose the simple one**: it is faster, easier to explain and easier to maintain. Take the complex model only when it earns its keep.
+
+## Tuning: hyperparameters
+
+Models have **settings that you choose** before training, such as a tree's `max_depth` or a forest's `min_samples_leaf`. These are **hyperparameters**. (The values the model learns from data are *parameters*.) Too much flexibility overfits, and too little underfits, so the best setting sits in the middle.
+
+`GridSearchCV` tries every combination in a grid, cross-validates each, and keeps the best:
+
+```{pyodide}
+search = GridSearchCV(
+    Pipeline([("prep", pre), ("model", RandomForestClassifier(n_estimators=50, random_state=0))]),
+    param_grid={
+        "model__max_depth": [2, 4, 8],
+        "model__min_samples_leaf": [1, 10],
+    },
+    cv=cv,
+    scoring="roc_auc",
+)
+search.fit(X_train, y_train)
+print("best settings:", search.best_params_)
+print("best cross-validated AUC:", round(search.best_score_, 3))
+```
+
+Parameter names inside a pipeline are `step__parameter`, here `model__max_depth`. The grid has 3 × 2 = 6 combinations, each cross-validated 5 times, which is 30 fits. Grids grow fast, so start small.
+
+See the whole grid, to learn how sensitive the model is:
+
+```{pyodide}
+grid = pd.DataFrame(search.cv_results_)[["param_model__max_depth", "param_model__min_samples_leaf", "mean_test_score"]]
+grid.round(3)
+```
+
+All six combinations land between about 0.75 and 0.78. Tuning here adds little, which is common. **Expect tuning to add a point or two, while better features and better data add far more.**
+
+## What drives the predictions? Feature importance
+
+A forest reports how much each feature helped it split the data:
+
+```{pyodide}
+best = search.best_estimator_
+names = best.named_steps["prep"].get_feature_names_out()
+imp = pd.Series(best.named_steps["model"].feature_importances_, index=names)
+imp.sort_values(ascending=False).head(5).round(3)
+```
+
+Month-to-month contracts, support calls, monthly charge and tenure matter most, which agrees with the logistic regression coefficients from yesterday and the statistics from Days 16 to 18. When different methods tell the same story, you can trust it more.
+
+::: {.callout-warning}
+## Importance is not cause
+A feature can be important without causing churn (support calls may be a **symptom** of an unhappy customer). Importance also splits between related features, and it says nothing about the direction of the effect.
+:::
+
+## The threshold: turning a probability into a decision
+
+Models give a **probability** of churn. To act, you need a decision rule: call everyone with risk above some **threshold**. The default 0.5 is arbitrary. With a 13% base rate almost nobody reaches 0.5, so look at what other thresholds give:
+
+```{pyodide}
+lp = Pipeline([("prep", pre), ("model", LogisticRegression(max_iter=1000))]).fit(X_train, y_train)
+risk = lp.predict_proba(X_test)[:, 1]
+actual = y_test.to_numpy()
+
+rows = []
+for t in [0.1, 0.2, 0.3, 0.5]:
+    flagged = risk >= t
+    rows.append({"threshold": t, "flagged": int(flagged.sum()),
+                 "churners caught": int((flagged & (actual == 1)).sum()),
+                 "of": int(actual.sum())})
+pd.DataFrame(rows)
+```
+
+A lower threshold catches more churners and flags more customers who would have stayed. At 0.2 the model flags 114 customers and catches 33 of the 60 churners. At 0.3 it flags only 48 and catches 21. **The right threshold depends on money**, not on statistics:
+
+- If a retention offer costs 5 and a lost customer costs 200, call generously.
+- If the call centre can only phone 50 people a week, the capacity sets the threshold.
+
+State the trade-off, and let the people who own the cost decide.
+
+## The final exam: use the test set once
+
+You have compared models and tuned them on training data only. Now, once, report the test score of your chosen model:
+
+```{pyodide}
+print("tuned random forest, test AUC:", round(roc_auc_score(y_test, search.predict_proba(X_test)[:, 1]), 3))
+print("logistic regression, test AUC:", round(roc_auc_score(y_test, risk), 3))
+```
+
+Both land at 0.78. If a model gets a worse score on the test set than in cross-validation, that is normal and honest. If you were tempted to go back and change things after seeing it, you would be tuning on the test set, and the number would stop being trustworthy.
+
+## Choosing: a decision guide
+
+| Situation | Reasonable first choice |
+|---|---|
+| You need to explain the model to others | Logistic regression or a shallow tree |
+| A table with mixed features and interactions | Random forest |
+| A large table, accuracy matters most | Gradient boosting (`HistGradientBoostingClassifier`) |
+| Very few rows | Simple model, and be cautious |
+| Images, audio, long text | Deep learning (beyond this course) |
+
+Always start with a baseline and logistic regression. Move to something more complex only when it clearly helps in cross-validation.
+
+## Exercises
+
+`churn`, the split, `pre`, `cv` and all imports are ready in each exercise.
+
+### Exercise 1: Score a decision tree
+
+Build a pipeline of `pre` and `DecisionTreeClassifier(max_depth=3, random_state=0)`. Cross-validate it on the **training data** with `roc_auc` and the `cv` already provided. Save the mean as `tree_auc`.
+
+```{pyodide}
+#| exercise: ex21_tree
+#| setup: true
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold, GridSearchCV
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import roc_auc_score
+churn = pd.read_csv("data/customer-churn.csv").drop_duplicates().reset_index(drop=True)
+num = ["tenure_months", "monthly_charge", "support_calls", "usage_gb"]
+cat = ["region", "contract", "payment_method"]
+X = churn[num + cat]
+y = churn["churned"]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42, stratify=y)
+pre = ColumnTransformer([
+    ("num", make_pipeline(SimpleImputer(strategy="median"), StandardScaler()), num),
+    ("cat", make_pipeline(SimpleImputer(strategy="constant", fill_value="missing"), OneHotEncoder(handle_unknown="ignore")), cat),
+])
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)
+```
+
+```{pyodide}
+#| exercise: ex21_tree
+pipe = Pipeline([("prep", pre), ("model", DecisionTreeClassifier(max_depth=______, random_state=0))])
+tree_auc = cross_val_score(pipe, X_train, y_train, cv=______, scoring="roc_auc").mean()
+print(round(tree_auc, 3))
+```
+
+::: {.hint exercise="ex21_tree"}
+::: {.callout-note collapse="false"}
+## Hint
+The depth is 3, and the `cv` object is called `cv`.
+:::
+:::
+
+::: {.solution exercise="ex21_tree"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+pipe = Pipeline([("prep", pre), ("model", DecisionTreeClassifier(max_depth=3, random_state=0))])
+tree_auc = cross_val_score(pipe, X_train, y_train, cv=cv, scoring="roc_auc").mean()
+print(round(tree_auc, 3))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex21_tree
+#| check: true
+if 'tree_auc' not in globals():
+    feedback = {"correct": False, "message": 'Save the mean as tree_auc.'}
+elif abs(tree_auc - 0.7257) > 0.003:
+    feedback = {"correct": False, "message": 'tree_auc should be about 0.726. Use max_depth=3 and the cv object.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. A shallow tree is weaker than logistic regression here.'}
+feedback
+```
+
+### Exercise 2: Score a random forest
+
+Cross-validate a pipeline of `pre` and `RandomForestClassifier(n_estimators=50, max_depth=4, min_samples_leaf=10, random_state=0)`. Save the mean ROC AUC as `rf_auc`.
+
+```{pyodide}
+#| exercise: ex21_forest
+#| setup: true
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold, GridSearchCV
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import roc_auc_score
+churn = pd.read_csv("data/customer-churn.csv").drop_duplicates().reset_index(drop=True)
+num = ["tenure_months", "monthly_charge", "support_calls", "usage_gb"]
+cat = ["region", "contract", "payment_method"]
+X = churn[num + cat]
+y = churn["churned"]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42, stratify=y)
+pre = ColumnTransformer([
+    ("num", make_pipeline(SimpleImputer(strategy="median"), StandardScaler()), num),
+    ("cat", make_pipeline(SimpleImputer(strategy="constant", fill_value="missing"), OneHotEncoder(handle_unknown="ignore")), cat),
+])
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)
+```
+
+```{pyodide}
+#| exercise: ex21_forest
+forest = RandomForestClassifier(n_estimators=50, max_depth=4, min_samples_leaf=______, random_state=0)
+pipe = Pipeline([("prep", pre), ("model", forest)])
+rf_auc = cross_val_score(pipe, X_train, y_train, cv=cv, scoring=______).mean()
+print(round(rf_auc, 3))
+```
+
+::: {.hint exercise="ex21_forest"}
+::: {.callout-note collapse="false"}
+## Hint
+The leaf size is 10. The scoring is `"roc_auc"`.
+:::
+:::
+
+::: {.solution exercise="ex21_forest"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+forest = RandomForestClassifier(n_estimators=50, max_depth=4, min_samples_leaf=10, random_state=0)
+pipe = Pipeline([("prep", pre), ("model", forest)])
+rf_auc = cross_val_score(pipe, X_train, y_train, cv=cv, scoring="roc_auc").mean()
+print(round(rf_auc, 3))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex21_forest
+#| check: true
+if 'rf_auc' not in globals():
+    feedback = {"correct": False, "message": 'Save the mean as rf_auc.'}
+elif abs(rf_auc - 0.7793) > 0.003:
+    feedback = {"correct": False, "message": 'rf_auc should be about 0.779.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 3: Tune the regularisation
+
+Tune the logistic regression's `C` (smaller means stronger regularisation) over `[0.01, 0.1, 1, 10]` with `GridSearchCV` and `roc_auc`. Save the best value of `C` as `best_c` and the best cross-validated score as `best_score`.
+
+```{pyodide}
+#| exercise: ex21_grid
+#| setup: true
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold, GridSearchCV
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import roc_auc_score
+churn = pd.read_csv("data/customer-churn.csv").drop_duplicates().reset_index(drop=True)
+num = ["tenure_months", "monthly_charge", "support_calls", "usage_gb"]
+cat = ["region", "contract", "payment_method"]
+X = churn[num + cat]
+y = churn["churned"]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42, stratify=y)
+pre = ColumnTransformer([
+    ("num", make_pipeline(SimpleImputer(strategy="median"), StandardScaler()), num),
+    ("cat", make_pipeline(SimpleImputer(strategy="constant", fill_value="missing"), OneHotEncoder(handle_unknown="ignore")), cat),
+])
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)
+```
+
+```{pyodide}
+#| exercise: ex21_grid
+pipe = Pipeline([("prep", pre), ("model", LogisticRegression(max_iter=1000))])
+search = GridSearchCV(pipe, param_grid={"model__C": ______}, cv=cv, scoring="roc_auc")
+search.fit(X_train, y_train)
+best_c = search.best_params_["model__C"]
+best_score = search.best_score_
+print(best_c, round(best_score, 3))
+```
+
+::: {.hint exercise="ex21_grid"}
+::: {.callout-note collapse="false"}
+## Hint
+The grid is the list `[0.01, 0.1, 1, 10]`.
+:::
+:::
+
+::: {.solution exercise="ex21_grid"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+pipe = Pipeline([("prep", pre), ("model", LogisticRegression(max_iter=1000))])
+search = GridSearchCV(pipe, param_grid={"model__C": [0.01, 0.1, 1, 10]}, cv=cv, scoring="roc_auc")
+search.fit(X_train, y_train)
+best_c = search.best_params_["model__C"]
+best_score = search.best_score_
+print(best_c, round(best_score, 3))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex21_grid
+#| check: true
+if 'best_c' not in globals() or 'best_score' not in globals():
+    feedback = {"correct": False, "message": 'Save best_c and best_score.'}
+elif best_c != 0.1:
+    feedback = {"correct": False, "message": 'The best C should be 0.1.'}
+elif abs(best_score - 0.7711) > 0.003:
+    feedback = {"correct": False, "message": 'best_score should be about 0.771.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. The gain over the default C=1 is tiny, which is typical.'}
+feedback
+```
+
+### Exercise 4: The most important feature
+
+Fit a pipeline of `pre` and `RandomForestClassifier(n_estimators=50, max_depth=4, min_samples_leaf=10, random_state=0)` on the training data. Save the name of the feature with the **highest importance** as `top_feature`.
+
+```{pyodide}
+#| exercise: ex21_imp
+#| setup: true
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold, GridSearchCV
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import roc_auc_score
+churn = pd.read_csv("data/customer-churn.csv").drop_duplicates().reset_index(drop=True)
+num = ["tenure_months", "monthly_charge", "support_calls", "usage_gb"]
+cat = ["region", "contract", "payment_method"]
+X = churn[num + cat]
+y = churn["churned"]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42, stratify=y)
+pre = ColumnTransformer([
+    ("num", make_pipeline(SimpleImputer(strategy="median"), StandardScaler()), num),
+    ("cat", make_pipeline(SimpleImputer(strategy="constant", fill_value="missing"), OneHotEncoder(handle_unknown="ignore")), cat),
+])
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)
+```
+
+```{pyodide}
+#| exercise: ex21_imp
+forest = RandomForestClassifier(n_estimators=50, max_depth=4, min_samples_leaf=10, random_state=0)
+pipe = Pipeline([("prep", pre), ("model", forest)]).fit(X_train, y_train)
+names = pipe.named_steps["prep"].get_feature_names_out()
+imp = pd.Series(pipe.named_steps["model"].______, index=names)
+top_feature = imp.______()
+print(top_feature)
+```
+
+::: {.hint exercise="ex21_imp"}
+::: {.callout-note collapse="false"}
+## Hint
+The attribute is `feature_importances_`. `idxmax()` returns the label of the biggest value.
+:::
+:::
+
+::: {.solution exercise="ex21_imp"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+forest = RandomForestClassifier(n_estimators=50, max_depth=4, min_samples_leaf=10, random_state=0)
+pipe = Pipeline([("prep", pre), ("model", forest)]).fit(X_train, y_train)
+names = pipe.named_steps["prep"].get_feature_names_out()
+imp = pd.Series(pipe.named_steps["model"].feature_importances_, index=names)
+top_feature = imp.idxmax()
+print(top_feature)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex21_imp
+#| check: true
+if 'top_feature' not in globals():
+    feedback = {"correct": False, "message": 'Save the name as top_feature.'}
+elif top_feature != 'cat__contract_month-to-month':
+    feedback = {"correct": False, "message": 'The top feature should be the month-to-month contract.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 5: Choose a threshold
+
+A logistic regression pipeline is fitted for you, and `risk` holds the test-set churn probabilities. Flag customers with `risk >= 0.3`. Save how many were flagged as `n_flagged`, and how many of them really churned as `caught`.
+
+```{pyodide}
+#| exercise: ex21_threshold
+#| setup: true
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold, GridSearchCV
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import roc_auc_score
+churn = pd.read_csv("data/customer-churn.csv").drop_duplicates().reset_index(drop=True)
+num = ["tenure_months", "monthly_charge", "support_calls", "usage_gb"]
+cat = ["region", "contract", "payment_method"]
+X = churn[num + cat]
+y = churn["churned"]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42, stratify=y)
+pre = ColumnTransformer([
+    ("num", make_pipeline(SimpleImputer(strategy="median"), StandardScaler()), num),
+    ("cat", make_pipeline(SimpleImputer(strategy="constant", fill_value="missing"), OneHotEncoder(handle_unknown="ignore")), cat),
+])
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)
+lp = Pipeline([("prep", pre), ("model", LogisticRegression(max_iter=1000))]).fit(X_train, y_train)
+risk = lp.predict_proba(X_test)[:, 1]
+```
+
+```{pyodide}
+#| exercise: ex21_threshold
+flagged = risk >= ______
+n_flagged = int(flagged.sum())
+caught = int((flagged & (y_test.to_numpy() == ______)).sum())
+print(n_flagged, caught)
+```
+
+::: {.hint exercise="ex21_threshold"}
+::: {.callout-note collapse="false"}
+## Hint
+The threshold is 0.3, and a churner has the value 1.
+:::
+:::
+
+::: {.solution exercise="ex21_threshold"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+flagged = risk >= 0.3
+n_flagged = int(flagged.sum())
+caught = int((flagged & (y_test.to_numpy() == 1)).sum())
+print(n_flagged, caught)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex21_threshold
+#| check: true
+if 'n_flagged' not in globals() or 'caught' not in globals():
+    feedback = {"correct": False, "message": 'Save n_flagged and caught.'}
+elif n_flagged != 48:
+    feedback = {"correct": False, "message": '48 customers have a risk of 0.3 or more.'}
+elif caught != 21:
+    feedback = {"correct": False, "message": '21 of the flagged customers really churned.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. A high threshold means few calls but many churners missed.'}
+feedback
+```
+
+### Exercise 6: The final test score
+
+Fit the tuned random forest pipeline (`pre` + `RandomForestClassifier(n_estimators=50, max_depth=4, min_samples_leaf=10, random_state=0)`) on the training data, then report its **test-set ROC AUC** once. Save it as `final_auc`.
+
+```{pyodide}
+#| exercise: ex21_final
+#| setup: true
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold, GridSearchCV
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import roc_auc_score
+churn = pd.read_csv("data/customer-churn.csv").drop_duplicates().reset_index(drop=True)
+num = ["tenure_months", "monthly_charge", "support_calls", "usage_gb"]
+cat = ["region", "contract", "payment_method"]
+X = churn[num + cat]
+y = churn["churned"]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42, stratify=y)
+pre = ColumnTransformer([
+    ("num", make_pipeline(SimpleImputer(strategy="median"), StandardScaler()), num),
+    ("cat", make_pipeline(SimpleImputer(strategy="constant", fill_value="missing"), OneHotEncoder(handle_unknown="ignore")), cat),
+])
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)
+```
+
+```{pyodide}
+#| exercise: ex21_final
+forest = RandomForestClassifier(n_estimators=50, max_depth=4, min_samples_leaf=10, random_state=0)
+pipe = Pipeline([("prep", pre), ("model", forest)]).fit(X_train, y_train)
+final_auc = roc_auc_score(y_test, pipe.predict_proba(______)[:, 1])
+print(round(final_auc, 3))
+```
+
+::: {.hint exercise="ex21_final"}
+::: {.callout-note collapse="false"}
+## Hint
+Predict probabilities for `X_test`.
+:::
+:::
+
+::: {.solution exercise="ex21_final"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+forest = RandomForestClassifier(n_estimators=50, max_depth=4, min_samples_leaf=10, random_state=0)
+pipe = Pipeline([("prep", pre), ("model", forest)]).fit(X_train, y_train)
+final_auc = roc_auc_score(y_test, pipe.predict_proba(X_test)[:, 1])
+print(round(final_auc, 3))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex21_final
+#| check: true
+if 'final_auc' not in globals():
+    feedback = {"correct": False, "message": 'Save the score as final_auc.'}
+elif abs(final_auc - 0.7805) > 0.003:
+    feedback = {"correct": False, "message": 'The test AUC should be about 0.78.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. Report it, and stop tuning.'}
+feedback
+```
+
+## Your turn
+
+1. Add `HistGradientBoostingClassifier(max_depth=3, learning_rate=0.05, max_iter=100, random_state=0)` to the comparison. Does it beat the forest?
+2. Run the grid search for the forest with a wider grid (`n_estimators` 50 and 100). How long does it take? What does it gain?
+3. Write three sentences for a manager: which model you would use, how good it is (in plain words, not AUC), and what you would need to know before using it to decide who gets a retention offer.
+
+```{pyodide}
+# Your code here
+
+```
+
+## Common mistakes
+
+- **Picking the model by the test score.** Compare with cross-validation on training data, and use the test set once.
+- **No baseline.** Without one, 0.78 means nothing.
+- **Tuning huge grids** on a small dataset: you end up fitting noise.
+- **Believing a complex model is better** without evidence. Check against logistic regression.
+- **Reading feature importance as causation.**
+- **The 0.5 threshold** on a rare outcome. Choose it from costs and capacity.
+- **Forgetting `random_state`**, so each run gives a different forest.
+
+## Summary
+
+- Logistic regression, trees, forests and boosting each have strengths. Compare them fairly with the same split, preparation, metric and cross-validation.
+- A simple model that matches a complex one is the better choice.
+- `GridSearchCV` tunes hyperparameters (`step__parameter` names inside a pipeline). Tuning usually adds only a little.
+- Feature importance shows what the model used, not what causes the outcome.
+- A probability becomes a decision through a threshold, which should reflect costs and capacity.
+- Touch the test set once, at the very end.
+
+**Next:** Day 22 is Project 3. You will put the whole modelling workflow together on a churn question and write a decision-ready summary.
+
+## Further reading
+
+- [scikit-learn: model selection and evaluation](https://scikit-learn.org/stable/model_selection.html).
+- [scikit-learn: choosing the right estimator](https://scikit-learn.org/stable/machine_learning_map.html).
+- [Interpretable Machine Learning, by Christoph Molnar](https://christophm.github.io/interpretable-ml-book/) (free online).

@@ -1,0 +1,88 @@
+project:
+  type: website
+  output-dir: _site
+  render:
+    - index.qmd
+    - about.qmd
+    - setup.qmd
+    - lessons/*.qmd
+  resources:
+    - data/
+
+website:
+  title: "30 Days of Python for Data Science"
+  description: "A free, hands-on Python for data science course from complete beginner to capstone project. Run every example and exercise in your browser, on a computer or a phone."
+  site-url: https://iathman83.github.io/30-Days-of-Python/
+  repo-url: https://github.com/iAthman83/30-Days-of-Python
+  repo-actions: [source, issue]
+  page-navigation: true
+  reader-mode: false
+  search:
+    location: navbar
+    type: overlay
+  navbar:
+    left:
+      - href: index.qmd
+        text: Home
+      - href: setup.qmd
+        text: Setup
+      - href: about.qmd
+        text: About
+    right:
+      - icon: github
+        href: https://github.com/iAthman83/30-Days-of-Python
+        aria-label: GitHub repository
+  sidebar:
+    style: docked
+    collapse-level: 1
+    contents:
+      # BEGIN sidebar
+      - section: "Level 1: Python foundations"
+        contents:
+          - lessons/day-01-hello-python.qmd
+          - lessons/day-02-decisions-and-loops.qmd
+          - lessons/day-03-collections.qmd
+          - lessons/day-04-functions-and-modules.qmd
+          - lessons/day-05-files-and-errors.qmd
+          - lessons/day-06-project-survey-summariser.qmd
+      - section: "Level 2: Data wrangling"
+        contents:
+          - lessons/day-07-numpy.qmd
+          - lessons/day-08-pandas-tables.qmd
+          - lessons/day-09-pandas-cleaning.qmd
+          - lessons/day-10-pandas-transform.qmd
+          - lessons/day-11-combine-and-reshape.qmd
+          - lessons/day-12-sql-duckdb.qmd
+          - lessons/day-13-project-messy-data.qmd
+      - section: "Level 3: Analysis and modelling"
+        contents:
+          - lessons/day-14-matplotlib.qmd
+          - lessons/day-15-seaborn-eda.qmd
+          - lessons/day-16-statistics-describing.qmd
+          - lessons/day-17-statistics-inference.qmd
+          - lessons/day-18-regression.qmd
+          - lessons/day-19-ml-workflow.qmd
+          - lessons/day-20-ml-pipelines.qmd
+          - lessons/day-21-ml-models-tuning.qmd
+          - lessons/day-22-project-churn.qmd
+      - section: "Level 4: Advanced and professional"
+        contents:
+          - lessons/day-23-time-series.qmd
+          - lessons/day-24-unsupervised.qmd
+          - lessons/day-25-text.qmd
+          - lessons/day-26-debugging-testing.qmd
+          - lessons/day-27-projects-environments-speed.qmd
+          - lessons/day-28-project-forecasting.qmd
+          - lessons/day-29-capstone-1.qmd
+          - lessons/day-30-capstone-2.qmd
+      # END sidebar
+  page-footer:
+    left: "© 2026 Abubakar Athman. Lessons CC BY 4.0, code MIT."
+    right: "Built with [Quarto](https://quarto.org) and [Pyodide](https://pyodide.org)."
+
+lang: en-GB
+
+# Formats are set per page, not here. A project-level `format:` with both
+# `html` and `live-html` would render every page twice to the same file.
+#   - Home, setup and about pages: `html`, from assets/_page-format.yml
+#   - Lessons: `live-html` (Quarto Live), from lessons/_metadata.yml

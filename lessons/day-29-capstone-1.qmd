@@ -1,0 +1,598 @@
+---
+title: "Day 29: Capstone, part 1: question, audit and explore"
+subtitle: "Choose a dataset, frame a question, and take it from raw file to a first set of findings"
+engine: markdown
+pyodide:
+  packages:
+    - numpy
+    - pandas
+    - matplotlib
+  resources:
+    - ../data/clinic-visits.csv
+    - ../data/school-attendance.csv
+    - ../data/market-prices.csv
+---
+
+::: {.lesson-meta}
+**Level:** Advanced and professional · **Time:** about 4 hours · **Needs:** [Days 1–28](day-01-hello-python.qmd) · **Packages:** numpy, pandas, matplotlib · **Data:** `data/clinic-visits.csv`, `data/school-attendance.csv`, `data/market-prices.csv`
+:::
+
+## Objectives
+
+By the end of today you will be able to:
+
+1. Pick a dataset and turn it into a precise, answerable question.
+2. Audit a raw file and keep a cleaning log.
+3. Summarise, compare and chart the data to build a first set of findings.
+4. Apply a checklist so that no step is skipped.
+5. Recognise what you still need for part 2: modelling and communication.
+
+## The capstone
+
+For 28 days you practised pieces: syntax, wrangling, charts, statistics, models and professional habits. The capstone is one **complete project**, done by you, on a dataset you choose. It is your portfolio piece, and your proof that you can do the whole job.
+
+- **Day 29 (today):** frame the question, audit and clean, and explore.
+- **Day 30:** model, communicate and finish.
+
+You do not have to hurry. Take two days, or take a week. The graded exercises in this lesson use a **worked example**, so that you see every step done once. Then you repeat the steps on your own dataset.
+
+## Step 0: Choose your dataset
+
+All three datasets are **synthetic** (made for learning, and not describing real people or places). Each hides realistic problems, on purpose.
+
+| Dataset | What is in it | A good question | Problems to find |
+|---|---|---|---|
+| `clinic-visits.csv` | 1,400 clinic visits across five districts | Which visits end in a referral to a hospital, and can we flag them early? | `-1` for "not recorded" waits, blank sex, missing distances, a few very long journeys |
+| `school-attendance.csv` | 1,500 pupils, with attendance and exam pass | What goes with low attendance and failing? Does the school meals programme matter, and can we say it *causes* anything? | Missing income band and attendance, a confounder |
+| `market-prices.csv` | Monthly staple prices in 8 markets for 5 years | How do prices move with the season, rainfall and fuel? Can you forecast the next six months? | Missing prices, seasonality, markets that behave differently |
+
+::: {.callout-tip}
+## Choosing well
+Pick the data about which you can write the **most interesting question**, not the one that looks easiest. You will return to your question again and again.
+:::
+
+The worked example in this lesson uses **`clinic-visits.csv`**. If you choose the same file, do not copy: change the question, and go further.
+
+## The seven steps
+
+1. **Question.** One sentence, and who will use the answer.
+2. **Audit.** Shape, types, missing, impossible values, duplicates.
+3. **Clean.** Fix what you can, with a **cleaning log** of every change and the reason for it.
+4. **Explore.** Summaries by group, relationships, charts.
+5. **Model** (day 30): baseline first, then a fair test.
+6. **Communicate** (day 30): findings, limits, a recommendation.
+7. **Package** (day 30): a README, tests, a clear folder.
+
+## Step 1: Write the question
+
+A good question names the **outcome**, the **population** and the **decision**:
+
+> *Among visits to our five clinics, what predicts a referral to hospital, so that a nurse can prepare transport earlier for the visits that are most likely to need it?*
+
+A weak question is "explore the clinic data". It has no end. Write yours before you open the file, and revise it after you have looked.
+
+## Reference copies
+
+The cell below holds reference versions of the cleaning function used in the worked example, so that later cells run even if you skip a step.
+
+```{pyodide}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+def load_clinic():
+    df = pd.read_csv("data/clinic-visits.csv")
+    return df.assign(
+        wait_minutes=df["wait_minutes"].where(df["wait_minutes"] >= 0),
+        sex=df["sex"].fillna("unknown"),
+    )
+
+raw = pd.read_csv("data/clinic-visits.csv")
+```
+
+## Step 2: Audit the raw data
+
+Always begin with the same five looks:
+
+```{pyodide}
+print(raw.shape)
+print(raw.dtypes.to_dict())
+print(raw.isna().sum()[lambda s: s > 0].to_dict(), "missing values")
+print(raw.duplicated().sum(), "duplicate rows")
+raw.describe().round(1)
+```
+
+Notes to write in your **audit log** from this output:
+
+- 1,400 rows and 10 columns. No duplicates.
+- `sex` has 30 blanks and `distance_km` has 70 missing values.
+- `wait_minutes` has a **minimum of -1**. A negative wait is impossible. It is a code for "not recorded".
+- `age` runs 1 to 90 (plausible). `distance_km` has a maximum of 37 (check it).
+- `referred` is 0 or 1, with a mean of 0.22: **22% of visits end in referral**. This is our outcome, and it is not rare enough to need special handling.
+
+Check the categories for spelling problems:
+
+```{pyodide}
+for col in ["district", "reason", "sex"]:
+    print(raw[col].value_counts(dropna=False).to_dict())
+```
+
+The category columns are tidy (no typos), apart from the missing `sex`.
+
+## Step 3: Clean, with a log
+
+Cleaning decisions belong in writing, not just in code. Here is a **cleaning log** for this data:
+
+| Problem | Count | Decision | Reason |
+|---|---|---|---|
+| `wait_minutes` = -1 | 25 | Set to missing | It means "not recorded", not a wait of -1 minutes |
+| `sex` blank | 30 | Label `"unknown"` | Keeps the visits, and is honest about the gap |
+| `distance_km` missing | 70 | Leave missing for now | A model step will fill them from training data (Day 20) |
+
+## Exercises
+
+`raw`, `pd` and `np` are loaded for you in each exercise. Earlier functions are provided where needed.
+
+### Exercise 1: Write the cleaning function
+
+Write `load_clinic()`. It reads the file, turns waits below 0 into missing values (`NaN`), and fills blank `sex` values with `"unknown"`.
+
+```{pyodide}
+#| exercise: p29_load
+#| setup: true
+import numpy as np
+import pandas as pd
+raw = pd.read_csv("data/clinic-visits.csv")
+```
+
+```{pyodide}
+#| exercise: p29_load
+def load_clinic():
+    df = pd.read_csv("data/clinic-visits.csv")
+    return df.assign(
+        wait_minutes=df["wait_minutes"].where(df["wait_minutes"] ______ 0),
+        sex=df["sex"].______("unknown"),
+    )
+```
+
+::: {.hint exercise="p29_load"}
+::: {.callout-note collapse="false"}
+## Hint
+`where(condition)` keeps values where the condition is true. Keep waits that are `>= 0`. Fill gaps with `fillna`.
+:::
+:::
+
+::: {.solution exercise="p29_load"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+def load_clinic():
+    df = pd.read_csv("data/clinic-visits.csv")
+    return df.assign(
+        wait_minutes=df["wait_minutes"].where(df["wait_minutes"] >= 0),
+        sex=df["sex"].fillna("unknown"),
+    )
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: p29_load
+#| check: true
+if 'load_clinic' not in globals():
+    feedback = {"correct": False, "message": 'Define load_clinic().'}
+elif load_clinic()['wait_minutes'].isna().sum() != 25:
+    feedback = {"correct": False, "message": 'The 25 waits of -1 should become missing.'}
+elif (load_clinic()['wait_minutes'].dropna() < 0).any():
+    feedback = {"correct": False, "message": 'No negative waits should remain.'}
+elif load_clinic()['sex'].isna().sum() != 0 or (load_clinic()['sex'] == 'unknown').sum() != 30:
+    feedback = {"correct": False, "message": "The 30 blank sex values should become 'unknown'."}
+elif len(load_clinic()) != 1400:
+    feedback = {"correct": False, "message": 'Keep all 1,400 rows.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. Your cleaning log now matches your code.'}
+feedback
+```
+
+## Step 4: Explore
+
+Work from the question. What goes with referral? Start with the clean table:
+
+```{pyodide}
+clinic = load_clinic()
+print("overall referral rate:", round(clinic["referred"].mean(), 3))
+clinic.head()
+```
+
+### By reason for visit
+
+The mean of the 0/1 `referred` column is the referral rate. Group and sort:
+
+### Exercise 2: Referral rate by reason
+
+Calculate the referral rate for each `reason`, sorted from highest to lowest. Save the Series as `by_reason`.
+
+```{pyodide}
+#| exercise: p29_reason
+#| setup: true
+import numpy as np
+import pandas as pd
+raw = pd.read_csv("data/clinic-visits.csv")
+def load_clinic():
+    df = pd.read_csv("data/clinic-visits.csv")
+    return df.assign(
+        wait_minutes=df["wait_minutes"].where(df["wait_minutes"] >= 0),
+        sex=df["sex"].fillna("unknown"),
+    )
+```
+
+```{pyodide}
+#| exercise: p29_reason
+clinic = load_clinic()
+by_reason = clinic.groupby(______)["referred"].mean().sort_values(ascending=______)
+by_reason.round(3)
+```
+
+::: {.hint exercise="p29_reason"}
+::: {.callout-note collapse="false"}
+## Hint
+Group by `"reason"`, and sort with `ascending=False`.
+:::
+:::
+
+::: {.solution exercise="p29_reason"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+clinic = load_clinic()
+by_reason = clinic.groupby("reason")["referred"].mean().sort_values(ascending=False)
+by_reason.round(3)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: p29_reason
+#| check: true
+if 'by_reason' not in globals():
+    feedback = {"correct": False, "message": 'Save the Series as by_reason.'}
+elif by_reason.index[:2].tolist() != ['maternal', 'injury']:
+    feedback = {"correct": False, "message": 'Maternal visits and injuries should have the highest referral rates.'}
+elif abs(by_reason['maternal'] - 0.44) > 0.005:
+    feedback = {"correct": False, "message": 'Maternal visits are referred about 44% of the time.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. Maternal visits and injuries are the biggest drivers of referral.'}
+feedback
+```
+
+### Exercise 3: Referral rate by age group
+
+Cut `age` into the groups `0-4`, `5-17`, `18-39`, `40-64`, `65+` (bin edges 0, 4, 17, 39, 64, 120). Save the referral rate in each group as `by_age`.
+
+```{pyodide}
+#| exercise: p29_age
+#| setup: true
+import numpy as np
+import pandas as pd
+raw = pd.read_csv("data/clinic-visits.csv")
+def load_clinic():
+    df = pd.read_csv("data/clinic-visits.csv")
+    return df.assign(
+        wait_minutes=df["wait_minutes"].where(df["wait_minutes"] >= 0),
+        sex=df["sex"].fillna("unknown"),
+    )
+```
+
+```{pyodide}
+#| exercise: p29_age
+clinic = load_clinic()
+groups = pd.cut(
+    clinic["age"],
+    bins=[0, 4, 17, 39, 64, 120],
+    labels=______,
+)
+by_age = clinic.groupby(groups, observed=True)["referred"].mean()
+by_age.round(3)
+```
+
+::: {.hint exercise="p29_age"}
+::: {.callout-note collapse="false"}
+## Hint
+The labels are the list `["0-4", "5-17", "18-39", "40-64", "65+"]`.
+:::
+:::
+
+::: {.solution exercise="p29_age"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+clinic = load_clinic()
+groups = pd.cut(
+    clinic["age"],
+    bins=[0, 4, 17, 39, 64, 120],
+    labels=["0-4", "5-17", "18-39", "40-64", "65+"],
+)
+by_age = clinic.groupby(groups, observed=True)["referred"].mean()
+by_age.round(3)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: p29_age
+#| check: true
+if 'by_age' not in globals():
+    feedback = {"correct": False, "message": 'Save the Series as by_age.'}
+elif list(by_age.index) != ['0-4', '5-17', '18-39', '40-64', '65+']:
+    feedback = {"correct": False, "message": 'The groups should be 0-4, 5-17, 18-39, 40-64 and 65+.'}
+elif abs(by_age['65+'] - 0.323) > 0.005:
+    feedback = {"correct": False, "message": 'About 32% of visits by people aged 65 and over end in referral.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. Referral is a little higher for the very young and the old (a U shape).'}
+feedback
+```
+
+Notice the **U shape**: referral is lowest for adults aged 18 to 39 (about 20%) and higher for young children and older people. Small groups need care: only 38 visits are by children under 5, so that 26% is uncertain.
+
+### Distance and outliers
+
+Distance to the clinic may matter. First, check for extreme values with the 1.5 × IQR rule from Day 16:
+
+### Exercise 4: Count distance outliers
+
+Using the 1.5 × IQR rule on `distance_km` (ignoring missing values), count the visits **above the upper fence**. Save the count as `n_far`.
+
+```{pyodide}
+#| exercise: p29_outliers
+#| setup: true
+import numpy as np
+import pandas as pd
+raw = pd.read_csv("data/clinic-visits.csv")
+def load_clinic():
+    df = pd.read_csv("data/clinic-visits.csv")
+    return df.assign(
+        wait_minutes=df["wait_minutes"].where(df["wait_minutes"] >= 0),
+        sex=df["sex"].fillna("unknown"),
+    )
+```
+
+```{pyodide}
+#| exercise: p29_outliers
+clinic = load_clinic()
+d = clinic["distance_km"].dropna()
+q1, q3 = d.quantile([0.25, 0.75])
+upper = q3 + ______ * (q3 - q1)
+n_far = int((d > upper).sum())
+print(round(upper, 1), n_far)
+```
+
+::: {.hint exercise="p29_outliers"}
+::: {.callout-note collapse="false"}
+## Hint
+The multiplier is 1.5.
+:::
+:::
+
+::: {.solution exercise="p29_outliers"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+clinic = load_clinic()
+d = clinic["distance_km"].dropna()
+q1, q3 = d.quantile([0.25, 0.75])
+upper = q3 + 1.5 * (q3 - q1)
+n_far = int((d > upper).sum())
+print(round(upper, 1), n_far)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: p29_outliers
+#| check: true
+if 'n_far' not in globals():
+    feedback = {"correct": False, "message": 'Save the count as n_far.'}
+elif n_far != 33:
+    feedback = {"correct": False, "message": '33 visits are above the upper fence of about 19.2 km.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. These are long journeys, not errors: patients really can live far from a clinic. Keep them, but note them.'}
+feedback
+```
+
+### Exercise 5: Waiting time by district
+
+Calculate the **median** `wait_minutes` for each district (the missing waits are ignored automatically). Save the Series as `wait_by_district`.
+
+```{pyodide}
+#| exercise: p29_wait
+#| setup: true
+import numpy as np
+import pandas as pd
+raw = pd.read_csv("data/clinic-visits.csv")
+def load_clinic():
+    df = pd.read_csv("data/clinic-visits.csv")
+    return df.assign(
+        wait_minutes=df["wait_minutes"].where(df["wait_minutes"] >= 0),
+        sex=df["sex"].fillna("unknown"),
+    )
+```
+
+```{pyodide}
+#| exercise: p29_wait
+clinic = load_clinic()
+wait_by_district = clinic.groupby("district")[______].______()
+wait_by_district.round(1)
+```
+
+::: {.hint exercise="p29_wait"}
+::: {.callout-note collapse="false"}
+## Hint
+The column is `"wait_minutes"`, and the statistic is `median`.
+:::
+:::
+
+::: {.solution exercise="p29_wait"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+clinic = load_clinic()
+wait_by_district = clinic.groupby("district")["wait_minutes"].median()
+wait_by_district.round(1)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: p29_wait
+#| check: true
+if 'wait_by_district' not in globals():
+    feedback = {"correct": False, "message": 'Save the Series as wait_by_district.'}
+elif abs(wait_by_district['Arua'] - 51.5) > 0.1:
+    feedback = {"correct": False, "message": 'The median wait in Arua is 51.5 minutes.'}
+elif wait_by_district.idxmax() != 'Hoima':
+    feedback = {"correct": False, "message": 'Hoima has the longest median wait (57 minutes).'}
+else:
+    feedback = {"correct": True, "message": 'Correct. The districts differ by only a few minutes, so wait time does not separate them.'}
+feedback
+```
+
+### Exercise 6: Does a long wait go with referral?
+
+Split visits into those with a wait **above the median wait** and those at or below it (ignore visits with a missing wait). Save the referral rate of each group as the dictionary `rates` with the keys `"long"` and `"short"`.
+
+```{pyodide}
+#| exercise: p29_relation
+#| setup: true
+import numpy as np
+import pandas as pd
+raw = pd.read_csv("data/clinic-visits.csv")
+def load_clinic():
+    df = pd.read_csv("data/clinic-visits.csv")
+    return df.assign(
+        wait_minutes=df["wait_minutes"].where(df["wait_minutes"] >= 0),
+        sex=df["sex"].fillna("unknown"),
+    )
+```
+
+```{pyodide}
+#| exercise: p29_relation
+clinic = load_clinic().dropna(subset=["wait_minutes"])
+cut = clinic["wait_minutes"].median()
+rates = {
+    "long": clinic.loc[clinic["wait_minutes"] > cut, "referred"].mean(),
+    "short": clinic.loc[clinic["wait_minutes"] ______ cut, "referred"].______(),
+}
+print({k: round(v, 3) for k, v in rates.items()})
+```
+
+::: {.hint exercise="p29_relation"}
+::: {.callout-note collapse="false"}
+## Hint
+Short waits are `<=` the median. Take the `mean` of the 0/1 column.
+:::
+:::
+
+::: {.solution exercise="p29_relation"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+clinic = load_clinic().dropna(subset=["wait_minutes"])
+cut = clinic["wait_minutes"].median()
+rates = {
+    "long": clinic.loc[clinic["wait_minutes"] > cut, "referred"].mean(),
+    "short": clinic.loc[clinic["wait_minutes"] <= cut, "referred"].mean(),
+}
+print({k: round(v, 3) for k, v in rates.items()})
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: p29_relation
+#| check: true
+if 'rates' not in globals():
+    feedback = {"correct": False, "message": 'Save the dictionary as rates.'}
+elif set(rates) != {'long', 'short'}:
+    feedback = {"correct": False, "message": "The keys should be 'long' and 'short'."}
+elif rates['long'] <= rates['short']:
+    feedback = {"correct": False, "message": 'Visits with long waits should have a higher referral rate.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. Long waits go with more referral, but ask why: sicker patients may wait longer, because they need more care. That is association, not cause.'}
+feedback
+```
+
+## Charts for the exploration
+
+Two charts that answer the question, and that you could show a colleague:
+
+```{pyodide}
+clinic = load_clinic()
+by_reason = clinic.groupby("reason")["referred"].mean().sort_values()
+
+fig, axes = plt.subplots(1, 2, figsize=(9, 3.4))
+axes[0].barh(by_reason.index, by_reason.values * 100)
+axes[0].set_xlabel("Referral rate (%)")
+axes[0].set_title("Referral by reason")
+
+d = clinic.dropna(subset=["distance_km"])
+bands = pd.cut(d["distance_km"], [0, 3, 6, 10, 50], labels=["0-3", "3-6", "6-10", "10+"])
+by_distance = d.groupby(bands, observed=True)["referred"].mean() * 100
+axes[1].bar(by_distance.index.astype(str), by_distance.values)
+axes[1].set_xlabel("Distance to clinic (km)")
+axes[1].set_ylabel("Referral rate (%)")
+axes[1].set_title("Referral by distance")
+fig.tight_layout()
+plt.show()
+```
+
+## Your capstone, part 1
+
+Now do the same on **your dataset**. Work in a new section below, or in your own project folder (Day 27). Complete this checklist.
+
+### Part 1 checklist
+
+- [ ] **Question:** one sentence naming the outcome, the population and the decision.
+- [ ] **Audit:** shape, dtypes, missing values per column, duplicates, impossible values, category spellings. Written notes.
+- [ ] **Cleaning log:** a table of each problem, count, decision and reason. The code matches the log.
+- [ ] **Cleaning function:** one function (like `load_clinic`) that goes from raw file to clean table.
+- [ ] **Summaries:** at least three group summaries that bear on your question.
+- [ ] **Two charts:** each with a title that states the finding, labelled axes with units.
+- [ ] **First findings:** three to five sentences. Each says what you found, with a number, and one thing you are **not** sure of.
+- [ ] **Hypotheses for Day 30:** two or three things a model or a test could check.
+
+```{pyodide}
+# Your capstone starts here
+
+```
+
+### Questions to ask of any dataset
+
+- Who or what is a row? Are some rows missing for a reason (for example, only sick patients get a test)?
+- What is the outcome? Is it a number, a yes/no, or a time series?
+- Which columns would I **not** know at the time of a decision? (Leakage, Day 20.)
+- Are groups unequal in size? Is any group too small to say anything about?
+- If I found a pattern, what else could explain it? (A third variable?)
+
+## Common mistakes
+
+- **No written question.** The analysis wanders and never ends.
+- **Cleaning without a log.** In a week, nobody (you included) knows what changed.
+- **Deleting rows that look odd.** Check whether they are errors, or real and important.
+- **Reporting group differences without sizes.** Always show how many rows are behind each number.
+- **Reading association as cause.** Wait time and referral are linked, but this does not show that waiting causes referral.
+- **Polishing charts before you have findings.**
+
+## Summary
+
+- A capstone is a whole project: a question, an audit, a cleaning log, exploration, a model, a communication, and packaging.
+- A good question names the outcome, the population and the decision.
+- Audit first, clean with a written log, and wrap the cleaning in one function.
+- Explore with group summaries and charts. Keep track of group sizes and what you are unsure of.
+- You now have a clean table, a set of findings and hypotheses. Day 30 takes them to a model and a final write-up.
+
+**Tomorrow:** Day 30. You will model your outcome fairly, communicate the result, and package the project.
+
+## Further reading
+
+- [Kaggle: free data cleaning course](https://www.kaggle.com/learn/data-cleaning).
+- [The Data Visualisation Catalogue](https://datavizcatalogue.com/) for choosing charts.

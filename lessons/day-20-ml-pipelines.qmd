@@ -1,0 +1,637 @@
+---
+title: "Day 20: Machine learning II, pipelines and leakage"
+subtitle: "Prepare numbers and categories safely, and stop test data leaking into training"
+engine: markdown
+pyodide:
+  packages:
+    - numpy
+    - pandas
+    - scikit-learn
+  resources:
+    - ../data/customer-churn.csv
+---
+
+::: {.lesson-meta}
+**Level:** Analysis and modelling · **Time:** about 3.5 hours · **Needs:** [Day 19](day-19-ml-workflow.qmd) · **Packages:** numpy, pandas, scikit-learn · **Data:** `data/customer-churn.csv`
+:::
+
+## Objectives
+
+By the end of today you will be able to:
+
+1. Prepare numeric features (imputing, scaling) and categorical features (one-hot encoding).
+2. Combine the preparation and the model in one scikit-learn `Pipeline`.
+3. Use cross-validation for an honest, stable estimate.
+4. Explain data leakage, and find a leaky column.
+5. Read ROC AUC and model coefficients.
+
+## Models need tidy numbers
+
+Yesterday's model used three clean numeric columns. Real tables have more:
+
+- **Missing values.** `usage_gb` has 92 and `payment_method` has 41. Most models cannot accept `NaN`.
+- **Categories.** `region`, `contract` and `payment_method` are text. Models need numbers.
+- **Different scales.** `tenure_months` runs 1 to 71 and `monthly_charge` 15 to 120. Many models treat large numbers as more important, unless you scale them.
+
+Each fix is simple. The danger is **how** you apply it. Fix everything first, then split, and information from the test rows (a mean, a scale) leaks into training. The cure is to learn every preparation step from the **training data only**, and then **apply** it to the test data. A scikit-learn **pipeline** does that automatically.
+
+```{pyodide}
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score, recall_score, precision_score
+
+churn = pd.read_csv("data/customer-churn.csv")
+print(churn.shape, "rows, and", churn.duplicated().sum(), "exact duplicates")
+churn = churn.drop_duplicates().reset_index(drop=True)
+print(churn.isna().sum()[lambda s: s > 0])
+```
+
+The 12 duplicated customers would appear in both train and test, which flatters any model. We removed them, leaving 1,800 customers.
+
+## The building blocks
+
+Every preparation step is a **transformer**: `fit` learns something from data (a median, a mean), and `transform` applies it.
+
+```{pyodide}
+ages = pd.DataFrame({"usage": [10.0, 20.0, np.nan, 40.0]})
+imp = SimpleImputer(strategy="median").fit(ages)       # learns the median, 20
+print(imp.transform(ages).ravel())
+```
+
+- **`SimpleImputer`** fills missing values: `median` or `mean` for numbers, `most_frequent` or a constant for text.
+- **`StandardScaler`** subtracts the mean and divides by the SD, so each column has mean 0 and SD 1.
+- **`OneHotEncoder`** turns a category into 0/1 columns, one per level. `handle_unknown="ignore"` prevents a crash if the test data has a level the training data never saw.
+
+```{pyodide}
+colours = pd.DataFrame({"contract": ["month-to-month", "one-year", "two-year", "one-year"]})
+enc = OneHotEncoder(sparse_output=False).fit(colours)
+pd.DataFrame(enc.transform(colours), columns=enc.get_feature_names_out())
+```
+
+## Step 1: Choose features, split
+
+```{pyodide}
+num = ["tenure_months", "monthly_charge", "support_calls", "usage_gb"]
+cat = ["region", "contract", "payment_method"]
+
+X = churn[num + cat]
+y = churn["churned"]
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.25, random_state=42, stratify=y
+)
+print(X_train.shape, X_test.shape)
+```
+
+We left out `customer_id` (a label, with no meaning) and `cancellation_reason`. The reason will get its own section below.
+
+## Step 2: One preprocessor for each kind of column
+
+`ColumnTransformer` applies one recipe to the numeric columns and another to the category columns:
+
+```{pyodide}
+pre = ColumnTransformer([
+    ("num", make_pipeline(SimpleImputer(strategy="median"), StandardScaler()), num),
+    ("cat", make_pipeline(SimpleImputer(strategy="constant", fill_value="missing"),
+                          OneHotEncoder(handle_unknown="ignore")), cat),
+])
+print(pre.fit_transform(X_train).shape)
+```
+
+Four numeric columns plus 4 regions, 3 contracts and 5 payment levels (including "missing") gives **16 numeric columns**, all with no gaps.
+
+## Step 3: Add the model, making a pipeline
+
+A `Pipeline` chains the preprocessor and the model. Calling `fit` on the pipeline fits each step in order on the **training data only**. Calling `predict` on new data applies the learned recipe, then the model:
+
+```{pyodide}
+pipe = Pipeline([
+    ("prep", pre),
+    ("model", LogisticRegression(max_iter=1000, class_weight="balanced")),
+])
+pipe.fit(X_train, y_train)
+
+pred = pipe.predict(X_test)
+print("recall   :", round(recall_score(y_test, pred), 3))
+print("precision:", round(precision_score(y_test, pred), 3))
+```
+
+Recall is 73% against 70% for the three-column model, with similar precision. There is only a small gain from a lot more preparation, a useful lesson in itself: **better features and preparation matter more than a fancier model**, and sometimes the data simply does not hold much more signal.
+
+Feeding the pipeline raw data is all you need to do in production, too: `pipe.predict(new_customers)` repeats every step exactly.
+
+## A better score: ROC AUC
+
+`predict` forces a yes/no using a 0.5 cut-off. **ROC AUC** instead asks how well the model **ranks** customers: pick one churner and one non-churner at random, and AUC is the chance the churner gets the higher risk score. 0.5 is a coin toss and 1.0 is perfect.
+
+```{pyodide}
+risk = pipe.predict_proba(X_test)[:, 1]     # the probability of churn
+print("ROC AUC:", round(roc_auc_score(y_test, risk), 3))
+```
+
+AUC 0.77: decent ranking, far from perfect. A company with limited call-centre time can sort customers by `risk` and phone the top of the list.
+
+## Cross-validation: a steadier estimate
+
+One test set gives one number, which depends on luck. **Cross-validation** (CV) splits the training data into 5 **folds**, trains on 4 and scores on the 5th, five times:
+
+```{pyodide}
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)
+scores = cross_val_score(pipe, X_train, y_train, cv=cv, scoring="roc_auc")
+print(scores.round(3))
+print("mean", round(scores.mean(), 3), " sd", round(scores.std(), 3))
+```
+
+The folds range from 0.72 to 0.82, so a single split could easily have given a result that looked a lot better or worse. Because the preprocessing lives **inside** the pipeline, it is re-learned on each fold's training part only. That is leak-free by design.
+
+Use CV on the training data to compare models and settings. Touch the test set once, at the very end.
+
+## Looking inside: coefficients
+
+A logistic regression pipeline can show which features push risk up. Features were scaled, so coefficients are comparable:
+
+```{pyodide}
+names = pipe.named_steps["prep"].get_feature_names_out()
+coefs = pd.Series(pipe.named_steps["model"].coef_[0], index=names).sort_values()
+coefs.round(2).iloc[[0, 1, 2, -3, -2, -1]]
+```
+
+Month-to-month contracts raise risk the most (+1.4), and two-year contracts lower it (-1.4). Support calls raise it too. Longer tenure lowers it. This matches what you found with the statistics on Days 16 to 18.
+
+## Data leakage: the most expensive mistake
+
+**Leakage** is when a feature gives the model information it would **not have at prediction time**. The model looks brilliant in testing and fails in real use.
+
+The churn table contains `cancellation_reason`. It is filled in only for customers who **have already cancelled**. Look what happens if we add it as a feature:
+
+```{pyodide}
+leaky = churn.assign(reason=churn["cancellation_reason"].fillna("none"))
+X2 = leaky[num + cat + ["reason"]]
+a, b, c, d = train_test_split(X2, y, test_size=0.25, random_state=42, stratify=y)
+
+pre2 = ColumnTransformer([
+    ("num", make_pipeline(SimpleImputer(strategy="median"), StandardScaler()), num),
+    ("cat", OneHotEncoder(handle_unknown="ignore"), cat + ["reason"]),
+])
+leaky_pipe = Pipeline([("prep", pre2), ("model", LogisticRegression(max_iter=1000))]).fit(a, c)
+print("ROC AUC with the leaky column:", round(roc_auc_score(d, leaky_pipe.predict_proba(b)[:, 1]), 3))
+```
+
+**AUC 1.00.** A perfect model, which is the red flag. It simply reads "reason is not none" and knows the answer. In real use, a customer who has not cancelled yet has no reason, so the model would be useless.
+
+Ways to spot leakage:
+
+- **Results too good to be true.** Be suspicious of near-perfect scores.
+- **Ask for every feature:** *will I know this at the moment I make the prediction?*
+- **Look at the top features.** One column that dominates, and makes no causal sense, is a suspect.
+- **Time.** Features from after the outcome (a refund recorded after the complaint) leak. In time-ordered data, split by date, not randomly.
+- **Preprocessing before splitting.** Scaling or imputing on all the data leaks the test set's statistics into training. Pipelines prevent this.
+
+## Exercises
+
+`churn` (duplicates removed), `num`, `cat`, the split and all imports are loaded unless the exercise says otherwise.
+
+### Exercise 1: Remove duplicate customers
+
+Load the raw table again as `raw`. Remove rows with a repeated `customer_id` (keep the first), and save the result as `clean`.
+
+```{pyodide}
+#| exercise: ex20_dups
+#| setup: true
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score, recall_score, precision_score
+```
+
+```{pyodide}
+#| exercise: ex20_dups
+raw = pd.read_csv("data/customer-churn.csv")
+clean = raw.drop_duplicates(subset=______).reset_index(drop=True)
+print(len(raw), len(clean))
+```
+
+::: {.hint exercise="ex20_dups"}
+::: {.callout-note collapse="false"}
+## Hint
+Pass `subset="customer_id"`.
+:::
+:::
+
+::: {.solution exercise="ex20_dups"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+raw = pd.read_csv("data/customer-churn.csv")
+clean = raw.drop_duplicates(subset="customer_id").reset_index(drop=True)
+print(len(raw), len(clean))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex20_dups
+#| check: true
+if 'clean' not in globals():
+    feedback = {"correct": False, "message": 'Save the result as clean.'}
+elif len(clean) != 1800:
+    feedback = {"correct": False, "message": 'There should be 1,800 customers once the 12 duplicates are removed.'}
+elif clean['customer_id'].is_unique is False:
+    feedback = {"correct": False, "message": 'Every customer_id should now appear once.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 2: Build the preprocessor
+
+Complete the `ColumnTransformer`: numeric columns get a **median** imputer then a scaler, categorical columns get a one-hot encoder.
+
+```{pyodide}
+#| exercise: ex20_pre
+#| setup: true
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score, recall_score, precision_score
+churn = pd.read_csv("data/customer-churn.csv").drop_duplicates().reset_index(drop=True)
+num = ["tenure_months", "monthly_charge", "support_calls", "usage_gb"]
+cat = ["region", "contract", "payment_method"]
+X = churn[num + cat]
+y = churn["churned"]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42, stratify=y)
+```
+
+```{pyodide}
+#| exercise: ex20_pre
+pre = ColumnTransformer([
+    ("num", make_pipeline(SimpleImputer(strategy=______), StandardScaler()), num),
+    ("cat", make_pipeline(SimpleImputer(strategy="constant", fill_value="missing"),
+                          ______(handle_unknown="ignore")), cat),
+])
+print(pre.fit_transform(X_train).shape)
+```
+
+::: {.hint exercise="ex20_pre"}
+::: {.callout-note collapse="false"}
+## Hint
+The strategy is `"median"`. The encoder is `OneHotEncoder`.
+:::
+:::
+
+::: {.solution exercise="ex20_pre"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+pre = ColumnTransformer([
+    ("num", make_pipeline(SimpleImputer(strategy="median"), StandardScaler()), num),
+    ("cat", make_pipeline(SimpleImputer(strategy="constant", fill_value="missing"),
+                          OneHotEncoder(handle_unknown="ignore")), cat),
+])
+print(pre.fit_transform(X_train).shape)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex20_pre
+#| check: true
+if 'pre' not in globals():
+    feedback = {"correct": False, "message": 'Create pre.'}
+elif pre.fit_transform(X_train).shape != (1350, 16):
+    feedback = {"correct": False, "message": 'Four numeric plus twelve one-hot columns should give shape (1350, 16).'}
+elif np.isnan(pre.transform(X_test)).any():
+    feedback = {"correct": False, "message": 'No missing values should remain after preparation.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. 16 clean numeric columns.'}
+feedback
+```
+
+### Exercise 3: Fit a pipeline and score it
+
+Put `pre` and a balanced `LogisticRegression` into a `Pipeline` with steps named `prep` and `model`. Fit it on the training data and save the test-set **ROC AUC** as `auc`.
+
+```{pyodide}
+#| exercise: ex20_pipe
+#| setup: true
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score, recall_score, precision_score
+churn = pd.read_csv("data/customer-churn.csv").drop_duplicates().reset_index(drop=True)
+num = ["tenure_months", "monthly_charge", "support_calls", "usage_gb"]
+cat = ["region", "contract", "payment_method"]
+X = churn[num + cat]
+y = churn["churned"]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42, stratify=y)
+pre = ColumnTransformer([
+    ("num", make_pipeline(SimpleImputer(strategy="median"), StandardScaler()), num),
+    ("cat", make_pipeline(SimpleImputer(strategy="constant", fill_value="missing"), OneHotEncoder(handle_unknown="ignore")), cat),
+])
+```
+
+```{pyodide}
+#| exercise: ex20_pipe
+pipe = Pipeline([
+    ("prep", pre),
+    ("model", LogisticRegression(max_iter=1000, class_weight=______)),
+])
+pipe.fit(X_train, y_train)
+auc = roc_auc_score(y_test, pipe.predict_proba(______)[:, 1])
+print(round(auc, 3))
+```
+
+::: {.hint exercise="ex20_pipe"}
+::: {.callout-note collapse="false"}
+## Hint
+Use `class_weight="balanced"`, and predict on `X_test`.
+:::
+:::
+
+::: {.solution exercise="ex20_pipe"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+pipe = Pipeline([
+    ("prep", pre),
+    ("model", LogisticRegression(max_iter=1000, class_weight="balanced")),
+])
+pipe.fit(X_train, y_train)
+auc = roc_auc_score(y_test, pipe.predict_proba(X_test)[:, 1])
+print(round(auc, 3))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex20_pipe
+#| check: true
+if 'auc' not in globals():
+    feedback = {"correct": False, "message": 'Save the score as auc.'}
+elif abs(auc - 0.7733) > 0.005:
+    feedback = {"correct": False, "message": 'The ROC AUC should be about 0.773. Check class_weight and that you predict on X_test.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 4: Cross-validate
+
+Use 5-fold stratified cross-validation (`shuffle=True`, `random_state=0`) on the **training data** to score the pipeline by `roc_auc`. Save the mean as `cv_auc`.
+
+```{pyodide}
+#| exercise: ex20_cv
+#| setup: true
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score, recall_score, precision_score
+churn = pd.read_csv("data/customer-churn.csv").drop_duplicates().reset_index(drop=True)
+num = ["tenure_months", "monthly_charge", "support_calls", "usage_gb"]
+cat = ["region", "contract", "payment_method"]
+X = churn[num + cat]
+y = churn["churned"]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42, stratify=y)
+pre = ColumnTransformer([
+    ("num", make_pipeline(SimpleImputer(strategy="median"), StandardScaler()), num),
+    ("cat", make_pipeline(SimpleImputer(strategy="constant", fill_value="missing"), OneHotEncoder(handle_unknown="ignore")), cat),
+])
+pipe = Pipeline([("prep", pre), ("model", LogisticRegression(max_iter=1000, class_weight="balanced"))])
+pipe.fit(X_train, y_train)
+```
+
+```{pyodide}
+#| exercise: ex20_cv
+cv = StratifiedKFold(n_splits=______, shuffle=True, random_state=0)
+scores = cross_val_score(pipe, X_train, y_train, cv=cv, scoring=______)
+cv_auc = scores.mean()
+print(round(cv_auc, 3))
+```
+
+::: {.hint exercise="ex20_cv"}
+::: {.callout-note collapse="false"}
+## Hint
+Use 5 splits and the scoring name `"roc_auc"`.
+:::
+:::
+
+::: {.solution exercise="ex20_cv"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)
+scores = cross_val_score(pipe, X_train, y_train, cv=cv, scoring="roc_auc")
+cv_auc = scores.mean()
+print(round(cv_auc, 3))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex20_cv
+#| check: true
+if 'cv_auc' not in globals():
+    feedback = {"correct": False, "message": 'Save the mean as cv_auc.'}
+elif abs(cv_auc - 0.769) > 0.004:
+    feedback = {"correct": False, "message": 'The mean cross-validated AUC should be about 0.769.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 5: Find the leak
+
+One column in the **full table** `churn` would not be known when you make a prediction for a customer who has not yet left. Save its name as `leaky_column`.
+
+```{pyodide}
+#| exercise: ex20_leak
+#| setup: true
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score, recall_score, precision_score
+churn = pd.read_csv("data/customer-churn.csv").drop_duplicates().reset_index(drop=True)
+num = ["tenure_months", "monthly_charge", "support_calls", "usage_gb"]
+cat = ["region", "contract", "payment_method"]
+X = churn[num + cat]
+y = churn["churned"]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42, stratify=y)
+```
+
+```{pyodide}
+#| exercise: ex20_leak
+print(churn.groupby("churned")["cancellation_reason"].apply(lambda s: s.notna().mean()))
+leaky_column = ______
+```
+
+::: {.hint exercise="ex20_leak"}
+::: {.callout-note collapse="false"}
+## Hint
+Look at the output: the column is filled in only for customers who churned.
+:::
+:::
+
+::: {.solution exercise="ex20_leak"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+print(churn.groupby("churned")["cancellation_reason"].apply(lambda s: s.notna().mean()))
+leaky_column = "cancellation_reason"
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex20_leak
+#| check: true
+if 'leaky_column' not in globals():
+    feedback = {"correct": False, "message": 'Save the column name as leaky_column.'}
+elif leaky_column != 'cancellation_reason':
+    feedback = {"correct": False, "message": 'Which column is filled in only after a customer has already left?'}
+else:
+    feedback = {"correct": True, "message": 'Correct. Never use it to predict churn.'}
+feedback
+```
+
+### Exercise 6: Score a new customer
+
+Use the fitted `pipe` to predict the churn **probability** for the new customer in `new`. Save it as a plain number `prob`.
+
+```{pyodide}
+#| exercise: ex20_new
+#| setup: true
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score, recall_score, precision_score
+churn = pd.read_csv("data/customer-churn.csv").drop_duplicates().reset_index(drop=True)
+num = ["tenure_months", "monthly_charge", "support_calls", "usage_gb"]
+cat = ["region", "contract", "payment_method"]
+X = churn[num + cat]
+y = churn["churned"]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42, stratify=y)
+pre = ColumnTransformer([
+    ("num", make_pipeline(SimpleImputer(strategy="median"), StandardScaler()), num),
+    ("cat", make_pipeline(SimpleImputer(strategy="constant", fill_value="missing"), OneHotEncoder(handle_unknown="ignore")), cat),
+])
+pipe = Pipeline([("prep", pre), ("model", LogisticRegression(max_iter=1000, class_weight="balanced"))])
+pipe.fit(X_train, y_train)
+```
+
+```{pyodide}
+#| exercise: ex20_new
+new = pd.DataFrame({
+    "tenure_months": [4], "monthly_charge": [75.0], "support_calls": [3], "usage_gb": [np.nan],
+    "region": ["East"], "contract": ["month-to-month"], "payment_method": ["cash"],
+})
+prob = float(pipe.______(new)[0, 1])
+print(round(prob, 3))
+```
+
+::: {.hint exercise="ex20_new"}
+::: {.callout-note collapse="false"}
+## Hint
+The method that returns probabilities is `predict_proba`.
+:::
+:::
+
+::: {.solution exercise="ex20_new"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+new = pd.DataFrame({
+    "tenure_months": [4], "monthly_charge": [75.0], "support_calls": [3], "usage_gb": [np.nan],
+    "region": ["East"], "contract": ["month-to-month"], "payment_method": ["cash"],
+})
+prob = float(pipe.predict_proba(new)[0, 1])
+print(round(prob, 3))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex20_new
+#| check: true
+if 'prob' not in globals():
+    feedback = {"correct": False, "message": 'Save the probability as prob.'}
+elif not (0 <= prob <= 1):
+    feedback = {"correct": False, "message": 'prob should be a number between 0 and 1.'}
+elif prob < 0.5:
+    feedback = {"correct": False, "message": 'This is a new, month-to-month customer with 3 support calls, so the risk should be high (above 0.5).'}
+else:
+    feedback = {"correct": True, "message": 'Correct. The pipeline handled the missing usage and the text columns itself.'}
+feedback
+```
+
+## Your turn
+
+1. Replace `LogisticRegression` in the pipeline with `DecisionTreeClassifier(max_depth=4, random_state=0)`. Does the AUC change? (Scaling does not matter to a tree, but it does no harm.)
+2. Remove `usage_gb` and compare the cross-validated AUC. Is it a useful feature?
+3. Change `SimpleImputer(strategy="median")` to `"mean"`. Does anything change? Why might the median be safer for a skewed column?
+
+```{pyodide}
+# Your code here
+
+```
+
+## Common mistakes
+
+- **Preparing data before splitting.** Always put preparation inside the pipeline.
+- **Fitting the scaler on the test set.** Only `transform` the test set. Pipelines do this for you.
+- **Using IDs as features.** `customer_id` carries no meaning and invites overfitting.
+- **Duplicates across train and test.** Remove them first.
+- **Leaky features.** Ask of every column whether you know it at prediction time.
+- **Judging with one split.** Use cross-validation to see the spread.
+- **Forgetting `handle_unknown="ignore"`**, so a new category crashes the model in production.
+
+## Summary
+
+- Models need numbers without gaps. Impute missing values, one-hot encode categories and scale numbers.
+- `ColumnTransformer` applies the right recipe to each column group. `Pipeline` chains preparation and model.
+- A pipeline learns every step from training data only, which stops test information leaking.
+- `cross_val_score` gives a steadier estimate than one split. Use it on training data, and use the test set once.
+- ROC AUC measures ranking quality. A near-perfect score is a warning of leakage.
+- Ask of every feature: will I know this when I predict?
+
+**Tomorrow:** you will compare several kinds of model (trees, forests, boosting), tune them and decide which is worth using.
+
+## Further reading
+
+- [scikit-learn: pipelines and composite estimators](https://scikit-learn.org/stable/modules/compose.html).
+- [scikit-learn: common pitfalls, including data leakage](https://scikit-learn.org/stable/common_pitfalls.html).
+- [Kaggle: data leakage](https://www.kaggle.com/code/alexisbcook/data-leakage), a short free lesson.

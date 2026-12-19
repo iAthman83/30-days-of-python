@@ -1,0 +1,545 @@
+---
+title: "Day 3: Collections"
+subtitle: "Lists, tuples, dictionaries and sets hold many values at once"
+engine: markdown
+pyodide:
+---
+
+::: {.lesson-meta}
+**Level:** Foundations · **Time:** about 2.5 hours · **Needs:** [Day 2](day-02-decisions-and-loops.qmd)
+:::
+
+## Objectives
+
+By the end of today you will be able to:
+
+1. Create, index and slice lists.
+2. Add, remove and sort items.
+3. Store labelled values in dictionaries and loop over them.
+4. Use tuples and sets, and choose the right collection.
+5. Write list and dictionary comprehensions.
+
+## Why collections
+
+Data science is about many values: a column of incomes, a set of district names, a record for each household. Python has four built-in **collections** for this. Today you learn all four, and you will see that pandas tables are built on the same ideas.
+
+| Collection | Written | Ordered | Can change | Use it for |
+|---|---|---|---|---|
+| list | `[1, 2, 3]` | yes | yes | an ordered series of values |
+| tuple | `(1, 2, 3)` | yes | no | a fixed group, such as coordinates |
+| dict | `{"a": 1}` | yes | yes | labelled values: look up by name |
+| set | `{1, 2, 3}` | no | yes | unique values and overlaps |
+
+## Lists
+
+A list holds items in order, in square brackets. Items can be any type.
+
+```{pyodide}
+districts = ["Gulu", "Arua", "Mbale", "Hoima"]
+incomes = [120000, 80000, 350000, 95000]
+
+print(len(districts))
+print(districts[0])     # first item: counting starts at 0
+print(districts[-1])    # last item: negative numbers count from the end
+```
+
+### Slicing
+
+`list[start:stop]` takes items from `start` up to, but **not including**, `stop`. Leave out a number to go to the end.
+
+```{pyodide}
+months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"]
+
+print(months[1:4])     # Feb, Mar, Apr
+print(months[:3])      # first three
+print(months[-2:])     # last two
+print(months[::2])     # every second item
+```
+
+### Changing a list
+
+Lists are **mutable**: you can change them in place.
+
+```{pyodide}
+crops = ["maize", "beans"]
+crops.append("cassava")          # add to the end
+crops.insert(0, "sorghum")       # add at a position
+crops.remove("beans")            # remove by value
+last = crops.pop()               # remove and return the last item
+crops[0] = "millet"              # replace an item
+print(crops, last)
+```
+
+Useful list tools:
+
+```{pyodide}
+scores = [72, 55, 91, 68, 55]
+
+print(min(scores), max(scores), sum(scores))
+print(sum(scores) / len(scores))
+print(sorted(scores))                  # a new sorted list
+print(sorted(scores, reverse=True))    # largest first
+print(scores.count(55))                # how many times 55 appears
+print(91 in scores)
+```
+
+::: {.callout-warning}
+## Copying a list
+`b = a` does **not** copy a list. Both names point to the same list, so changing one changes the other. Make a real copy with `b = a.copy()` or `b = a[:]`.
+:::
+
+## Tuples
+
+A tuple is like a list that cannot change. Use it for values that belong together. You can **unpack** a tuple into separate variables:
+
+```{pyodide}
+location = (2.77, 32.30)          # latitude, longitude
+latitude, longitude = location
+print(latitude, longitude)
+
+low, high = min(scores), max(scores)
+print(low, high)
+```
+
+Functions often return several values as a tuple, so unpacking is common.
+
+## Dictionaries
+
+A dictionary stores **key: value** pairs. You look values up by key instead of by position. It works like a labelled row of a table.
+
+```{pyodide}
+household = {
+    "id": "HH001",
+    "district": "Gulu",
+    "size": 6,
+    "has_water": True,
+}
+
+print(household["district"])
+print(household.get("income", "not recorded"))   # safe lookup with a default
+```
+
+`household["income"]` would raise a `KeyError` because the key does not exist. `.get()` returns a default instead.
+
+Add or change a key by assigning to it, and loop over keys and values with `.items()`:
+
+```{pyodide}
+household["income"] = 450000
+household["size"] += 1
+del household["has_water"]
+
+for key, value in household.items():
+    print(f"{key}: {value}")
+
+print(list(household.keys()))
+print(list(household.values()))
+```
+
+### Counting with a dictionary
+
+A very common pattern: count how often each value appears.
+
+```{pyodide}
+crops = ["maize", "beans", "maize", "cassava", "maize", "beans"]
+
+counts = {}
+for crop in crops:
+    counts[crop] = counts.get(crop, 0) + 1
+
+counts
+```
+
+`counts.get(crop, 0)` gives the current count, or 0 the first time a crop appears. (pandas will do this for you in one line, from Day 8. Doing it by hand once shows you what it is doing.)
+
+## Sets
+
+A set holds **unique** values, with no order. Use it to remove duplicates and to compare groups.
+
+```{pyodide}
+raw = ["Gulu", "Arua", "Gulu", "Mbale", "Arua"]
+unique = set(raw)
+print(unique)
+print(len(unique))
+
+survey_a = {"Gulu", "Arua", "Mbale"}
+survey_b = {"Arua", "Mbale", "Hoima"}
+print(survey_a & survey_b)    # in both
+print(survey_a | survey_b)    # in either
+print(survey_a - survey_b)    # in A but not B
+```
+
+## Comprehensions
+
+A **list comprehension** builds a new list in one line. Read it as "give me `expression` for each `item` in `collection`, `if` the condition holds".
+
+```{pyodide}
+incomes = [120000, 80000, 350000, 95000]
+
+in_thousands = [x / 1000 for x in incomes]
+high = [x for x in incomes if x > 100000]
+labels = ["high" if x > 100000 else "low" for x in incomes]
+
+print(in_thousands)
+print(high)
+print(labels)
+```
+
+A **dictionary comprehension** builds a dict the same way:
+
+```{pyodide}
+districts = ["Gulu", "Arua", "Mbale"]
+name_lengths = {d: len(d) for d in districts}
+name_lengths
+```
+
+Use a comprehension when it fits on one readable line. If it gets long, use a normal loop.
+
+## Lists of dictionaries: your first table
+
+A list of dictionaries is a table. Each dictionary is a row and each key is a column name. This is the shape of most data you will meet, and it is how pandas thinks about rows.
+
+```{pyodide}
+households = [
+    {"id": "HH001", "district": "Gulu", "income": 120000},
+    {"id": "HH002", "district": "Arua", "income": 80000},
+    {"id": "HH003", "district": "Gulu", "income": 350000},
+]
+
+gulu_incomes = [h["income"] for h in households if h["district"] == "Gulu"]
+print(gulu_incomes)
+print(sum(gulu_incomes) / len(gulu_incomes))
+```
+
+## Exercises
+
+### Exercise 1: Slice a list
+
+`rainfall` holds 12 monthly values (January to December). Save the **first quarter** (January to March) as `q1` and the **last two months** as `last_two`.
+
+```{pyodide}
+#| exercise: ex3_slice
+#| setup: true
+rainfall = [10, 25, 80, 140, 120, 60, 30, 20, 70, 130, 40, 15]
+```
+
+```{pyodide}
+#| exercise: ex3_slice
+q1 = rainfall[______]
+last_two = rainfall[______]
+print(q1, last_two)
+```
+
+::: {.hint exercise="ex3_slice"}
+::: {.callout-note collapse="false"}
+## Hint
+The first three items are `rainfall[:3]`. The last two are `rainfall[-2:]`.
+:::
+:::
+
+::: {.solution exercise="ex3_slice"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+q1 = rainfall[:3]
+last_two = rainfall[-2:]
+print(q1, last_two)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex3_slice
+#| check: true
+if not all(n in globals() for n in ('q1', 'last_two')):
+    feedback = {"correct": False, "message": 'Create q1 and last_two.'}
+elif q1 != [10, 25, 80]:
+    feedback = {"correct": False, "message": 'q1 should be the first three values: rainfall[:3].'}
+elif last_two != [40, 15]:
+    feedback = {"correct": False, "message": 'last_two should be the last two values: rainfall[-2:].'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 2: Add and sort
+
+`districts` is a list. Add `"Lira"` to it, then save a **sorted** copy as `sorted_districts`. Sorted text goes in alphabetical order.
+
+```{pyodide}
+#| exercise: ex3_list
+#| setup: true
+districts = ["Mbale", "Arua", "Gulu"]
+```
+
+```{pyodide}
+#| exercise: ex3_list
+districts.______("Lira")
+sorted_districts = ______(districts)
+sorted_districts
+```
+
+::: {.hint exercise="ex3_list"}
+::: {.callout-note collapse="false"}
+## Hint
+Use `districts.append("Lira")`, then `sorted(districts)`.
+:::
+:::
+
+::: {.solution exercise="ex3_list"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+districts.append("Lira")
+sorted_districts = sorted(districts)
+sorted_districts
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex3_list
+#| check: true
+if 'sorted_districts' not in globals():
+    feedback = {"correct": False, "message": 'Save the sorted list as sorted_districts.'}
+elif sorted_districts != ['Arua', 'Gulu', 'Lira', 'Mbale']:
+    feedback = {"correct": False, "message": "Expected ['Arua', 'Gulu', 'Lira', 'Mbale']. Did you append Lira before sorting?"}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 3: Update a record
+
+`household` is a dictionary. Add a new key `"district"` with the value `"Gulu"`, and increase `"size"` by 1.
+
+```{pyodide}
+#| exercise: ex3_dict
+#| setup: true
+household = {"id": "HH001", "size": 6}
+```
+
+```{pyodide}
+#| exercise: ex3_dict
+household[______] = ______
+household["size"] ______
+household
+```
+
+::: {.hint exercise="ex3_dict"}
+::: {.callout-note collapse="false"}
+## Hint
+Assign to a new key with `household["district"] = "Gulu"`. Add 1 with `household["size"] += 1`.
+:::
+:::
+
+::: {.solution exercise="ex3_dict"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+household["district"] = "Gulu"
+household["size"] += 1
+household
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex3_dict
+#| check: true
+if household.get('district') != 'Gulu':
+    feedback = {"correct": False, "message": "Add the key 'district' with the value 'Gulu'."}
+elif household.get('size') != 7:
+    feedback = {"correct": False, "message": 'size should now be 7 (it started at 6).'}
+elif household.get('id') != 'HH001':
+    feedback = {"correct": False, "message": 'Keep the other keys as they are.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 4: Count with a dictionary
+
+Count how many times each main crop appears in `crops`. Save the result as `counts`, a dictionary such as `{"maize": 3, ...}`.
+
+```{pyodide}
+#| exercise: ex3_count
+#| setup: true
+crops = ["maize", "beans", "maize", "cassava", "maize", "beans", "maize"]
+```
+
+```{pyodide}
+#| exercise: ex3_count
+counts = {}
+for crop in crops:
+    counts[crop] = ______
+counts
+```
+
+::: {.hint exercise="ex3_count"}
+::: {.callout-note collapse="false"}
+## Hint
+The current count is `counts.get(crop, 0)`. Add 1 to it.
+:::
+:::
+
+::: {.solution exercise="ex3_count"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+counts = {}
+for crop in crops:
+    counts[crop] = counts.get(crop, 0) + 1
+counts
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex3_count
+#| check: true
+if 'counts' not in globals():
+    feedback = {"correct": False, "message": 'Save the dictionary as counts.'}
+elif counts != {'maize': 4, 'beans': 2, 'cassava': 1}:
+    feedback = {"correct": False, "message": 'Expected maize 4, beans 2, cassava 1. Use counts.get(crop, 0) + 1.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 5: Unique districts
+
+`visits` lists the district of each clinic visit, with repeats. Save the **number of different districts** as `n_districts` and an alphabetically sorted list of them as `district_list`.
+
+```{pyodide}
+#| exercise: ex3_set
+#| setup: true
+visits = ["Gulu", "Arua", "Gulu", "Mbale", "Hoima", "Arua", "Gulu"]
+```
+
+```{pyodide}
+#| exercise: ex3_set
+unique = ______(visits)
+n_districts = len(unique)
+district_list = sorted(unique)
+print(n_districts, district_list)
+```
+
+::: {.hint exercise="ex3_set"}
+::: {.callout-note collapse="false"}
+## Hint
+`set(visits)` removes duplicates. `len()` counts them and `sorted()` returns a list.
+:::
+:::
+
+::: {.solution exercise="ex3_set"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+unique = set(visits)
+n_districts = len(unique)
+district_list = sorted(unique)
+print(n_districts, district_list)
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex3_set
+#| check: true
+if not all(n in globals() for n in ('n_districts', 'district_list')):
+    feedback = {"correct": False, "message": 'Create n_districts and district_list.'}
+elif n_districts != 4:
+    feedback = {"correct": False, "message": 'There are 4 different districts.'}
+elif district_list != ['Arua', 'Gulu', 'Hoima', 'Mbale']:
+    feedback = {"correct": False, "message": 'district_list should be the sorted unique names.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 6: Filter records with a comprehension
+
+`households` is a list of dictionaries. Use a list comprehension to save the **ids** of households with an income above 100,000 as `high_ids`.
+
+```{pyodide}
+#| exercise: ex3_comp
+#| setup: true
+households = [
+    {"id": "HH001", "income": 120000},
+    {"id": "HH002", "income": 80000},
+    {"id": "HH003", "income": 350000},
+    {"id": "HH004", "income": 100000},
+]
+```
+
+```{pyodide}
+#| exercise: ex3_comp
+high_ids = [h[______] for h in households if ______]
+high_ids
+```
+
+::: {.hint exercise="ex3_comp"}
+::: {.callout-note collapse="false"}
+## Hint
+The value you want is `h["id"]`. The condition is `h["income"] > 100000`.
+:::
+:::
+
+::: {.solution exercise="ex3_comp"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+high_ids = [h["id"] for h in households if h["income"] > 100000]
+high_ids
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex3_comp
+#| check: true
+if 'high_ids' not in globals():
+    feedback = {"correct": False, "message": 'Save the list as high_ids.'}
+elif high_ids != ['HH001', 'HH003']:
+    feedback = {"correct": False, "message": "Expected ['HH001', 'HH003']. Keep the id, and only when income > 100000."}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+## Your turn
+
+Make a list of dictionaries with at least five people or products, each with at least three keys (for example `name`, `age`, `city`). Then:
+
+1. Print the average of one numeric key.
+2. Use a list comprehension to list the names of everyone who meets a condition.
+3. Build a dictionary that counts how many records share each value of one key.
+
+```{pyodide}
+# Your code here
+
+```
+
+## Common mistakes
+
+- **Index out of range.** A list of 4 items has indexes 0 to 3. `items[4]` raises an `IndexError`.
+- **Forgetting that slices stop before the end.** `items[1:3]` has two items, not three.
+- **Copying with `=`.** `b = a` makes both names share one list. Use `a.copy()`.
+- **A `KeyError`.** The key does not exist, or is spelt differently (`"District"` is not `"district"`). Use `.get()` when a key may be missing.
+- **`{}` is an empty dict, not an empty set.** Write `set()` for an empty set.
+- **Changing a collection while looping over it.** Build a new one instead.
+
+## Summary
+
+- Lists are ordered and changeable: `append`, `pop`, `sorted`, slicing with `[start:stop]`.
+- Tuples are ordered and fixed. Unpack them: `a, b = pair`.
+- Dictionaries map keys to values: `d["key"]`, `d.get("key", default)`, `d.items()`.
+- Sets keep unique values and compare groups with `&`, `|` and `-`.
+- A comprehension builds a list or dict in one line. A list of dictionaries is a table.
+
+**Tomorrow:** you will package your code into functions, so you can reuse it without copying and pasting.
+
+## Further reading
+
+- [The Python tutorial: data structures](https://docs.python.org/3/tutorial/datastructures.html).
+- [Real Python: lists and tuples](https://realpython.com/python-lists-tuples/).

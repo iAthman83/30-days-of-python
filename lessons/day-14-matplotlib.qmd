@@ -1,0 +1,685 @@
+---
+title: "Day 14: Visualisation I, matplotlib"
+subtitle: "Draw line, bar, scatter and histogram charts, and choose the right one for your question"
+engine: markdown
+pyodide:
+  packages:
+    - pandas
+    - matplotlib
+  resources:
+    - ../data/penguins.csv
+    - ../data/gapminder.csv
+---
+
+::: {.lesson-meta}
+**Level:** Analysis and modelling · **Time:** about 2.5 hours · **Needs:** [Day 13](day-13-project-messy-data.qmd) · **Packages:** pandas, matplotlib · **Data:** `data/penguins.csv`, `data/gapminder.csv`
+:::
+
+## Objectives
+
+By the end of today you will be able to:
+
+1. Explain the figure and axes model of matplotlib.
+2. Draw line, scatter, bar and histogram charts from a DataFrame.
+3. Add titles, axis labels, legends and annotations.
+4. Arrange several charts with `subplots`.
+5. Choose a chart type for a question, and avoid misleading charts.
+
+## Why draw charts
+
+A table of 344 rows hides what a picture shows at once: the shape, the groups, the outliers. You will use charts to **explore** data (for yourself) and to **explain** it (to others). Those are different jobs. Exploring charts can be rough and fast. Explaining charts must be clear enough that a reader gets the point in five seconds.
+
+**matplotlib** is Python's foundation plotting library. Other tools, including seaborn (tomorrow) and pandas' own `.plot()`, sit on top of it, so learning it pays off everywhere.
+
+```{pyodide}
+import pandas as pd
+import matplotlib.pyplot as plt
+
+penguins = pd.read_csv("data/penguins.csv")
+gap = pd.read_csv("data/gapminder.csv")
+```
+
+## Figure and axes
+
+Every chart lives in a **figure** (the whole canvas) that holds one or more **axes** (a single plot with its own x and y). The usual start is:
+
+```python
+fig, ax = plt.subplots()
+```
+
+Then you draw on `ax` with methods such as `ax.plot()`, and finish with `plt.show()`. This is called the object-oriented style, and it is the one to use. It keeps charts separate when you draw several.
+
+## A line chart: change over time
+
+A line chart shows a value **moving along an ordered axis**, usually time.
+
+```{pyodide}
+uganda = gap[gap["country"] == "Uganda"]
+
+fig, ax = plt.subplots(figsize=(6, 3.5))
+ax.plot(uganda["year"], uganda["lifeExp"], marker="o")
+ax.set_xlabel("Year")
+ax.set_ylabel("Life expectancy (years)")
+ax.set_title("Life expectancy in Uganda, 1952–2007")
+plt.show()
+```
+
+Always label the axes **with units**, and give the chart a title that says what it shows. `figsize=(width, height)` in inches controls the size. On a phone, a width of about 6 works well.
+
+Several lines on one chart need a **legend**: give each a `label`, then call `ax.legend()`:
+
+```{pyodide}
+fig, ax = plt.subplots(figsize=(6, 3.5))
+for country in ["Uganda", "Kenya", "Rwanda"]:
+    d = gap[gap["country"] == country]
+    ax.plot(d["year"], d["lifeExp"], label=country)
+ax.set_xlabel("Year")
+ax.set_ylabel("Life expectancy (years)")
+ax.set_title("Three East African countries")
+ax.legend()
+plt.show()
+```
+
+Notice Rwanda's dip in the 1990s. A line chart makes the story visible in a second, where the table hides it.
+
+## A scatter plot: two numbers
+
+A scatter plot shows the **relationship between two numeric columns**, one dot per row. Drop rows with missing values first, or the points will be missing.
+
+```{pyodide}
+clean = penguins.dropna(subset=["flipper_length_mm", "body_mass_g"])
+
+fig, ax = plt.subplots(figsize=(6, 4))
+ax.scatter(clean["flipper_length_mm"], clean["body_mass_g"], alpha=0.6)
+ax.set_xlabel("Flipper length (mm)")
+ax.set_ylabel("Body mass (g)")
+ax.set_title("Longer flippers go with heavier penguins")
+plt.show()
+```
+
+`alpha=0.6` makes points see-through, so overlapping dots stay visible. To colour by group, draw one scatter per group:
+
+```{pyodide}
+fig, ax = plt.subplots(figsize=(6, 4))
+for species, d in clean.groupby("species"):
+    ax.scatter(d["flipper_length_mm"], d["body_mass_g"], alpha=0.6, label=species)
+ax.set_xlabel("Flipper length (mm)")
+ax.set_ylabel("Body mass (g)")
+ax.legend(title="Species")
+plt.show()
+```
+
+## A bar chart: compare categories
+
+A bar chart compares **a number across categories**, such as counts or averages. Keep the bars starting at zero, because the eye reads bar length as the value.
+
+```{pyodide}
+counts = penguins["species"].value_counts()
+
+fig, ax = plt.subplots(figsize=(5, 3.5))
+ax.bar(counts.index, counts.values)
+ax.set_ylabel("Number of penguins")
+ax.set_title("Penguins recorded by species")
+plt.show()
+```
+
+With long category names, a horizontal bar chart (`ax.barh`) is easier to read, especially on a phone.
+
+## A histogram: the shape of one number
+
+A histogram shows **how one numeric column is distributed**: where values pile up, how wide they spread, whether there are two humps.
+
+```{pyodide}
+fig, ax = plt.subplots(figsize=(6, 3.5))
+ax.hist(penguins["body_mass_g"].dropna(), bins=20, edgecolor="white")
+ax.set_xlabel("Body mass (g)")
+ax.set_ylabel("Number of penguins")
+ax.set_title("Two groups hide in one histogram")
+plt.show()
+```
+
+The two humps are no accident: Gentoo penguins are much heavier than the others. The `bins` setting changes the picture, so try a few values. Too few bins hide the shape, and too many make noise.
+
+## Several charts in one figure
+
+`plt.subplots(rows, columns)` makes a grid of axes. `axes` is an array you can index.
+
+```{pyodide}
+fig, axes = plt.subplots(1, 2, figsize=(8, 3.2))
+
+axes[0].hist(penguins["flipper_length_mm"].dropna(), bins=15, color="steelblue")
+axes[0].set_title("Flipper length")
+axes[0].set_xlabel("mm")
+
+axes[1].hist(penguins["bill_length_mm"].dropna(), bins=15, color="darkorange")
+axes[1].set_title("Bill length")
+axes[1].set_xlabel("mm")
+
+fig.tight_layout()
+plt.show()
+```
+
+`fig.tight_layout()` stops labels from overlapping. Use `sharey=True` in `plt.subplots(...)` when charts must use the same scale.
+
+## Annotating and saving
+
+Point at the thing you want the reader to see:
+
+```{pyodide}
+fig, ax = plt.subplots(figsize=(6, 3.5))
+rwanda = gap[gap["country"] == "Rwanda"]
+ax.plot(rwanda["year"], rwanda["lifeExp"])
+low = rwanda.loc[rwanda["lifeExp"].idxmin()]
+ax.annotate("1992 low", xy=(low["year"], low["lifeExp"]),
+            xytext=(1965, 30), arrowprops={"arrowstyle": "->"})
+ax.set_title("Life expectancy in Rwanda")
+ax.set_xlabel("Year")
+ax.set_ylabel("Years")
+fig.savefig("rwanda.png", dpi=150, bbox_inches="tight")
+plt.show()
+```
+
+`fig.savefig("name.png")` writes the image to a file. Use `dpi=150` or more for reports.
+
+## Choosing the right chart
+
+Start from the **question**, not the chart.
+
+| Your question | Chart |
+|---|---|
+| How does a value change over time? | Line |
+| How are two numbers related? | Scatter |
+| How do categories compare? | Bar (starts at zero) |
+| What is the shape of one number? | Histogram |
+| How do groups compare in spread? | Box plot (tomorrow) |
+| How do parts make up a whole? | A stacked or single bar. Avoid pie charts with more than three slices |
+
+## Charts that mislead
+
+A chart can be accurate and still deceive. Watch for these, in your own work and in what you read:
+
+- **A bar chart that does not start at zero.** It exaggerates small differences.
+- **A different y-axis range on charts you compare.** Use the same scale.
+- **Two y-axes on one chart.** You can make any two lines appear to follow each other.
+- **3D effects and decoration.** They distort sizes and add nothing.
+- **Colours that need to be read by colour alone.** About 1 in 12 men has colour-vision deficiency. Add labels or use different markers.
+- **Cutting off the data you dislike.** Show the full range, or say what you removed.
+
+Compare the same numbers drawn two ways:
+
+```{pyodide}
+values = [96, 98, 100]
+labels = ["A", "B", "C"]
+
+fig, axes = plt.subplots(1, 2, figsize=(8, 3))
+axes[0].bar(labels, values)
+axes[0].set_ylim(95, 101)
+axes[0].set_title("Misleading: axis starts at 95")
+axes[1].bar(labels, values)
+axes[1].set_ylim(0, 110)
+axes[1].set_title("Honest: axis starts at 0")
+fig.tight_layout()
+plt.show()
+```
+
+## Exercises
+
+`penguins` and `gap` are loaded for you, and `pd` and `plt` are imported. Use `fig, ax = plt.subplots()` and draw on `ax`. The checkers inspect your `ax`.
+
+### Exercise 1: A labelled line chart
+
+Draw life expectancy in **Rwanda** over time. Use `year` on the x-axis and `lifeExp` on the y-axis. Set an x-axis label, a y-axis label and a title (any wording).
+
+```{pyodide}
+#| exercise: ex14_line
+#| setup: true
+import pandas as pd
+import matplotlib.pyplot as plt
+penguins = pd.read_csv("data/penguins.csv")
+gap = pd.read_csv("data/gapminder.csv")
+```
+
+```{pyodide}
+#| exercise: ex14_line
+rwanda = gap[gap["country"] == "Rwanda"]
+
+fig, ax = plt.subplots(figsize=(6, 3.5))
+ax.plot(______, ______)
+ax.set_xlabel(______)
+ax.set_ylabel(______)
+ax.set_title(______)
+plt.show()
+```
+
+::: {.hint exercise="ex14_line"}
+::: {.callout-note collapse="false"}
+## Hint
+Plot `rwanda["year"]` against `rwanda["lifeExp"]`. Each `set_` method takes a string.
+:::
+:::
+
+::: {.solution exercise="ex14_line"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+rwanda = gap[gap["country"] == "Rwanda"]
+
+fig, ax = plt.subplots(figsize=(6, 3.5))
+ax.plot(rwanda["year"], rwanda["lifeExp"])
+ax.set_xlabel("Year")
+ax.set_ylabel("Life expectancy (years)")
+ax.set_title("Life expectancy in Rwanda")
+plt.show()
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex14_line
+#| check: true
+if 'ax' not in globals() or len(ax.lines) != 1:
+    feedback = {"correct": False, "message": 'Draw exactly one line with ax.plot().'}
+elif list(ax.lines[0].get_ydata()) != gap[gap['country'] == 'Rwanda']['lifeExp'].tolist():
+    feedback = {"correct": False, "message": "The y values should be Rwanda's lifeExp."}
+elif not ax.get_xlabel() or not ax.get_ylabel() or not ax.get_title():
+    feedback = {"correct": False, "message": 'Add an x label, a y label and a title.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. A clear, labelled chart.'}
+feedback
+```
+
+### Exercise 2: A scatter plot
+
+Draw a scatter plot of **bill length** (x) against **bill depth** (y) for penguins with no missing values in either column. Label both axes.
+
+```{pyodide}
+#| exercise: ex14_scatter
+#| setup: true
+import pandas as pd
+import matplotlib.pyplot as plt
+penguins = pd.read_csv("data/penguins.csv")
+gap = pd.read_csv("data/gapminder.csv")
+```
+
+```{pyodide}
+#| exercise: ex14_scatter
+clean = penguins.dropna(subset=["bill_length_mm", "bill_depth_mm"])
+
+fig, ax = plt.subplots(figsize=(6, 4))
+ax.scatter(______, ______, alpha=0.6)
+ax.set_xlabel(______)
+ax.set_ylabel(______)
+plt.show()
+```
+
+::: {.hint exercise="ex14_scatter"}
+::: {.callout-note collapse="false"}
+## Hint
+Use `clean["bill_length_mm"]` for x and `clean["bill_depth_mm"]` for y.
+:::
+:::
+
+::: {.solution exercise="ex14_scatter"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+clean = penguins.dropna(subset=["bill_length_mm", "bill_depth_mm"])
+
+fig, ax = plt.subplots(figsize=(6, 4))
+ax.scatter(clean["bill_length_mm"], clean["bill_depth_mm"], alpha=0.6)
+ax.set_xlabel("Bill length (mm)")
+ax.set_ylabel("Bill depth (mm)")
+plt.show()
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex14_scatter
+#| check: true
+if 'ax' not in globals() or len(ax.collections) != 1:
+    feedback = {"correct": False, "message": 'Draw one scatter with ax.scatter().'}
+elif ax.collections[0].get_offsets().shape[0] != 342:
+    feedback = {"correct": False, "message": '342 penguins have both measurements. Drop the missing rows first.'}
+elif not ax.get_xlabel() or not ax.get_ylabel():
+    feedback = {"correct": False, "message": 'Label both axes.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 3: A bar chart
+
+Draw a bar chart of the number of penguins on each **island**. Use `value_counts()`, and set a y-axis label.
+
+```{pyodide}
+#| exercise: ex14_bar
+#| setup: true
+import pandas as pd
+import matplotlib.pyplot as plt
+penguins = pd.read_csv("data/penguins.csv")
+gap = pd.read_csv("data/gapminder.csv")
+```
+
+```{pyodide}
+#| exercise: ex14_bar
+counts = penguins["island"].value_counts()
+
+fig, ax = plt.subplots(figsize=(5, 3.5))
+ax.bar(counts.______, counts.______)
+ax.set_ylabel(______)
+plt.show()
+```
+
+::: {.hint exercise="ex14_bar"}
+::: {.callout-note collapse="false"}
+## Hint
+The categories are `counts.index` and the heights are `counts.values`.
+:::
+:::
+
+::: {.solution exercise="ex14_bar"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+counts = penguins["island"].value_counts()
+
+fig, ax = plt.subplots(figsize=(5, 3.5))
+ax.bar(counts.index, counts.values)
+ax.set_ylabel("Number of penguins")
+plt.show()
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex14_bar
+#| check: true
+if 'ax' not in globals() or len(ax.patches) != 3:
+    feedback = {"correct": False, "message": 'Draw one bar per island (3 bars) with ax.bar().'}
+elif sorted(round(b.get_height()) for b in ax.patches) != [52, 124, 168]:
+    feedback = {"correct": False, "message": 'The bar heights should be the island counts: 168, 124 and 52.'}
+elif not ax.get_ylabel():
+    feedback = {"correct": False, "message": 'Add a y-axis label.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 4: A histogram
+
+Draw a histogram of **flipper length** with **15 bins**. Drop missing values first. Label the x-axis.
+
+```{pyodide}
+#| exercise: ex14_hist
+#| setup: true
+import pandas as pd
+import matplotlib.pyplot as plt
+penguins = pd.read_csv("data/penguins.csv")
+gap = pd.read_csv("data/gapminder.csv")
+```
+
+```{pyodide}
+#| exercise: ex14_hist
+fig, ax = plt.subplots(figsize=(6, 3.5))
+ax.hist(penguins["flipper_length_mm"].______(), bins=______)
+ax.set_xlabel(______)
+plt.show()
+```
+
+::: {.hint exercise="ex14_hist"}
+::: {.callout-note collapse="false"}
+## Hint
+`dropna()` removes missing values. Use `bins=15`.
+:::
+:::
+
+::: {.solution exercise="ex14_hist"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+fig, ax = plt.subplots(figsize=(6, 3.5))
+ax.hist(penguins["flipper_length_mm"].dropna(), bins=15)
+ax.set_xlabel("Flipper length (mm)")
+plt.show()
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex14_hist
+#| check: true
+if 'ax' not in globals() or len(ax.patches) != 15:
+    feedback = {"correct": False, "message": 'Use bins=15 so the histogram has 15 bars.'}
+elif round(sum(b.get_height() for b in ax.patches)) != 342:
+    feedback = {"correct": False, "message": 'The bars should add up to the 342 penguins with a flipper length. Did you drop the missing values?'}
+elif not ax.get_xlabel():
+    feedback = {"correct": False, "message": 'Label the x-axis.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 5: Two charts side by side
+
+Make a figure with **two axes in one row**. In the left axes draw a histogram of `body_mass_g`, and in the right axes a histogram of `bill_length_mm`. Give each axes a title.
+
+```{pyodide}
+#| exercise: ex14_subplots
+#| setup: true
+import pandas as pd
+import matplotlib.pyplot as plt
+penguins = pd.read_csv("data/penguins.csv")
+gap = pd.read_csv("data/gapminder.csv")
+```
+
+```{pyodide}
+#| exercise: ex14_subplots
+fig, axes = plt.subplots(1, ______, figsize=(8, 3.2))
+axes[0].hist(penguins["body_mass_g"].dropna(), bins=15)
+axes[0].set_title(______)
+axes[1].hist(penguins["bill_length_mm"].dropna(), bins=15)
+axes[1].set_title(______)
+fig.tight_layout()
+plt.show()
+```
+
+::: {.hint exercise="ex14_subplots"}
+::: {.callout-note collapse="false"}
+## Hint
+Two columns: `plt.subplots(1, 2, ...)`. Titles are strings.
+:::
+:::
+
+::: {.solution exercise="ex14_subplots"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+fig, axes = plt.subplots(1, 2, figsize=(8, 3.2))
+axes[0].hist(penguins["body_mass_g"].dropna(), bins=15)
+axes[0].set_title("Body mass")
+axes[1].hist(penguins["bill_length_mm"].dropna(), bins=15)
+axes[1].set_title("Bill length")
+fig.tight_layout()
+plt.show()
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex14_subplots
+#| check: true
+if 'fig' not in globals() or len(fig.axes) != 2:
+    feedback = {"correct": False, "message": 'The figure should have 2 axes.'}
+elif not all(a.get_title() for a in fig.axes):
+    feedback = {"correct": False, "message": 'Give both axes a title.'}
+elif not all(len(a.patches) > 0 for a in fig.axes):
+    feedback = {"correct": False, "message": 'Draw a histogram in each axes.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 6: Compare groups with a legend
+
+Draw one line per country for **Uganda, Kenya and Tanzania**, with `year` on the x-axis and `gdpPercap` on the y-axis. Give each line a `label` and add a legend.
+
+```{pyodide}
+#| exercise: ex14_legend
+#| setup: true
+import pandas as pd
+import matplotlib.pyplot as plt
+penguins = pd.read_csv("data/penguins.csv")
+gap = pd.read_csv("data/gapminder.csv")
+```
+
+```{pyodide}
+#| exercise: ex14_legend
+fig, ax = plt.subplots(figsize=(6, 3.5))
+for country in ["Uganda", "Kenya", "Tanzania"]:
+    d = gap[gap["country"] == country]
+    ax.plot(d["year"], d["gdpPercap"], label=______)
+ax.set_xlabel("Year")
+ax.set_ylabel("GDP per person")
+ax.______()
+plt.show()
+```
+
+::: {.hint exercise="ex14_legend"}
+::: {.callout-note collapse="false"}
+## Hint
+The label is the variable `country`. Call `ax.legend()`.
+:::
+:::
+
+::: {.solution exercise="ex14_legend"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+fig, ax = plt.subplots(figsize=(6, 3.5))
+for country in ["Uganda", "Kenya", "Tanzania"]:
+    d = gap[gap["country"] == country]
+    ax.plot(d["year"], d["gdpPercap"], label=country)
+ax.set_xlabel("Year")
+ax.set_ylabel("GDP per person")
+ax.legend()
+plt.show()
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex14_legend
+#| check: true
+if 'ax' not in globals() or len(ax.lines) != 3:
+    feedback = {"correct": False, "message": 'Draw three lines, one per country.'}
+elif ax.get_legend() is None:
+    feedback = {"correct": False, "message": 'Add a legend with ax.legend().'}
+elif sorted(t.get_text() for t in ax.get_legend().get_texts()) != ['Kenya', 'Tanzania', 'Uganda']:
+    feedback = {"correct": False, "message": 'The legend should list Kenya, Tanzania and Uganda. Pass label=country.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Exercise 7: Fix a misleading chart
+
+This bar chart of three schools' pass rates starts its axis at 90, which exaggerates the gap. Redraw it so the y-axis **starts at 0** and ends at 100, and add a y-axis label.
+
+```{pyodide}
+#| exercise: ex14_honest
+#| setup: true
+import pandas as pd
+import matplotlib.pyplot as plt
+penguins = pd.read_csv("data/penguins.csv")
+gap = pd.read_csv("data/gapminder.csv")
+```
+
+```{pyodide}
+#| exercise: ex14_honest
+schools = ["North", "Central", "South"]
+pass_rate = [92, 95, 97]
+
+fig, ax = plt.subplots(figsize=(5, 3.5))
+ax.bar(schools, pass_rate)
+ax.set_ylim(______, ______)
+ax.set_ylabel(______)
+plt.show()
+```
+
+::: {.hint exercise="ex14_honest"}
+::: {.callout-note collapse="false"}
+## Hint
+Use `ax.set_ylim(0, 100)` and a label such as `"Pass rate (%)"`.
+:::
+:::
+
+::: {.solution exercise="ex14_honest"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+schools = ["North", "Central", "South"]
+pass_rate = [92, 95, 97]
+
+fig, ax = plt.subplots(figsize=(5, 3.5))
+ax.bar(schools, pass_rate)
+ax.set_ylim(0, 100)
+ax.set_ylabel("Pass rate (%)")
+plt.show()
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: ex14_honest
+#| check: true
+if 'ax' not in globals():
+    feedback = {"correct": False, "message": 'Draw the chart on ax.'}
+elif ax.get_ylim() != (0.0, 100.0):
+    feedback = {"correct": False, "message": 'Set the y-axis limits to 0 and 100 with ax.set_ylim(0, 100).'}
+elif not ax.get_ylabel():
+    feedback = {"correct": False, "message": 'Add a y-axis label.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. Now the bars show the true, small differences.'}
+feedback
+```
+
+## Your turn
+
+Pick **one question** about the penguins or Gapminder data and answer it with **one clear chart** that you could show to a non-technical colleague. For example:
+
+- Which penguin species has the longest bills, and how much do they vary?
+- Did life expectancy rise in every continent between 1952 and 2007? (Group by continent and year, and draw one line per continent.)
+
+Check your chart against this list: a title that states the finding, labelled axes with units, readable text, a legend only if needed, and a y-axis that is not misleading.
+
+```{pyodide}
+fig, ax = plt.subplots(figsize=(6, 4))
+# Your code here
+plt.show()
+```
+
+## Common mistakes
+
+- **Using `plt.plot()` for everything.** It works for one chart, but gets confusing with several. Use `fig, ax = plt.subplots()`.
+- **Missing values.** `NaN` leaves gaps or removes points. Decide what to do with them first.
+- **No axis labels or units.** A chart without them cannot be read on its own.
+- **Too many categories.** A bar chart with 40 bars is unreadable. Show the top 10, or use a table.
+- **Forgetting `plt.show()`**, or drawing on the wrong axes after creating several.
+- **Overlapping labels.** Use `fig.tight_layout()` or rotate with `ax.tick_params(axis="x", rotation=45)`.
+
+## Summary
+
+- A figure holds axes. Use `fig, ax = plt.subplots()` and draw with `ax.plot`, `ax.scatter`, `ax.bar` and `ax.hist`.
+- Label axes with units, title what the chart shows, and add a legend when you draw several groups.
+- `plt.subplots(rows, cols)` arranges several charts. `fig.savefig("name.png")` saves one.
+- Choose the chart from the question: line for time, scatter for two numbers, bar for categories, histogram for one number's shape.
+- Start bars at zero and compare on the same scale.
+
+**Tomorrow:** seaborn draws statistical charts with far less code, and you will use it to explore a dataset step by step.
+
+## Further reading
+
+- [matplotlib: quick start guide](https://matplotlib.org/stable/users/explain/quick_start.html).
+- [From Data to Viz](https://www.data-to-viz.com/), a decision tree for choosing a chart.
+- [Python Data Science Handbook, chapter 4: visualization with matplotlib](https://jakevdp.github.io/PythonDataScienceHandbook/04.00-introduction-to-matplotlib.html).

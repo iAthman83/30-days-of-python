@@ -1,0 +1,703 @@
+---
+title: "Day 30: Capstone, part 2: model, communicate and finish"
+subtitle: "Test your question fairly, explain the result honestly, and package your project"
+engine: markdown
+pyodide:
+  packages:
+    - numpy
+    - pandas
+    - matplotlib
+    - scikit-learn
+  resources:
+    - ../data/clinic-visits.csv
+    - ../data/school-attendance.csv
+    - ../data/market-prices.csv
+---
+
+::: {.lesson-meta}
+**Level:** Advanced and professional · **Time:** about 4 hours · **Needs:** [Day 29](day-29-capstone-1.qmd) · **Packages:** numpy, pandas, matplotlib, scikit-learn · **Data:** `data/clinic-visits.csv`, `data/school-attendance.csv`, `data/market-prices.csv`
+:::
+
+## Objectives
+
+By the end of today you will be able to:
+
+1. Fit a baseline and a fair model on your own question, and report the score honestly.
+2. Explain which factors matter, without claiming more than the data shows.
+3. Write a headline, findings, limits and a recommendation for a non-technical reader.
+4. Package the project with a README, a tested cleaning function and a clear folder.
+5. Plan what to learn next.
+
+## Where you are
+
+Yesterday you chose a dataset, framed a question, audited and cleaned the data, and explored it. Today you finish:
+
+1. **Model** the outcome fairly (or test your hypotheses).
+2. **Interpret** the result, and say what it does **not** show.
+3. **Communicate** to someone who will make a decision.
+4. **Package** the work so someone else can rerun it.
+
+The graded exercises again follow the **clinic worked example**. Your own project follows the same path, with your own data and question.
+
+## Reference copies
+
+The cell below holds reference versions of the project functions, so later cells run even if you skipped a step.
+
+```{pyodide}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+
+def load_clinic():
+    df = pd.read_csv("data/clinic-visits.csv")
+    return df.assign(
+        wait_minutes=df["wait_minutes"].where(df["wait_minutes"] >= 0),
+        sex=df["sex"].fillna("unknown"),
+    )
+
+NUM = ["age", "distance_km", "wait_minutes"]
+CAT = ["district", "sex", "reason"]
+
+def build_pipeline(model):
+    prep = ColumnTransformer([
+        ("num", make_pipeline(SimpleImputer(strategy="median"), StandardScaler()), NUM),
+        ("cat", make_pipeline(SimpleImputer(strategy="constant", fill_value="missing"),
+                              OneHotEncoder(handle_unknown="ignore")), CAT),
+    ])
+    return Pipeline([("prep", prep), ("model", model)])
+
+clinic = load_clinic()
+X = clinic[NUM + CAT]
+y = clinic["referred"]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42, stratify=y)
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)
+print(X_train.shape, X_test.shape, "- referral rate", round(y.mean(), 3))
+```
+
+## Step 5: Model it, fairly
+
+The outcome is `referred` (0 or 1), so this is classification. The recipe is the same as Days 19 to 22:
+
+- Split **first**, and keep the test set for the end.
+- Put all preparation inside a **pipeline**.
+- Start with a **baseline**.
+- Use **cross-validation** on the training data to compare.
+- Check for **leakage**: do I know these columns at the time of the decision? For clinic visits, `age`, `distance_km`, `wait_minutes`, `district`, `sex` and `reason` are all known **before** the referral decision. (If there were a column like `hospital_admitted`, it would leak.)
+
+Write `build_pipeline(model)` to return a pipeline named `prep` and `model`, with median imputation and scaling for the numeric columns, and a "missing" constant imputer and one-hot encoding for the categories.
+
+### Exercise 1: Write `build_pipeline`
+
+Complete the preparation steps.
+
+```{pyodide}
+#| exercise: p30_pipe
+#| setup: true
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+def load_clinic():
+    df = pd.read_csv("data/clinic-visits.csv")
+    return df.assign(
+        wait_minutes=df["wait_minutes"].where(df["wait_minutes"] >= 0),
+        sex=df["sex"].fillna("unknown"),
+    )
+
+NUM = ["age", "distance_km", "wait_minutes"]
+CAT = ["district", "sex", "reason"]
+clinic = load_clinic()
+X = clinic[NUM + CAT]
+y = clinic["referred"]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42, stratify=y)
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)
+```
+
+```{pyodide}
+#| exercise: p30_pipe
+def build_pipeline(model):
+    prep = ColumnTransformer([
+        ("num", make_pipeline(SimpleImputer(strategy=______), StandardScaler()), NUM),
+        ("cat", make_pipeline(SimpleImputer(strategy="constant", fill_value="missing"),
+                              ______(handle_unknown="ignore")), CAT),
+    ])
+    return Pipeline([("prep", prep), ("model", model)])
+```
+
+::: {.hint exercise="p30_pipe"}
+::: {.callout-note collapse="false"}
+## Hint
+Use `"median"` and `OneHotEncoder`.
+:::
+:::
+
+::: {.solution exercise="p30_pipe"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+def build_pipeline(model):
+    prep = ColumnTransformer([
+        ("num", make_pipeline(SimpleImputer(strategy="median"), StandardScaler()), NUM),
+        ("cat", make_pipeline(SimpleImputer(strategy="constant", fill_value="missing"),
+                              OneHotEncoder(handle_unknown="ignore")), CAT),
+    ])
+    return Pipeline([("prep", prep), ("model", model)])
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: p30_pipe
+#| check: true
+if 'build_pipeline' not in globals():
+    feedback = {"correct": False, "message": 'Define build_pipeline(model).'}
+elif [n for n, _ in build_pipeline(LogisticRegression()).steps] != ['prep', 'model']:
+    feedback = {"correct": False, "message": 'The steps should be called prep and model.'}
+elif build_pipeline(LogisticRegression(max_iter=1000)).fit(X_train, y_train).named_steps['prep'].transform(X_test).shape != (350, 17):
+    feedback = {"correct": False, "message": 'The prepared test set should have shape (350, 17): 3 numeric + 14 one-hot columns.'}
+elif abs(roc_auc_score(y_test, build_pipeline(LogisticRegression(max_iter=1000)).fit(X_train, y_train).predict_proba(X_test)[:, 1]) - 0.7254) > 0.004:
+    feedback = {"correct": False, "message": 'The test AUC for logistic regression should be about 0.725.'}
+else:
+    feedback = {"correct": True, "message": 'Correct.'}
+feedback
+```
+
+### Cross-validate before touching the test set
+
+### Exercise 2: Cross-validated AUC
+
+Use the 5-fold `cv` already created to score `build_pipeline(LogisticRegression(max_iter=1000))` on the **training data** with `roc_auc`. Save the mean as `cv_auc`.
+
+```{pyodide}
+#| exercise: p30_cv
+#| setup: true
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+def load_clinic():
+    df = pd.read_csv("data/clinic-visits.csv")
+    return df.assign(
+        wait_minutes=df["wait_minutes"].where(df["wait_minutes"] >= 0),
+        sex=df["sex"].fillna("unknown"),
+    )
+
+NUM = ["age", "distance_km", "wait_minutes"]
+CAT = ["district", "sex", "reason"]
+def build_pipeline(model):
+    prep = ColumnTransformer([
+        ("num", make_pipeline(SimpleImputer(strategy="median"), StandardScaler()), NUM),
+        ("cat", make_pipeline(SimpleImputer(strategy="constant", fill_value="missing"),
+                              OneHotEncoder(handle_unknown="ignore")), CAT),
+    ])
+    return Pipeline([("prep", prep), ("model", model)])
+clinic = load_clinic()
+X = clinic[NUM + CAT]
+y = clinic["referred"]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42, stratify=y)
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)
+```
+
+```{pyodide}
+#| exercise: p30_cv
+pipe = build_pipeline(LogisticRegression(max_iter=1000))
+cv_auc = cross_val_score(pipe, ______, ______, cv=cv, scoring="roc_auc").mean()
+print(round(cv_auc, 3))
+```
+
+::: {.hint exercise="p30_cv"}
+::: {.callout-note collapse="false"}
+## Hint
+Use the training data `X_train` and `y_train`.
+:::
+:::
+
+::: {.solution exercise="p30_cv"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+pipe = build_pipeline(LogisticRegression(max_iter=1000))
+cv_auc = cross_val_score(pipe, X_train, y_train, cv=cv, scoring="roc_auc").mean()
+print(round(cv_auc, 3))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: p30_cv
+#| check: true
+if 'cv_auc' not in globals():
+    feedback = {"correct": False, "message": 'Save the mean as cv_auc.'}
+elif abs(cv_auc - 0.6967) > 0.004:
+    feedback = {"correct": False, "message": 'The cross-validated AUC should be about 0.697.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. About 0.70: a modest model. A coin toss scores 0.50, so there is signal, but not a lot.'}
+feedback
+```
+
+Be honest about this number. An AUC of about 0.70 means the model ranks a referred visit above a non-referred one about 70% of the time. That is **useful, but not strong**. A random forest scores about the same (0.70), so the information in these six columns is limited. Do not oversell it.
+
+## Step 6: Is it useful in practice?
+
+Suppose the clinic can prepare transport for only the **20% of visits** with the highest predicted risk. How well does the list work? Write `top_share(pipe, X_test, y_test, share=0.2)` that returns a dictionary with:
+
+- `flagged`: how many visits are on the list (`int(len(X_test) * share)`),
+- `caught`: how many of them were really referred,
+- `precision`: `caught / flagged`,
+- `lift`: `precision` divided by the overall referral rate in `y_test`.
+
+### Exercise 3: Write `top_share`
+
+Rank the test visits by predicted risk, and take the top ones with `nlargest`.
+
+```{pyodide}
+#| exercise: p30_top
+#| setup: true
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+def load_clinic():
+    df = pd.read_csv("data/clinic-visits.csv")
+    return df.assign(
+        wait_minutes=df["wait_minutes"].where(df["wait_minutes"] >= 0),
+        sex=df["sex"].fillna("unknown"),
+    )
+
+NUM = ["age", "distance_km", "wait_minutes"]
+CAT = ["district", "sex", "reason"]
+def build_pipeline(model):
+    prep = ColumnTransformer([
+        ("num", make_pipeline(SimpleImputer(strategy="median"), StandardScaler()), NUM),
+        ("cat", make_pipeline(SimpleImputer(strategy="constant", fill_value="missing"),
+                              OneHotEncoder(handle_unknown="ignore")), CAT),
+    ])
+    return Pipeline([("prep", prep), ("model", model)])
+clinic = load_clinic()
+X = clinic[NUM + CAT]
+y = clinic["referred"]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42, stratify=y)
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)
+pipe = build_pipeline(LogisticRegression(max_iter=1000)).fit(X_train, y_train)
+```
+
+```{pyodide}
+#| exercise: p30_top
+def top_share(pipe, X_test, y_test, share=0.2):
+    risk = pd.Series(pipe.predict_proba(X_test)[:, 1], index=X_test.index)
+    n = int(len(X_test) * share)
+    top = risk.______(n).index
+    caught = int(y_test.loc[top].sum())
+    precision = caught / n
+    return {"flagged": n, "caught": caught, "precision": precision, "lift": precision / ______}
+```
+
+::: {.hint exercise="p30_top"}
+::: {.callout-note collapse="false"}
+## Hint
+The method is `nlargest`. The overall rate is `y_test.mean()`.
+:::
+:::
+
+::: {.solution exercise="p30_top"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+def top_share(pipe, X_test, y_test, share=0.2):
+    risk = pd.Series(pipe.predict_proba(X_test)[:, 1], index=X_test.index)
+    n = int(len(X_test) * share)
+    top = risk.nlargest(n).index
+    caught = int(y_test.loc[top].sum())
+    precision = caught / n
+    return {"flagged": n, "caught": caught, "precision": precision, "lift": precision / y_test.mean()}
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: p30_top
+#| check: true
+if 'top_share' not in globals():
+    feedback = {"correct": False, "message": 'Define top_share(pipe, X_test, y_test, share=0.2).'}
+elif top_share(pipe, X_test, y_test)['flagged'] != 70:
+    feedback = {"correct": False, "message": '20% of 350 test visits is 70.'}
+elif top_share(pipe, X_test, y_test)['caught'] != 30:
+    feedback = {"correct": False, "message": '30 of the 70 flagged visits were really referred.'}
+elif abs(top_share(pipe, X_test, y_test)['lift'] - 1.9) > 0.02:
+    feedback = {"correct": False, "message": 'The lift should be about 1.9.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. Calling the top 20% finds referrals 1.9 times as often as chance.'}
+feedback
+```
+
+**30 of the 70** flagged visits are referrals: 43%, against 23% overall, a **lift of 1.9**. The list is better than random, but a third of the referrals (30 of 79) are caught, and most flagged visits are not referrals. If transport is cheap, the list is worth using. If it is costly, it is not. The decision depends on the cost, and the model cannot decide that.
+
+## Step 7: What drives the prediction?
+
+For a logistic regression on scaled features, the coefficients show which columns push risk up or down:
+
+### Exercise 4: The strongest driver
+
+Get the feature names and the coefficients from the fitted `pipe`. Save the name of the feature with the **largest positive** coefficient as `top_driver`.
+
+```{pyodide}
+#| exercise: p30_driver
+#| setup: true
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+def load_clinic():
+    df = pd.read_csv("data/clinic-visits.csv")
+    return df.assign(
+        wait_minutes=df["wait_minutes"].where(df["wait_minutes"] >= 0),
+        sex=df["sex"].fillna("unknown"),
+    )
+
+NUM = ["age", "distance_km", "wait_minutes"]
+CAT = ["district", "sex", "reason"]
+def build_pipeline(model):
+    prep = ColumnTransformer([
+        ("num", make_pipeline(SimpleImputer(strategy="median"), StandardScaler()), NUM),
+        ("cat", make_pipeline(SimpleImputer(strategy="constant", fill_value="missing"),
+                              OneHotEncoder(handle_unknown="ignore")), CAT),
+    ])
+    return Pipeline([("prep", prep), ("model", model)])
+clinic = load_clinic()
+X = clinic[NUM + CAT]
+y = clinic["referred"]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42, stratify=y)
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)
+pipe = build_pipeline(LogisticRegression(max_iter=1000)).fit(X_train, y_train)
+```
+
+```{pyodide}
+#| exercise: p30_driver
+names = pipe.named_steps["prep"].get_feature_names_out()
+coefs = pd.Series(pipe.named_steps["model"].______[0], index=names)
+top_driver = coefs.______()
+print(top_driver, round(coefs.max(), 2))
+```
+
+::: {.hint exercise="p30_driver"}
+::: {.callout-note collapse="false"}
+## Hint
+The coefficients are in `coef_`. The label of the largest value comes from `idxmax()`.
+:::
+:::
+
+::: {.solution exercise="p30_driver"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+names = pipe.named_steps["prep"].get_feature_names_out()
+coefs = pd.Series(pipe.named_steps["model"].coef_[0], index=names)
+top_driver = coefs.idxmax()
+print(top_driver, round(coefs.max(), 2))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: p30_driver
+#| check: true
+if 'top_driver' not in globals():
+    feedback = {"correct": False, "message": 'Save the feature name as top_driver.'}
+elif top_driver != 'cat__reason_maternal':
+    feedback = {"correct": False, "message": 'The strongest driver of referral is a maternal visit.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. The reason for the visit matters far more than distance or district.'}
+feedback
+```
+
+The top drivers are **maternal** visits (+0.97) and **injuries** (+0.58), and a **long wait** (+0.38). Diarrhoea, other reasons and malaria push risk down. This matches the exploration from yesterday.
+
+::: {.callout-warning}
+## Say what the model does not show
+Long waits go with referral, but a long wait may be a **sign** of a complicated case, not a cause. Nobody should shorten the wait for a patient and expect referral to fall. The model describes patterns in past visits. It is not an experiment.
+:::
+
+## Step 8: Communicate
+
+Your reader is a clinic manager. They do not know what AUC is, and they do not need to. They need to know:
+
+- **The finding**, with a number.
+- **How sure you are**, and what the data cannot say.
+- **What to do**, and what it costs.
+
+Start with a **headline** that states the finding in one sentence. Build it with an f-string so that the numbers always match the data:
+
+### Exercise 5: Write `headline`
+
+Write `headline(group, rate, overall)` that returns text like: `"Maternal visits are referred 44% of the time, against 22% overall."` (use the format `:.0%`, which turns 0.44 into `44%`).
+
+```{pyodide}
+#| exercise: p30_headline
+#| setup: true
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+```
+
+```{pyodide}
+#| exercise: p30_headline
+def headline(group, rate, overall):
+    return f"{group} visits are referred {rate:______} of the time, against {overall:.0%} overall."
+
+print(headline("Maternal", 0.44, 0.22))
+```
+
+::: {.hint exercise="p30_headline"}
+::: {.callout-note collapse="false"}
+## Hint
+The format `.0%` multiplies by 100 and adds a percent sign, with no decimals.
+:::
+:::
+
+::: {.solution exercise="p30_headline"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+def headline(group, rate, overall):
+    return f"{group} visits are referred {rate:.0%} of the time, against {overall:.0%} overall."
+
+print(headline("Maternal", 0.44, 0.22))
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: p30_headline
+#| check: true
+if 'headline' not in globals():
+    feedback = {"correct": False, "message": 'Define headline(group, rate, overall).'}
+elif headline('Maternal', 0.44, 0.22) != 'Maternal visits are referred 44% of the time, against 22% overall.':
+    feedback = {"correct": False, "message": "headline('Maternal', 0.44, 0.22) should be 'Maternal visits are referred 44% of the time, against 22% overall.'"}
+elif headline('Injury', 0.35, 0.22) != 'Injury visits are referred 35% of the time, against 22% overall.':
+    feedback = {"correct": False, "message": 'The same function should work for injury visits (35%).'}
+else:
+    feedback = {"correct": True, "message": 'Correct. Numbers in a sentence should come from code, never typed by hand.'}
+feedback
+```
+
+### The structure of a good write-up
+
+1. **Headline** (one sentence).
+2. **Question and data**: what you asked, and what you used (source, size, dates, and the problems you fixed).
+3. **Findings**: three to five, each with a number, a chart where it helps, and its limit.
+4. **Method in two sentences**: enough for a colleague to judge, with no jargon wall.
+5. **Limits**: what the data cannot tell, and what could make you wrong.
+6. **Recommendation and next step**: a specific action, and how to know if it worked.
+
+A **worked write-up** for the clinic example (read it, then write yours):
+
+> **Referral risk is concentrated in a few kinds of visit.** Maternal visits are referred 44% of the time and injuries 35%, against 22% overall. Malaria and diarrhoea visits are referred about 14 to 16% of the time.
+>
+> We analysed 1,400 visits to five clinics. 25 waits were recorded as -1 (treated as missing), 30 visits had no sex recorded, and 70 had no distance.
+>
+> A model using the reason, age, distance, district, sex and wait predicts referral modestly (AUC 0.70 in cross-validation, 0.73 on held-out visits). Flagging the 20% of visits at highest risk finds referrals about twice as often as chance (43% against 23%), but misses about six in ten referrals.
+>
+> **Limits.** The data is synthetic and from one period, and wait time is a sign of case complexity and not a cause of referral. Six columns carry limited information.
+>
+> **Recommendation.** Ask nurses to prepare transport for every maternal and injury visit, which needs no model, and pilot the model's top-20% list for two months, tracking whether it saves transport time.
+
+Notice the two honest moves: the best recommendation **does not need a model**, and the model is **offered as a pilot**, not a promise.
+
+## Step 9: Package
+
+Before you call it finished, make it reproducible (Day 27) and tested (Day 26). Write a function that checks that a report has everything:
+
+### Exercise 6: Write `missing_items`
+
+A report is a dictionary. Write `missing_items(report)` that returns the list of required keys that are **absent or empty** (an empty string counts as empty), in the order given in `REQUIRED`.
+
+```{pyodide}
+#| exercise: p30_report
+#| setup: true
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+```
+
+```{pyodide}
+#| exercise: p30_report
+REQUIRED = ["question", "data_source", "cleaning_log", "finding", "limitation", "next_step"]
+
+def missing_items(report):
+    return [key for key in REQUIRED if not report.______(key)]
+```
+
+::: {.hint exercise="p30_report"}
+::: {.callout-note collapse="false"}
+## Hint
+Use `report.get(key)`: it returns `None` for a missing key, and an empty string counts as false.
+:::
+:::
+
+::: {.solution exercise="p30_report"}
+::: {.callout-tip collapse="false"}
+## Solution
+```python
+REQUIRED = ["question", "data_source", "cleaning_log", "finding", "limitation", "next_step"]
+
+def missing_items(report):
+    return [key for key in REQUIRED if not report.get(key)]
+```
+:::
+:::
+
+```{pyodide}
+#| exercise: p30_report
+#| check: true
+if 'missing_items' not in globals():
+    feedback = {"correct": False, "message": 'Define missing_items(report).'}
+elif missing_items({'question': 'Q', 'data_source': 'D', 'cleaning_log': 'L', 'finding': 'F', 'limitation': 'X', 'next_step': 'N'}) != []:
+    feedback = {"correct": False, "message": 'A complete report should return an empty list.'}
+elif missing_items({'question': 'Q', 'finding': 'F'}) != ['data_source', 'cleaning_log', 'limitation', 'next_step']:
+    feedback = {"correct": False, "message": 'Absent keys should be listed in the order of REQUIRED.'}
+elif missing_items({'question': 'Q', 'data_source': 'D', 'cleaning_log': 'L', 'finding': '', 'limitation': 'X', 'next_step': 'N'}) != ['finding']:
+    feedback = {"correct": False, "message": 'An empty string counts as missing.'}
+else:
+    feedback = {"correct": True, "message": 'Correct. A small check that stops half-finished reports going out.'}
+feedback
+```
+
+### A project folder to aim for
+
+```text
+my-capstone/
+  README.md          question, data source, how to run, main findings
+  pyproject.toml     packages (uv add ...)
+  uv.lock            exact versions
+  data/raw/          the original file(s), never edited
+  src/
+    clean.py         load_... cleaning function
+    model.py         pipeline and scoring functions
+  tests/
+    test_clean.py    tests for the cleaning function
+  reports/
+    report.qmd       the write-up (or a Jupyter notebook)
+    figures/         charts
+```
+
+## The finish line: a checklist
+
+- [ ] The question is on the first page, in one sentence.
+- [ ] The cleaning log lists every change, and a function does it from the raw file.
+- [ ] The split happens **before** modelling, and the test set was used once.
+- [ ] There is a **baseline**, and the model is compared with it.
+- [ ] The metric fits the decision, and a number in plain words is given (for example, a lift or a typical error).
+- [ ] At least two clear charts with titles that state the finding.
+- [ ] A **limits** section that names at least two things that could make you wrong.
+- [ ] A recommendation with a next step and a way to tell whether it worked.
+- [ ] At least three tests (for the cleaning function and a data check).
+- [ ] A README that lets a stranger rerun the project in three commands.
+- [ ] No passwords, tokens or personal data in the folder.
+
+## How to judge your own work
+
+| Area | Needs work | Good | Excellent |
+|---|---|---|---|
+| **Question** | Vague ("explore the data") | One clear, answerable sentence | Ties to a decision and a reader |
+| **Data care** | Problems ignored | Audit and cleaning log | Log matches code; unusual rows checked, not just removed |
+| **Analysis** | Only averages | Group comparisons and charts | Checks alternatives (confounders, small groups), shows uncertainty |
+| **Modelling** | No baseline, tested on training data | Split, baseline, honest test score | Cross-validation, leakage check, results in business terms |
+| **Honesty** | Overclaims, or cause from correlation | States limits | Limits shape the recommendation |
+| **Communication** | A wall of code and numbers | A headline and findings | Plain words, a clear next step, numbers generated from code |
+| **Reproducibility** | Runs only on your laptop | README and environment file | Tests pass, a stranger can rerun it in minutes |
+
+## Your capstone, part 2
+
+```{pyodide}
+# Your capstone model and write-up start here
+
+```
+
+- **For `clinic-visits.csv`:** go beyond the worked example. Can you improve the list, or show that distance matters more for some reasons than others? Does the result hold in each district?
+- **For `school-attendance.csv`:** predict `passed`, or the `attendance_rate`. Then ask whether the meals programme **causes** better results. What other differences between the pupils (income band, distance) could explain it? What data would you need to be sure?
+- **For `market-prices.csv`:** forecast the price of one commodity in one market for the last 6 months, using the Day 28 recipe: a time split, a seasonal baseline, and then rainfall and fuel price as extra signals. Does adding them help?
+
+## Common mistakes
+
+- **Leaving the write-up to the end.** Draft the headline as soon as you have a finding.
+- **A model with no baseline.**
+- **Hiding weak results.** "The model is modest" is a finding, and a useful one.
+- **Overclaiming cause.** Say "goes with", unless you ran an experiment.
+- **Using the test set repeatedly.**
+- **Charts without a message.**
+- **No next step.** An analysis without a recommendation leaves the reader to guess.
+
+## Summary
+
+- You modelled the outcome with a split, a baseline, a pipeline and cross-validation, and reported the result honestly.
+- You measured usefulness in practical terms (lift in the top 20%), explained the drivers, and kept association and cause apart.
+- You wrote for a decision-maker, with numbers generated by code, limits and a next step.
+- You packaged the project with a clear folder, a README, tests and a checklist.
+
+**You have finished the course.** Read on for where to go next.
+
+## Where next?
+
+You can now take a question, wrangle the data, analyse it, model it, and explain the result, in Python. You are a beginner no longer, though far from finished. Choose **one** direction for the next three months:
+
+| If you want to... | Learn next | Free resources |
+|---|---|---|
+| Deepen your Python | Classes, decorators, the standard library, type hints, packaging | [Python tutorial](https://docs.python.org/3/tutorial/), [Real Python](https://realpython.com/) (free articles) |
+| Become stronger at data work | Larger data, Polars, DuckDB, cleaning at scale | [Polars guide](https://docs.pola.rs/), [DuckDB docs](https://duckdb.org/docs/) |
+| Do more machine learning | Gradient boosting, feature engineering, deep learning basics | [Kaggle Learn](https://www.kaggle.com/learn), [scikit-learn user guide](https://scikit-learn.org/stable/user_guide.html), [fast.ai](https://course.fast.ai/) |
+| Understand statistics better | Experiments, Bayesian thinking, causal inference | [Think Stats](https://greenteapress.com/wp/think-stats-2e/), [Seeing Theory](https://seeing-theory.brown.edu/) |
+| Communicate and publish | Quarto reports, dashboards (Streamlit), GitHub Pages | [Quarto docs](https://quarto.org/docs/guide/), [Streamlit docs](https://docs.streamlit.io/) |
+| Work with SQL and databases | Window functions, joins at scale, a real database (PostgreSQL) | [SQLBolt](https://sqlbolt.com/), [PostgreSQL tutorial](https://www.postgresql.org/docs/current/tutorial.html) |
+
+### Habits that keep you improving
+
+- **Build projects on data you care about.** A small question about something real beats ten tutorials.
+- **Publish your capstone** on GitHub with a clear README. It is your portfolio.
+- **Read other people's code and notebooks.** Kaggle notebooks and GitHub projects are free teachers.
+- **Teach it.** Write up what you learned, or explain it to someone else.
+- **Keep a log** of what went wrong and how you fixed it.
+
+## Further reading
+
+- [Kaggle: datasets and notebooks](https://www.kaggle.com/datasets) to find real questions to practise on.
+- [Python for Data Analysis, 3rd edition](https://wesmckinney.com/book/), free online, by the creator of pandas.
+- [The Missing Semester of Your CS Education](https://missing.csail.mit.edu/), free lectures on the command line, Git and other everyday tools.
